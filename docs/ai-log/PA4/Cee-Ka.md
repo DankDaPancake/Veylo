@@ -47,3 +47,15 @@
 - Human validation (pending unless performed): Pending manual browser walkthrough, peer review by Nguyễn Thành Trung, and T12 QA by Lý Huỳnh Minh Đăng.
 - Requirements/database or other approvals (if applicable): No schema or requirement changes beyond approved scope.
 - Outcome, limitations, and remaining work: Verified code committed on `feat/booyah-39-f03-shift-planning` at `f39f66cc272e6bd9a86b7b7af4c1491c0320a670`; live browser inspection pending.
+
+## 2026-11-30 — Round-2 review and surgical hardening for Rider view, abort race, and OpenSpec design (BOOYAH-39)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini 4 Neon), skills `ponytail-review` and `surgical-patch`.
+- Request/prompt reference and purpose: Perform round-2 review against `.local/Docs/PA4/PA4-2026.pdf` and Jira ACs, then patch all 5 identified findings.
+- AI-generated work / AI review: Cleared cached rider shift data on `401`/`403`/error and added `Sign in` recovery link (`rider-shift-view.tsx`); added `AbortController` cancellation for concurrent planning-context fetches on time-input edits (`workspace.tsx`); rejected NUL bytes in `excludeShiftId` with `400` and consolidated `RIDER_SELECT`/`formatRider` (`service.ts`); synchronized `Order -> User -> Shift` lock order and DOM popup fallback notes in `openspec/changes/f03-shift-planning/design.md`; added UI regression test for `RiderShiftView` `401` data clearing (`shifts-workspace.test.mjs`) and `excludeShiftId` NUL check (`shifts.integration.mjs`).
+- Affected files: `src/app/rider/shift/rider-shift-view.tsx`, `src/app/shifts/workspace.tsx`, `src/lib/shifts/service.ts`, `openspec/changes/f03-shift-planning/design.md`, `src/tests/shifts-workspace.test.mjs`, `src/tests/shifts.integration.mjs`, `docs/test/BOOYAH-39-f03-verification.md`, `docs/ai-log/PA4/Cee-Ka.md`.
+- Commands/checks and actual results: `npm test` passed (47/47); `npm run lint` passed (0 errors); `npm run typecheck` passed; `npm run build` (`next build --webpack`) passed; `tests/shifts.integration.mjs` passed (5/5 on `3a935cd`); `openspec validate f03-shift-planning --strict` and `git diff --check` passed.
+- Human validation (pending unless performed): Pending manual browser walkthrough, peer review by Nguyễn Thành Trung, and T12 QA by Lý Huỳnh Minh Đăng.
+- Requirements/database or other approvals (if applicable): No schema or requirement changes beyond approved scope.
+- Outcome, limitations, and remaining work: Verified code committed on `feat/booyah-39-f03-shift-planning` at `3a935cdb8bb412d2f3419da6e92ea22edc2b15f3`; live browser inspection pending.
