@@ -35,3 +35,15 @@
 - Human validation (pending unless performed): Pending manual UI walkthrough by user, peer review by Nguyễn Thành Trung, and integrated T12 QA by Lý Huỳnh Minh Đăng.
 - Requirements/database or other approvals (if applicable): No unapproved schema or requirement changes.
 - Outcome, limitations, and remaining work: Ready locally on `feat/booyah-39-f03-shift-planning` for user inspection; not pushed to remote.
+
+## 2026-11-30 — Review and harden F03 concurrency, map popup XSS, and capacity tests (BOOYAH-39)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini 4 Neon), skills `ponytail-review` and `surgical-patch`.
+- Request/prompt reference and purpose: Review `BOOYAH-39` against `.local/Docs/PA4/PA4-2026.pdf` and Jira ACs, then apply surgical fixes for all identified findings.
+- AI-generated work / AI review: Performed `ponytail-review` against commit `6bdcdb6` and patched all 9 findings: replaced raw HTML Leaflet popup string with DOM `textContent` and added tile `load` reset (`route-map.tsx`); added `lockRiders` (`User` `FOR UPDATE` in `Order -> User -> Shift` lock order) for overlap races, blocked `transferShiftStop` on any recorded attempt, skipped non-published queries in `getShift`, and simplified `getOverlappingRiderIds` (`service.ts`); deduplicated client helpers against `validation.ts` and deleted `shift-helpers.mjs`, preserved bumped draft version across `PATCH -> publish` failures, enabled `409` reload on new shift planning, and refreshed rider overlap on time-input edits (`workspace.tsx`); expanded `shifts-workspace.test.mjs` and `shifts.integration.mjs` (`CAPACITY_EXCEEDED`, concurrent overlap race, recorded-attempt transfer lock, AC3 `transfer`); updated `docs/test/BOOYAH-39-f03-verification.md` with section attribution and verified code SHA `f39f66c`.
+- Affected files: `src/app/shifts/route-map.tsx`, `src/app/shifts/workspace.tsx`, `src/app/shifts/shift-helpers.mjs` (deleted), `src/lib/shifts/service.ts`, `src/tests/shifts-workspace.test.mjs`, `src/tests/shifts.integration.mjs`, `docs/test/BOOYAH-39-f03-verification.md`, `docs/ai-log/PA4/Cee-Ka.md`.
+- Commands/checks and actual results: `npm test` passed (46/46); `npm run lint` passed (0 errors); `npm run typecheck` passed; `npm run build` (`next build --webpack`) passed; `tests/shifts.integration.mjs` passed (5/5 on `f39f66c`); `openspec validate f03-shift-planning --strict` and `git diff --check` passed.
+- Human validation (pending unless performed): Pending manual browser walkthrough, peer review by Nguyễn Thành Trung, and T12 QA by Lý Huỳnh Minh Đăng.
+- Requirements/database or other approvals (if applicable): No schema or requirement changes beyond approved scope.
+- Outcome, limitations, and remaining work: Verified code committed on `feat/booyah-39-f03-shift-planning` at `f39f66cc272e6bd9a86b7b7af4c1491c0320a670`; live browser inspection pending.
