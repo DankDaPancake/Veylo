@@ -108,7 +108,7 @@ export function requireVersion(value: unknown): number {
 export function parseListQuery(params: URLSearchParams) {
   const errors: FieldError[] = [];
   const status = params.get("status") || undefined;
-  if (status && status !== "NEW" && status !== "CANCELLED") errors.push({ field: "status", message: "Use NEW or CANCELLED" });
+  if (status && !["NEW","CANCELLED","DELIVERED","CLOSED"].includes(status)) errors.push({ field: "status", message: "Use a valid order status" });
   const dateBound = (field: "from" | "to", offsetMs: number) => {
     const value = params.get(field);
     if (!value) return undefined;
@@ -129,5 +129,5 @@ export function parseListQuery(params: URLSearchParams) {
   const q = (params.get("q") ?? "").trim();
   if (hasNul(q)) errors.push({ field: "q", message: "Keyword must not contain NUL" });
   if (errors.length) throw new OrderError(400, "VALIDATION_ERROR", errors);
-  return { status: status as "NEW" | "CANCELLED" | undefined, q, from, until, page };
+  return { status: status as "NEW" | "CANCELLED" | "DELIVERED" | "CLOSED" | undefined, q, from, until, page };
 }

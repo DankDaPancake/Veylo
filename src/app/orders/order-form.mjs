@@ -1,6 +1,6 @@
 import { localInput } from "../../lib/orders/validation.ts";
 
-/** @param {string} field @param {Partial<Record<string, string | number>>} [order] */
+/** @param {string} field @param {Partial<Record<string, string | number | boolean>>} [order] */
 export function formValue(field, order) {
   const value = order?.[field];
   if (value == null) return field === "priority" ? "NORMAL" : "";

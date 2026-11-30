@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { createAuthClient } from "better-auth/react";
+import { authClient } from "@/lib/auth/client";
 import { useRouter } from "next/navigation";
-
-const auth = createAuthClient();
 
 export default function SignInPage() {
   const router = useRouter();
@@ -17,7 +15,7 @@ export default function SignInPage() {
     setPending(true);
     setError("");
     try {
-      const result = await auth.signIn.email({
+      const result = await authClient.signIn.email({
         email: String(form.get("email")).trim().toLowerCase(),
         password: String(form.get("password")),
       });
@@ -26,7 +24,14 @@ export default function SignInPage() {
         return;
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      router.replace(next === "/orders" ? next : "/");
+      const destination =
+        next &&
+        (next === "/orders" ||
+          next === "/shifts" ||
+          next === "/rider/shift" ||
+          /^\/dispatch(?:\/[A-Za-z0-9_-]+)?$/.test(next) ||
+          /^\/rider(?:\/shifts\/[A-Za-z0-9_-]+(?:\/stops\/[A-Za-z0-9_-]+)?)?$/.test(next));
+      router.replace(destination ? next : "/");
       router.refresh();
     } catch {
       setError("Sign-in is temporarily unavailable.");
