@@ -36,12 +36,21 @@ require("Planned" in diagram and "provider unspecified" in diagram,
 require("does not grant Administrator any Dispatcher permission" in report,
         "report must preserve the Administrator/Dispatcher permission distinction")
 for heading in re.findall(r"^#{1,6} .+$", report, re.MULTILINE):
-    require(re.search(re.escape(heading) + r"\nPerformed by: .+ Reviewed by: .+\. Edited by: .+", report),
+    require(re.search(re.escape(heading) + r"\nPerformed by: Nguyễn Thành Trung / Codex \(AI-assisted\)\. Reviewed by: Pending independent re-review approval\. Edited by: .+", report),
             f"missing immediate performer/reviewer/editor attribution after {heading}")
 coverage = re.search(r"^## PA1–PA4 feature coverage\n(.*?)(?=^## |\Z)", report, re.MULTILINE | re.DOTALL)
 require(coverage is not None, "missing PA1–PA4 feature coverage section")
 for feature in range(1, 9):
     require(re.search(rf"\bF0{feature}\b", coverage.group(1)), f"missing F0{feature} coverage")
+for feature, name in (("F03", "shift planning"), ("F04", "delivery execution")):
+    require(f"{feature} {name} is implemented" in coverage.group(1),
+            f"coverage must reflect implemented {feature}")
+require('veylo -->|"HTTPS map tile requests: implemented"| maps' in diagram
+        and "tile.openstreetmap.org" in diagram,
+        "OSM must be an implemented external dependency")
+for actor in ("dispatcher", "rider"):
+    require(re.search(rf'{actor} -->\|"[^"\n]*F03[^"\n]*F04[^"\n]*implemented"\| veylo', diagram),
+            f"missing implemented F03/F04 interactions for {actor}")
 require("PA4-2026 handout" in report and "whole-project PA1–PA4" in report,
         "report must address the supplied handout's whole-project scope")
 
@@ -63,8 +72,9 @@ for path in (REPORT, IMAGE, PDF):
 pdf_text = " ".join(subprocess.run(["pdftotext", str(PDF), "-"], check=True, capture_output=True, text=True).stdout.split())
 for phrase in ("B. Technology Stack and System Context", "Frontend", "Backend", "Database and ORM",
                "Authentication and authorization", "Storage", "External integrations", "Admin",
-               "Dispatcher", "Rider", "Reviewed by: Nguyễn Thành Trung", "PA1–PA4 feature coverage",
+               "Dispatcher", "Rider", "Performed by: Nguyễn Thành Trung / Codex (AI-assisted).",
+               "Reviewed by: Pending independent re-review approval.", "PA1–PA4 feature coverage",
                "F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08"):
     require(phrase in pdf_text, f"PDF text is missing: {phrase}")
 
-print("PASS: six inventory areas, three actors, one Veylo boundary, attributed headings, F01-F08 coverage, local links, outputs, recorded hashes and PDF text")
+print("PASS: six inventory areas, three actors, one Veylo boundary, attributed headings, F01-F08 coverage, implemented F03/F04 and OSM, local links, outputs, recorded hashes and PDF text")

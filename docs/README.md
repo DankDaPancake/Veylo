@@ -46,7 +46,7 @@ Original course handouts, broader research, obsolete exports, and older setup no
 
 ## PA4 technology and system context
 
-- [Technology Stack and System Context (draft)](analysis-and-design/Technology-System-Context.md), [PDF](analysis-and-design/Technology-System-Context.pdf), [verification record](test/pa4-system-context/README.md)
+- [Technology Stack and System Context](analysis-and-design/Technology-System-Context.md), [PDF](analysis-and-design/Technology-System-Context.pdf), [verification record](test/pa4-system-context/README.md)
 
 ## PA3 shared change record
 
