@@ -1,0 +1,57 @@
+.shell {
+  min-height: 100dvh;
+  padding: 14px;
+  background: radial-gradient(at 0% 5%, #cceaf8, transparent 46%),
+    radial-gradient(at 90% 95%, #eae7d7, transparent 45%), linear-gradient(135deg, #e7edf5, #dce0f0);
+  color: #142531;
+}
+.frame { max-width: 40rem; margin: 0 auto; }
+.header, .card, .row, .started {
+  background: rgb(248 252 255 / 78%); border: 1px solid white; border-radius: 18px;
+  box-shadow: 0 6px 17px #22365312;
+}
+.header { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; min-height: 46px; }
+.header > a { font-weight: 750; letter-spacing: -.02em; }
+.header button, .header a, .back { min-height: 44px; display: inline-flex; align-items: center; }
+.main { padding: 10px 0 30px; overflow-wrap: anywhere; }
+.main h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; margin: 4px 0 16px; }
+.main h2 { font-size: 18px; font-weight: 650; line-height: 1.3; }
+.label { margin: 10px 0 5px; color: #05634f; text-transform: uppercase; letter-spacing: .09em; font-size: 12px; font-weight: 700; }
+.subtitle, .row small, .started small { color: #435763; }
+.subtitle { margin: -5px 0 22px; }
+.back, .card a { color: #006b55; text-decoration: underline; text-underline-offset: 3px; }
+.list { display: grid; gap: 10px; margin: 12px 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px; min-height: 66px; }
+.row:hover { background: #fff; }
+.row strong, .row small { display: block; }
+.grow { flex: 1; }
+.sequence { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: #dbf1e9; color: #075b49; font-weight: bold; }
+.card, .started { padding: 16px; margin: 12px 0; }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 12px 0 0; }
+.card dt { color: #42525b; }
+.card dd { margin: 0; font-weight: 550; }
+.action { position: sticky; bottom: 10px; margin-top: 14px; }
+.action button { width: 100%; min-height: 46px; background: #007755; color: white; font-weight: 700; border-radius: 24px; box-shadow: 0 6px 15px #00644828; }
+.action button:hover { background: #006247; }
+.action button:disabled { opacity: .7; }
+.action p { padding: 10px; background: white; border-radius: 12px; margin-bottom: 6px; }
+.started { border-left: 4px solid #007755; }
+.started .label { margin-top: 0; }
+.started small { display: block; margin-top: 6px; }
+.shell :focus-visible { outline: 3px solid #006b55; outline-offset: 2px; }
+.controls { display: grid; gap: 7px; margin: 10px 0; min-width: 0; }
+.controls legend { font-weight: 700; margin-bottom: 6px; }
+.controls label { display: grid; gap: 3px; }
+.controls button, .controls select, .controls textarea, .controls input {
+  background: white; color: #142531; border: 1px solid #bacac5; border-radius: 10px; min-height: 44px; padding: 8px; width: 100%;
+}
+.controls button { font-weight: 650; }
+.controls button.primary { background: #007755; color: white; }
+.controls button:disabled { opacity: .55; }
+.controls [role=alert] { color: #8a2915; }
+.proof { display: block; max-width: 100%; max-height: 120px; object-fit: contain; }
+@media (max-width: 480px) {
+  .main:has(.controls) .card, .main:has(.controls) .started { padding: 10px; margin: 6px 0; }
+  .main:has(.controls) .started small { font-size: 11px; }
+  .main:has(.controls) h1 { margin-bottom: 8px; }
+}

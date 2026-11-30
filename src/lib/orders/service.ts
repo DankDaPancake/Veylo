@@ -41,7 +41,14 @@ export async function getOrder(hubId: string, id: string) {
   rejectNulId(id);
   const order = await getPrisma().order.findFirst({ where: { id, hubId } });
   if (!order) throw new OrderError(404, "NOT_FOUND");
-  return order;
+  const attempted = await getPrisma().deliveryAttempt.findFirst({where:{orderId:id,hubId},select:{id:true}});
+  return { ...order, hasAttemptHistory: Boolean(attempted) };
+}
+
+async function lockForIntake(tx: Prisma.TransactionClient, id: string, hubId: string) {
+  const rows = await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Order" WHERE id=${id} AND "hubId"=${hubId} FOR UPDATE`;
+  if (!rows.length) throw new OrderError(404, "NOT_FOUND");
+  if (await tx.deliveryAttempt.findFirst({where:{orderId:id},select:{id:true}})) throw new OrderError(409, "ORDER_CONFLICT");
 }
 
 export async function editOrder(hubId: string, id: string, value: unknown) {
@@ -51,10 +58,28 @@ export async function editOrder(hubId: string, id: string, value: unknown) {
   const version = requireVersion(rawVersion);
   rejectNulId(id);
   return getPrisma().$transaction(async (tx) => {
+    await lockForIntake(tx,id,hubId);
     const saved = await tx.order.findFirst({ where: { id, hubId } });
     if (!saved) throw new OrderError(404, "NOT_FOUND");
     const current = Object.fromEntries(editableFields.map((field) => [field, saved[field as keyof typeof saved]]));
     const data = validateOrder({ ...current, order_code: saved.order_code, weight_kg: saved.weight_kg.toString(), window_start: localInput(saved.window_start), window_end: localInput(saved.window_end), ...changes });
+    if (!saved.weight_kg.equals(data.weight_kg)) {
+      // Share the shift lock with redispatch. Read the load after acquiring it so a
+      // concurrent change that just committed is visible under Read Committed.
+      const [shift] = await tx.$queryRaw<{ id: string; capacityKg: Prisma.Decimal }[]>`
+        SELECT h.id, h."capacityKg" FROM "Shift" h JOIN "ShiftStop" s ON s."shiftId" = h.id
+        WHERE s."orderId" = ${id} AND s."releasedAt" IS NULL AND h."hubId" = ${hubId} FOR UPDATE OF h`;
+      if (shift) {
+        const others = await tx.order.aggregate({
+          where: { id: { not: id }, stops: { some: { shiftId: shift.id, releasedAt: null } } },
+          _sum: { weight_kg: true },
+        });
+        if (shift.capacityKg.minus(others._sum.weight_kg ?? 0).lt(data.weight_kg)) {
+          throw new OrderError(400, "VALIDATION_ERROR", [{ field: "weight_kg", message: "Weight exceeds the remaining shift capacity" }]);
+        }
+        await tx.shift.update({ where: { id: shift.id }, data: { version: { increment: 1 } } });
+      }
+    }
     const result = await tx.order.updateMany({
       where: { id, hubId, version, status: "NEW" },
       data: { ...data, version: { increment: 1 } },
@@ -72,7 +97,7 @@ export async function cancelOrder(hubId: string, id: string, value: unknown) {
   if (hasNul(reason) || [...reason].length < 5 || [...reason].length > 300) throw new OrderError(400, "VALIDATION_ERROR", [{ field: "reason", message: "Use 5–300 characters without NUL" }]);
   rejectNulId(id);
   return getPrisma().$transaction(async (tx) => {
-    if (!await tx.order.findFirst({ where: { id, hubId }, select: { id: true } })) throw new OrderError(404, "NOT_FOUND");
+    await lockForIntake(tx,id,hubId);
     const result = await tx.order.updateMany({ where: { id, hubId, version, status: "NEW" }, data: { status: "CANCELLED", cancellation_reason: reason, version: { increment: 1 } } });
     if (result.count !== 1) throw new OrderError(409, "ORDER_CONFLICT");
     return tx.order.findFirstOrThrow({ where: { id, hubId } });

@@ -15,14 +15,18 @@ enum Role {
 }
 
 model Hub {
+  publishedGuides PublishedGuide[]
   id    String @id @default(cuid())
   code  String @unique
   name  String
   users User[]
   orders Order[]
+  shifts Shift[]
+  attempts DeliveryAttempt[]
 }
 
 model User {
+  resolutions FailureResolution[]
   id            String    @id @default(cuid())
   name          String
   email         String    @unique
@@ -35,6 +39,8 @@ model User {
   hub           Hub?      @relation(fields: [hubId], references: [id])
   sessions      Session[]
   accounts      Account[]
+  shifts        Shift[]
+  attempts      DeliveryAttempt[]
 
   @@index([hubId])
 }
@@ -87,6 +93,8 @@ model Verification {
 enum OrderStatus {
   NEW
   CANCELLED
+  DELIVERED
+  CLOSED
 }
 
 enum OrderPriority {
@@ -112,10 +120,125 @@ model Order {
   longitude         Float?
   status            OrderStatus   @default(NEW)
   cancellation_reason String?
+  stops             ShiftStop[]
   version           Int           @default(1)
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   @@unique([hubId, normalized_code])
   @@index([hubId, window_start, order_code])
+}
+
+enum ShiftState {
+  DRAFT
+  PUBLISHED
+  COMPLETED
+}
+
+enum AttemptState {
+  STARTED
+  ARRIVED
+  SUCCESSFUL
+  FAILED
+  ABORTED
+}
+
+model Shift {
+  id          String     @id @default(cuid())
+  hubId       String
+  hub         Hub        @relation(fields: [hubId], references: [id])
+  riderId     String
+  rider       User       @relation(fields: [riderId], references: [id])
+  state       ShiftState @default(DRAFT)
+  version     Int        @default(1)
+  startsAt    DateTime   @db.Timestamptz(3)
+  endsAt      DateTime   @db.Timestamptz(3)
+  publishedAt DateTime?  @db.Timestamptz(3)
+  capacityKg  Decimal    @db.Decimal
+  stops       ShiftStop[]
+
+  @@index([hubId, riderId, state, startsAt])
+}
+
+model ShiftStop {
+  redispatch FailureResolution?
+  id         String    @id @default(cuid())
+  shiftId    String
+  shift      Shift     @relation(fields: [shiftId], references: [id])
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id])
+  sequence   Int
+  version    Int       @default(1)
+  releasedAt DateTime? @db.Timestamptz(3)
+  attempts   DeliveryAttempt[]
+
+  @@unique([id, shiftId, orderId])
+}
+
+model DeliveryAttempt {
+  id         String       @id @default(cuid())
+  hubId      String
+  hub        Hub          @relation(fields: [hubId], references: [id])
+  riderId    String
+  rider      User         @relation(fields: [riderId], references: [id])
+  shiftId    String
+  orderId    String
+  stopId     String
+  stop       ShiftStop    @relation(fields: [stopId, shiftId, orderId], references: [id, shiftId, orderId], onUpdate: Restrict)
+  state      AttemptState @default(STARTED)
+  startedAt  DateTime     @default(now()) @db.Timestamptz(3)
+  arrivedAt  DateTime?    @db.Timestamptz(3)
+  finishedAt DateTime?    @db.Timestamptz(3)
+  receipts   StartReceipt[]
+  failureReason String?
+  failureComment String?
+  proof DeliveryProof?
+  resolution FailureResolution?
+
+  @@index([stopId, startedAt])
+  @@index([orderId, startedAt], map: "DeliveryAttempt_order_time")
+}
+
+model StartReceipt {
+  riderId         String
+  orderId         String
+  clientRequestId String
+  attemptId       String
+  attempt         DeliveryAttempt @relation(fields: [attemptId], references: [id])
+
+  @@id([riderId, orderId, clientRequestId])
+}
+
+model DeliveryProof {
+  attemptId String @id
+  attempt DeliveryAttempt @relation(fields: [attemptId], references: [id])
+  mediaType String
+  digest String
+  bytes Bytes
+}
+
+enum ResolutionKind {
+  REDISPATCH
+  TERMINAL_CLOSE
+}
+
+model FailureResolution {
+  attemptId String @id
+  attempt DeliveryAttempt @relation(fields: [attemptId], references: [id])
+  decision ResolutionKind
+  dispatcherId String
+  dispatcher User @relation(fields: [dispatcherId], references: [id])
+  decidedAt DateTime @default(now()) @db.Timestamptz(3)
+  reason String?
+  destinationStopId String? @unique
+  destinationStop ShiftStop? @relation(fields: [destinationStopId], references: [id])
+}
+
+model PublishedGuide {
+  hubId String
+  hub Hub @relation(fields: [hubId], references: [id])
+  addressKey String
+  guidance String
+
+  @@id([hubId, addressKey])
 }

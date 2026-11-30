@@ -17,6 +17,7 @@
     "db:check": "node --env-file-if-exists=.env scripts/db-check.mjs",
     "db:migrate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
     "db:seed": "node --env-file-if-exists=.env prisma/seed.ts",
+    "db:seed:rider": "node --env-file-if-exists=.env prisma/seed-rider.ts",
     "spec:validate": "openspec validate app-foundation --strict"
   },
   "dependencies": {
@@ -27,7 +28,8 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@fission-ai/openspec": "1.16.0",
