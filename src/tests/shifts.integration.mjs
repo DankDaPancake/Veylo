@@ -1,0 +1,437 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Prisma, PrismaClient } from "../generated/prisma/client.ts";
+import { assertDemoDatabaseUrl } from "../prisma/seed-demo-accounts.ts";
+
+assertDemoDatabaseUrl(process.env.DATABASE_URL ?? "");
+const base = process.env.VEYLO_TEST_URL ?? "http://127.0.0.1:3000";
+assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(new URL(base).hostname));
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+
+async function call(path, cookie = "", method = "GET", body) {
+  const headers = { cookie, origin: base };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(base + path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: response.status, data: await response.json().catch(() => ({})) };
+}
+
+async function signIn(email) {
+  const attempt = () =>
+    fetch(base + "/api/auth/sign-in/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", origin: base },
+      body: JSON.stringify({ email, password: "Veylo-PA3-demo-only!" }),
+    });
+  let response = await attempt();
+  if (response.status === 429) {
+    const delay = Number(response.headers.get("retry-after") ?? "10");
+    assert.ok(Number.isFinite(delay) && delay >= 0 && delay <= 60);
+    await response.body?.cancel();
+    await new Promise((resolve) => setTimeout(resolve, (delay + 1) * 1000));
+    response = await attempt();
+  }
+  assert.equal(response.status, 200, `Sign-in failed for ${email}`);
+  return response.headers.getSetCookie().map((v) => v.split(";")[0]).join("; ");
+}
+
+async function startAttemptWithLock({ riderId, hubId, stopId, expectedShiftVersion, expectedStopVersion, clientRequestId }) {
+  return prisma.$transaction(async (tx) => {
+    const preStop = await tx.shiftStop.findUnique({ where: { id: stopId }, select: { orderId: true, shiftId: true } });
+    if (!preStop) return { status: 403, code: "FORBIDDEN" };
+
+    await tx.$queryRaw`SELECT id FROM "Order" WHERE id IN (${Prisma.join([preStop.orderId])}) ORDER BY id FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Shift" WHERE id IN (${Prisma.join([preStop.shiftId])}) ORDER BY id FOR UPDATE`;
+
+    const stop = await tx.shiftStop.findFirst({
+      where: { id: stopId },
+      include: { shift: true },
+    });
+    if (!stop || stop.shift.hubId !== hubId || stop.shift.riderId !== riderId || stop.shift.state !== "PUBLISHED") {
+      return { status: 403, code: "FORBIDDEN" };
+    }
+    if (stop.releasedAt !== null || stop.shift.version !== expectedShiftVersion || stop.version !== expectedStopVersion) {
+      return { status: 409, code: "STALE_ASSIGNMENT" };
+    }
+
+    const active = await tx.deliveryAttempt.findFirst({
+      where: { orderId: stop.orderId, state: { in: ["STARTED", "ARRIVED"] } },
+    });
+    if (active) return { status: 200, attempt: active };
+
+    const created = await tx.deliveryAttempt.create({
+      data: {
+        hubId,
+        orderId: stop.orderId,
+        shiftId: stop.shiftId,
+        stopId: stop.id,
+        riderId,
+        state: "STARTED",
+        clientRequestId,
+      },
+    });
+    return { status: 201, attempt: created };
+  });
+}
+
+test("F03 shift planning, post-publication revisions, and AC3 concurrency verification", async (t) => {
+  try {
+    const [database] = await prisma.$queryRaw`SELECT current_database() AS name`;
+    assert.equal(database.name, "veylo_demo");
+
+    // Reset synthetic shift/attempt tables in disposable demo DB for deterministic reruns.
+    await prisma.deliveryAttempt.deleteMany({});
+    await prisma.shiftStop.deleteMany({});
+    await prisma.shift.deleteMany({});
+
+    const hubA = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-a" } });
+    const hubB = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
+    const riderAUser = await prisma.user.findUniqueOrThrow({ where: { email: "rider-a@example.test" } });
+    const riderBUser = await prisma.user.findUniqueOrThrow({ where: { email: "rider-b@example.test" } });
+    const riderInactive = await prisma.user.findUniqueOrThrow({ where: { email: "rider-inactive@example.test" } });
+    const riderHubBUser = await prisma.user.findUniqueOrThrow({ where: { email: "rider-hub-b@example.test" } });
+
+    const ord1 = await prisma.order.findFirstOrThrow({ where: { hubId: hubA.id, order_code: "PA4-ORD-01" } });
+    const ord2 = await prisma.order.findFirstOrThrow({ where: { hubId: hubA.id, order_code: "PA4-ORD-02" } });
+    const ord3 = await prisma.order.findFirstOrThrow({ where: { hubId: hubA.id, order_code: "PA4-ORD-03" } });
+    const ord4 = await prisma.order.findFirstOrThrow({ where: { hubId: hubA.id, order_code: "PA4-ORD-04" } });
+    const ordHubB = await prisma.order.findFirstOrThrow({ where: { hubId: hubB.id, order_code: "PA4-HUBB-01" } });
+
+    const cookieDispA = await signIn("dispatcher-a@example.test");
+    const cookieDispB = await signIn("dispatcher-b@example.test");
+    const cookieAdmin = await signIn("admin@example.test");
+    const cookieRiderA = await signIn("rider-a@example.test");
+    const cookieRiderB = await signIn("rider-b@example.test");
+    const cookieRiderHubB = await signIn("rider-hub-b@example.test");
+
+    await t.test("RBAC and cross-hub isolation deny unauthorized callers", async () => {
+      const dispatcherRoutes = [
+        ["/api/shifts", "GET"],
+        ["/api/shifts/planning-context", "GET"],
+      ];
+      for (const [path, method] of dispatcherRoutes) {
+        assert.equal((await call(path, "", method)).status, 401);
+        assert.equal((await call(path, cookieAdmin, method)).status, 403);
+        assert.equal((await call(path, cookieRiderA, method)).status, 403);
+      }
+
+      assert.equal((await call("/api/rider/shift", "")).status, 401);
+      assert.equal((await call("/api/rider/shift", cookieAdmin)).status, 403);
+      assert.equal((await call("/api/rider/shift", cookieDispA)).status, 403);
+
+      const crossOrder = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 07:00",
+        endsAt: "2026-12-01 10:00",
+        riderId: riderAUser.id,
+        orderIds: [ordHubB.id],
+      });
+      assert.equal(crossOrder.status, 409);
+
+      const crossRider = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 07:00",
+        endsAt: "2026-12-01 10:00",
+        riderId: riderHubBUser.id,
+        orderIds: [ord1.id],
+      });
+      assert.equal(crossRider.status, 400);
+    });
+
+    let publishedShiftId = "";
+    let publishedShiftVersion = 0;
+
+    await t.test("AC1 (UC09): plan, swap stops, reject invalid/over-capacity/stale, publish, and reload as Rider", async () => {
+      const ctx = await call("/api/shifts/planning-context?startsAt=2026-12-01%2007:00&endsAt=2026-12-01%2010:00", cookieDispA);
+      assert.equal(ctx.status, 200);
+      assert.ok(ctx.data.eligibleOrders.some((o) => o.id === ord1.id));
+      assert.ok(ctx.data.eligibleOrders.every((o) => o.id !== ordHubB.id));
+
+      // Create draft with ord1 (1.20) + ord4 (1.50, null coords)
+      const draft = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 07:00",
+        endsAt: "2026-12-01 10:00",
+        riderId: riderAUser.id,
+        orderIds: [ord1.id, ord4.id],
+        publish: false,
+      });
+      assert.equal(draft.status, 201);
+      assert.equal(draft.data.shift.state, "DRAFT");
+      const shiftId = draft.data.shift.id;
+
+      // Draft is invisible to Rider
+      const riderWhileDraft = await call("/api/rider/shift", cookieRiderA);
+      assert.equal(riderWhileDraft.status, 200);
+      assert.equal(riderWhileDraft.data.shift, null);
+
+      // Cross-hub dispatcher gets 404
+      assert.equal((await call(`/api/shifts/${shiftId}`, cookieDispB)).status, 404);
+
+      // Swap stops via PATCH (ord4 -> #1, ord1 -> #2)
+      const patched = await call(`/api/shifts/${shiftId}`, cookieDispA, "PATCH", {
+        version: draft.data.shift.version,
+        orderIds: [ord4.id, ord1.id],
+      });
+      assert.equal(patched.status, 200);
+      assert.deepEqual(patched.data.stops.map((s) => s.orderId), [ord4.id, ord1.id]);
+
+      // Stale version publish rejected with 409
+      const stalePub = await call(`/api/shifts/${shiftId}/publish`, cookieDispA, "POST", {
+        version: draft.data.shift.version,
+      });
+      assert.equal(stalePub.status, 409);
+
+      // Zero-order publish blocked (create empty draft and attempt publish)
+      const emptyDraft = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 10:00",
+        endsAt: "2026-12-01 12:00",
+        riderId: riderAUser.id,
+        orderIds: [],
+        publish: false,
+      });
+      assert.equal(emptyDraft.status, 201);
+      const emptyPub = await call(`/api/shifts/${emptyDraft.data.shift.id}/publish`, cookieDispA, "POST", {
+        version: emptyDraft.data.shift.version,
+      });
+      assert.equal(emptyPub.status, 400);
+
+      // Publish valid swapped draft
+      const published = await call(`/api/shifts/${shiftId}/publish`, cookieDispA, "POST", {
+        version: patched.data.shift.version,
+      });
+      assert.equal(published.status, 200);
+      assert.equal(published.data.shift.state, "PUBLISHED");
+      publishedShiftId = published.data.shift.id;
+      publishedShiftVersion = published.data.shift.version;
+
+      // Overlapping shift for riderA rejected (09:00-11:00 overlaps 07:00-10:00), adjacent 10:00-12:00 allowed
+      const overlap = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 09:00",
+        endsAt: "2026-12-01 11:00",
+        riderId: riderAUser.id,
+        orderIds: [ord2.id],
+        publish: true,
+      });
+      assert.equal(overlap.status, 409);
+
+      const adjacent = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 10:00",
+        endsAt: "2026-12-01 12:00",
+        riderId: riderAUser.id,
+        orderIds: [ord2.id],
+        publish: false,
+      });
+      assert.equal(adjacent.status, 201);
+      // Clean up the temporary adjacent draft so ord2 returns to the eligible pool for AC2/AC3
+      await prisma.shiftStop.deleteMany({ where: { shiftId: adjacent.data.shift.id } });
+      await prisma.shift.delete({ where: { id: adjacent.data.shift.id } });
+
+      // Clean up emptyDraft too before AC2
+      await prisma.shift.delete({ where: { id: emptyDraft.data.shift.id } });
+
+      // Assigned Rider reloads published shift and observes swapped sequence [ord4, ord1]
+      const riderView = await call("/api/rider/shift", cookieRiderA);
+      assert.equal(riderView.status, 200);
+      assert.equal(riderView.data.shift.id, publishedShiftId);
+      assert.deepEqual(riderView.data.stops.map((s) => s.order.orderCode), ["PA4-ORD-04", "PA4-ORD-01"]);
+      assert.equal(riderView.data.stops[0].order.coordinates, null);
+      assert.deepEqual(riderView.data.stops[1].order.coordinates, { latitude: 10.7769, longitude: 106.7009 });
+      assert.equal(riderView.data.stops[0].order.weightKg, "1.50");
+
+      // Unassigned Rider sees empty shift and gets generic 403 on stop read
+      const otherView = await call("/api/rider/shift", cookieRiderB);
+      assert.deepEqual(otherView, { status: 200, data: { shift: null, stops: [] } });
+      const otherStop = await call(`/api/rider/stops/${riderView.data.stops[0].id}`, cookieRiderB);
+      assert.deepEqual(otherStop, { status: 403, data: { code: "FORBIDDEN" } });
+      assert.deepEqual(await call(`/api/rider/stops/${riderView.data.stops[0].id}`, cookieRiderHubB), {
+        status: 403,
+        data: { code: "FORBIDDEN" },
+      });
+    });
+
+    await t.test("AC2 (UC10): rider replacement, atomic stop transfer, stop removal, and completed read-only", async () => {
+      // Inactive replacement rider rejected
+      const badInactive = await call(`/api/shifts/${publishedShiftId}/replace-rider`, cookieDispA, "POST", {
+        version: publishedShiftVersion,
+        riderId: riderInactive.id,
+      });
+      assert.equal(badInactive.status, 400);
+
+      // Valid replacement riderB succeeds
+      const replaced = await call(`/api/shifts/${publishedShiftId}/replace-rider`, cookieDispA, "POST", {
+        version: publishedShiftVersion,
+        riderId: riderBUser.id,
+      });
+      assert.equal(replaced.status, 200);
+      assert.equal(replaced.data.shift.riderId, riderBUser.id);
+      publishedShiftVersion = replaced.data.shift.version;
+
+      // Previous riderA loses access; new riderB sees the shift
+      assert.equal((await call("/api/rider/shift", cookieRiderA)).data.shift, null);
+      assert.equal((await call("/api/rider/shift", cookieRiderB)).data.shift.id, publishedShiftId);
+
+      // Create second published shift for riderA with ord2 (2.30 kg)
+      const secondShiftRes = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 07:00",
+        endsAt: "2026-12-01 10:00",
+        riderId: riderAUser.id,
+        orderIds: [ord2.id],
+        publish: true,
+      });
+      assert.equal(secondShiftRes.status, 201);
+      const destShift = secondShiftRes.data.shift;
+
+      // Create Hub B published shift to verify cross-hub transfer rejection
+      const hubBShift = await call("/api/shifts", cookieDispB, "POST", {
+        startsAt: "2026-12-01 07:00",
+        endsAt: "2026-12-01 10:00",
+        riderId: riderHubBUser.id,
+        orderIds: [ordHubB.id],
+        publish: true,
+      });
+      assert.equal(hubBShift.status, 201);
+
+      const stopToMove = replaced.data.stops[0]; // ord4 (1.50 kg)
+      // Cross-hub transfer rejected
+      const crossTransfer = await call(
+        `/api/shifts/${publishedShiftId}/stops/${stopToMove.id}/transfer`,
+        cookieDispA,
+        "POST",
+        {
+          destinationShiftId: hubBShift.data.shift.id,
+          expectedSourceVersion: publishedShiftVersion,
+          expectedDestinationVersion: hubBShift.data.shift.version,
+        },
+      );
+      assert.equal(crossTransfer.status, 404);
+
+      // Stale destination version rejected
+      const staleTransfer = await call(
+        `/api/shifts/${publishedShiftId}/stops/${stopToMove.id}/transfer`,
+        cookieDispA,
+        "POST",
+        {
+          destinationShiftId: destShift.id,
+          expectedSourceVersion: publishedShiftVersion,
+          expectedDestinationVersion: destShift.version + 99,
+        },
+      );
+      assert.equal(staleTransfer.status, 409);
+
+      // Valid atomic transfer commits both sides
+      const moved = await call(
+        `/api/shifts/${publishedShiftId}/stops/${stopToMove.id}/transfer`,
+        cookieDispA,
+        "POST",
+        {
+          destinationShiftId: destShift.id,
+          expectedSourceVersion: publishedShiftVersion,
+          expectedDestinationVersion: destShift.version,
+        },
+      );
+      assert.equal(moved.status, 200);
+      assert.deepEqual(moved.data.source.stops.map((s) => [s.sequence, s.orderId]), [[1, ord1.id]]);
+      assert.deepEqual(moved.data.destination.stops.map((s) => [s.sequence, s.orderId]), [
+        [1, ord2.id],
+        [2, ord4.id],
+      ]);
+      publishedShiftVersion = moved.data.source.shift.version;
+
+      // Remove stop (ord4) from destShift -> soft-released, order returns to eligible pool
+      const destStopOrd4 = moved.data.destination.stops[1];
+      const removed = await call(
+        `/api/shifts/${destShift.id}/stops/${destStopOrd4.id}/remove`,
+        cookieDispA,
+        "POST",
+        { version: moved.data.destination.shift.version },
+      );
+      assert.equal(removed.status, 200);
+      assert.deepEqual(removed.data.stops.map((s) => s.orderId), [ord2.id]);
+      const releasedRow = await prisma.shiftStop.findUniqueOrThrow({ where: { id: destStopOrd4.id } });
+      assert.ok(releasedRow.releasedAt !== null);
+      const ctxAfter = await call("/api/shifts/planning-context", cookieDispA);
+      assert.ok(ctxAfter.data.eligibleOrders.some((o) => o.id === ord4.id));
+
+      // Completed shift read-only enforcement
+      const completedShift = await prisma.shift.create({
+        data: {
+          hubId: hubA.id,
+          riderId: riderAUser.id,
+          state: "COMPLETED",
+          startsAt: new Date("2026-11-30T01:00:00Z"),
+          endsAt: new Date("2026-11-30T03:00:00Z"),
+          publishedAt: new Date("2026-11-30T00:30:00Z"),
+          capacityKg: "10.00",
+          version: 2,
+        },
+      });
+      const completedStop = await prisma.shiftStop.create({
+        data: { shiftId: completedShift.id, orderId: ord3.id, sequence: 1 },
+      });
+      const compRes = await call(`/api/shifts/${completedShift.id}/stops/${completedStop.id}/remove`, cookieDispA, "POST", {
+        version: 2,
+      });
+      assert.equal(compRes.status, 409);
+      assert.equal(compRes.data.code, "SHIFT_READ_ONLY");
+
+      // Release ord3 from synthetic completed shift so AC3 can use ord3/ord4 cleanly if needed
+      await prisma.shiftStop.update({ where: { id: completedStop.id }, data: { releasedAt: new Date() } });
+    });
+
+    await t.test("AC3: both concurrent orderings of Start vs reassignment", async () => {
+      const riderShift = await call("/api/rider/shift", cookieRiderB);
+      assert.equal(riderShift.status, 200);
+      const targetShift = riderShift.data.shift;
+      const lockedStop = riderShift.data.stops[0]; // ord1 on publishedShiftId
+
+      // Ordering A: Rider Start commits FIRST -> conflicting remove/replace-rider fail with 409 ACTIVE_ATTEMPT_LOCK
+      const startFirst = await startAttemptWithLock({
+        riderId: riderBUser.id,
+        hubId: hubA.id,
+        stopId: lockedStop.id,
+        expectedShiftVersion: targetShift.version,
+        expectedStopVersion: lockedStop.version,
+        clientRequestId: "ac3-start-first-01",
+      });
+      assert.equal(startFirst.status, 201);
+
+      const blockedRemove = await call(`/api/shifts/${targetShift.id}/stops/${lockedStop.id}/remove`, cookieDispA, "POST", {
+        version: targetShift.version,
+      });
+      assert.equal(blockedRemove.status, 409);
+      assert.equal(blockedRemove.data.code, "ACTIVE_ATTEMPT_LOCK");
+
+      const blockedReplace = await call(`/api/shifts/${targetShift.id}/replace-rider`, cookieDispA, "POST", {
+        version: targetShift.version,
+        riderId: riderAUser.id,
+      });
+      assert.equal(blockedReplace.status, 409);
+      assert.equal(blockedReplace.data.code, "ACTIVE_ATTEMPT_LOCK");
+
+      // Ordering B: Reassignment commits FIRST on riderA's shift -> stale Start rejected with 409 STALE_ASSIGNMENT
+      const riderAShift = await call("/api/rider/shift", cookieRiderA);
+      const shiftA = riderAShift.data.shift;
+      const stopA = riderAShift.data.stops[0]; // ord2
+
+      const reassignFirst = await call(`/api/shifts/${shiftA.id}/stops/${stopA.id}/remove`, cookieDispA, "POST", {
+        version: shiftA.version,
+      });
+      assert.equal(reassignFirst.status, 200);
+
+      const staleStart = await startAttemptWithLock({
+        riderId: riderAUser.id,
+        hubId: hubA.id,
+        stopId: stopA.id,
+        expectedShiftVersion: shiftA.version,
+        expectedStopVersion: stopA.version,
+        clientRequestId: "ac3-stale-start-01",
+      });
+      assert.deepEqual(staleStart, { status: 409, code: "STALE_ASSIGNMENT" });
+      assert.equal(await prisma.deliveryAttempt.count({ where: { orderId: stopA.orderId } }), 0);
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+});

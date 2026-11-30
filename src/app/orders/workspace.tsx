@@ -186,7 +186,7 @@ export function OrdersWorkspace() {
       <nav aria-label="Current workspace">
         <Link href="/orders" aria-current="page" className={styles.active}>Orders</Link>
         <ul className={styles.unavailable} aria-label="Other workspaces">
-          <li>Shifts</li><li>Delivery attempts</li><li>Location guides</li><li>Reports</li>
+          <li><Link href="/shifts" className="underline text-slate-800">Shifts</Link></li><li>Delivery attempts</li><li>Location guides</li><li>Reports</li>
         </ul>
       </nav>
       <div className={styles.account}><strong>Hub Dispatcher</strong><AccountControl /></div>

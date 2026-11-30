@@ -1,0 +1,37 @@
+# PA4 — Cee-Ka
+
+## 2026-11-30 — Explore specs and propose OpenSpec change for F03 (BOOYAH-39)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini 4 Neon), OpenSpec CLI `1.16.0`, Jira MCP connector, skills `openspec-explore` and `openspec-propose`.
+- Request/prompt reference and purpose: Inspect `BOOYAH-39` (`PA4-T06`) and initiate a feature-specific OpenSpec change for F03 Shift Planning and Assignment (`UC09`–`UC10`) aligned with the `BOOYAH-38` shared data contract before coding.
+- AI-generated work / AI review: Executed `openspec-explore` discovery across existing durable capabilities (`order-intake`, `delivery-execution`, `shift-rider-reporting`) and `BOOYAH-38` fixtures; then ran `openspec-propose` to scaffold `openspec/changes/f03-shift-planning/` and author `proposal.md`, `specs/shift-planning/spec.md`, `design.md`, and `tasks.md` (9 tasks <= 2h each).
+- Affected files: `openspec/changes/f03-shift-planning/` (`.openspec.yaml`, `proposal.md`, `specs/shift-planning/spec.md`, `design.md`, `tasks.md`).
+- Commands/checks and actual results: `openspec list --json`, `openspec list --specs --json`, `openspec show order-intake --type spec --json --no-scenarios`, `openspec show delivery-execution --type spec --json --no-scenarios`, `openspec new change f03-shift-planning`, `openspec validate f03-shift-planning --strict` passed (`Change 'f03-shift-planning' is valid`).
+- Human validation (pending unless performed): User approved the 5-point planning scope on 2026-11-30; peer review by Nguyễn Thành Trung pending.
+- Requirements/database or other approvals (if applicable): Approved by user on 2026-11-30: `pa4_f03_shifts` schema/migration, D3 order eligibility and soft-release rule, zero-budget `leaflet` + `/rider/shift` scope, active OpenSpec branch workflow, and concise PA4 logging.
+- Outcome, limitations, and remaining work: Active OpenSpec change validated and kept unarchived for PR review.
+
+## 2026-11-30 — Implement F03 schema, APIs, and Dispatcher/Rider UI via OpenSpec (BOOYAH-39)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini 4 Neon), OpenSpec CLI `1.16.0`, skill `openspec-apply-change`.
+- Request/prompt reference and purpose: Implement all F03 tasks (`1.1`–`3.3`) from `openspec/changes/f03-shift-planning/tasks.md` on feature branch `feat/booyah-39-f03-shift-planning`.
+- AI-generated work / AI review: Followed `openspec-apply-change` task tracking (`openspec instructions apply --change f03-shift-planning --json`) to add `User` planning fields, `Shift`, `ShiftStop`, and `DeliveryAttempt` in `schema.prisma` + migration `20261130000100_pa4_f03_shifts`, opt-in `seed-pa4.ts` (`db:seed:pa4`), `require-role.ts`, pure decimal/interval validation (`validation.ts`), contract DTOs (`dto.ts`), deadlock-free transactional service (`service.ts`), 9 Route Handlers (`/api/shifts/**`, `/api/rider/**`), Dispatcher `/shifts` UI with dynamic Leaflet/OSM fallback (`route-map.tsx`), and minimal `/rider/shift` view.
+- Affected files: `src/prisma/schema.prisma`, `src/prisma/migrations/20261130000100_pa4_f03_shifts/migration.sql`, `src/prisma/seed-pa4.ts`, `src/package.json`, `src/package-lock.json`, `src/lib/auth/require-role.ts`, `src/lib/shifts/*`, `src/app/api/shifts/**`, `src/app/api/rider/**`, `src/app/shifts/*`, `src/app/rider/shift/*`, `src/app/page.tsx`, `src/app/orders/workspace.tsx`, `src/app/sign-in/page.tsx`.
+- Commands/checks and actual results: `prisma validate` passed; `prisma generate` succeeded; `npm run db:migrate` applied on PA3-seeded `veylo_demo` preserving all 50 PA3 `Order` rows (`min_id=cmx3bhn8y000a0uyuwp74fheu`, `max_id=cmx3bhn8y001n0uyu5yahifgo`).
+- Human validation (pending unless performed): Pending peer review (Nguyễn Thành Trung).
+- Requirements/database or other approvals (if applicable): Implemented within user-approved `pa4_f03_shifts` schema and D3 rules.
+- Outcome, limitations, and remaining work: `openspec-archive-change` deferred until after peer review and T12 QA (`BOOYAH-45`).
+
+## 2026-11-30 — Verify F03 integration, AC3 concurrency, and F02 regression (BOOYAH-39)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini 4 Neon), OpenSpec CLI `1.16.0`, skill `openspec-apply-change` (task `4.1`).
+- Request/prompt reference and purpose: Run unit, UI, lint, typecheck, webpack build, PA3 F02 regression, and PA4 F03/AC3 PostgreSQL integration checks, and document traceability for T12/T11.
+- AI-generated work / AI review: Added `src/tests/shifts.test.mjs`, `src/tests/shifts-workspace.test.mjs`, `src/tests/shifts.integration.mjs`, `docs/test/BOOYAH-39-f03-verification.md`, and updated `docs/ai-log/README.md`.
+- Affected files: `src/tests/shifts.test.mjs`, `src/tests/shifts-workspace.test.mjs`, `src/tests/shifts.integration.mjs`, `docs/test/BOOYAH-39-f03-verification.md`, `openspec/changes/f03-shift-planning/tasks.md`, `docs/ai-log/PA4/Cee-Ka.md`, `docs/ai-log/README.md`.
+- Commands/checks and actual results: `npm test` passed (44/44); `npm run lint` passed (0 errors); `npm run typecheck` passed; `npm run build` (`next build --webpack`) passed; PA3 `tests/orders.integration.mjs` passed (11/11 on PA3-seeded, PA4-migrated `veylo_demo`); `npm run db:seed:pa4` replayed idempotently twice; `tests/shifts.integration.mjs` passed (5/5 covering RBAC, AC1, AC2, AC3 Ordering A and Ordering B); `openspec validate f03-shift-planning --strict` and `git diff --check` passed.
+- Human validation (pending unless performed): Pending manual UI walkthrough by user, peer review by Nguyễn Thành Trung, and integrated T12 QA by Lý Huỳnh Minh Đăng.
+- Requirements/database or other approvals (if applicable): No unapproved schema or requirement changes.
+- Outcome, limitations, and remaining work: Ready locally on `feat/booyah-39-f03-shift-planning` for user inspection; not pushed to remote.

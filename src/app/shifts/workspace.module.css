@@ -1,0 +1,100 @@
+.shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 28px;
+  min-height: 100vh;
+  padding: 16px;
+  color: #101828;
+  background:
+    repeating-linear-gradient(94deg, transparent 0 25%, #62748c20 25% 25.6%, transparent 25.6% 49%),
+    repeating-linear-gradient(-2deg, transparent 0 26%, #62748c24 26% 27%, transparent 27% 48%),
+    linear-gradient(165deg, transparent 37%, #72c5e76b 37% 40%, transparent 40%),
+    radial-gradient(at 0% 28%, #c0ecf6, transparent 50%),
+    radial-gradient(at 90% 95%, #eee9d6, transparent 43%),
+    linear-gradient(120deg, #e7eef5, #d9ddf1);
+}
+
+.sidebar, .card, .table {
+  background: rgb(248 252 255 / .72);
+  border: 1px solid #fff;
+  box-shadow: 0 12px 27px #253f5820, inset 0 1px 0 #fff;
+  border-radius: 20px;
+}
+
+.sidebar {
+  min-height: calc(100vh - 32px);
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  background: linear-gradient(150deg, #d5f7ffcc, #f6f9ffbb, #e4f6f8c9);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; font-size: 23px; font-weight: 750; }
+.brand small { display: block; font-size: 13px; color: #475569; font-weight: 500; }
+.mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #00865f; color: white; }
+.hub { display: flex; align-items: center; gap: 8px; margin: 25px 0 14px; border: 1px solid white; border-radius: 30px; padding: 8px 12px; color: #344054; }
+.hub span { width: 8px; height: 8px; background: #009c70; border-radius: 50%; }
+
+.navList { display: grid; gap: 8px; }
+.navLink { display: block; padding: 11px 15px; border-radius: 13px; color: #334155; font-weight: 600; }
+.navLink:hover { background: rgb(255 255 255 / .6); }
+.active { display: block; background: #fff; padding: 11px 15px; border-radius: 13px; font-weight: 700; color: #101828; }
+.unavailable { display: grid; gap: 14px; padding: 14px 15px; color: #475569; }
+.account { margin-top: auto; padding: 16px 8px 0; border-top: 1px solid #c9dce5; color: #344054; }
+.account button { margin-top: 4px; color: #005e48; text-decoration: underline; }
+
+.workspace { min-width: 0; padding: 10px 18px 22px 0; }
+.header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.header h1 { font-size: 32px; font-weight: 750; line-height: 1.2; margin: 4px 0 5px; }
+.header p { color: #344054; }
+.breadcrumb { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 750; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 40px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid #fff;
+  background: #ffffff9c;
+  font-weight: 700;
+  cursor: pointer;
+}
+.button:hover { background: #fff; }
+.button:disabled { opacity: .55; cursor: not-allowed; }
+.primary { background: #006c52; color: white; border-color: #00634b; }
+.primary:hover:not(:disabled) { background: #005a44; }
+.danger { background: #b42318; color: white; border-color: #912018; }
+.danger:hover:not(:disabled) { background: #912018; }
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 7px 12px;
+  border: 1px solid #9daab8;
+  border-radius: 13px;
+  background: #ffffffe0;
+}
+
+.card { padding: 18px; }
+.gridTwo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.table { overflow: auto; }
+.table th { background: #e9eef5; color: #344054; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.badgeDraft { background: #fef0c7; color: #93370d; }
+.badgePublished { background: #d1fadf; color: #065f46; }
+.badgeCompleted { background: #e2e8f0; color: #334155; }
+.badgeLocked { background: #fee4e2; color: #912018; }
+
+@media (max-width: 980px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { min-height: auto; position: static; }
+  .gridTwo { grid-template-columns: 1fr; }
+}

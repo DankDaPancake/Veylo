@@ -26,7 +26,8 @@ export default function SignInPage() {
         return;
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      router.replace(next === "/orders" ? next : "/");
+      const allowedNext = next === "/orders" || next === "/shifts" || next === "/rider/shift";
+      router.replace(allowedNext ? next : "/");
       router.refresh();
     } catch {
       setError("Sign-in is temporarily unavailable.");
