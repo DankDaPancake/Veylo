@@ -11,7 +11,7 @@ The app SHALL reauthorize the assigned Rider, record arrival separately, and rec
 #### Scenario: Failure or abort
 - **WHEN** the Rider reports failure before arrival
 - **THEN** require an address or safety reason and comment; after arrival require a reason and a comment for Other
-- **AND** a confirmed abort retains history and permits a fresh eligible Start
+- **AND** a confirmed abort retains history and permits a fresh eligible Start with one click on the same page
 #### Scenario: Retry
 - **WHEN** an accepted action is retried
 - **THEN** return the recorded action without repeating its effects
@@ -27,3 +27,15 @@ The Dispatcher SHALL see only their hub's work and its chronological history, in
 #### Scenario: Optional guide
 - **WHEN** an assigned stop has published same-hub guidance
 - **THEN** show the preview on opening the stop and keep delivery available when absent
+
+#### Scenario: Concurrent weight change
+- **WHEN** redispatch and an intake weight edit compete for the remaining capacity in the destination shift
+- **THEN** validate against the committed load under the same shift lock, so only a combination within capacity can commit
+
+#### Scenario: Empty monitoring states
+- **WHEN** a published shift has no stops or the hub has no outstanding failed orders
+- **THEN** identify each empty state separately and retain the history of resolved failures
+
+#### Scenario: Monitoring read failure
+- **WHEN** loading monitoring fails and the data source recovers
+- **THEN** the Dispatcher can retry the read without recording an attempt or a resolution

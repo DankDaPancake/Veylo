@@ -35,3 +35,9 @@
 
 - Owner: Thái Kiệt. Tool: OpenAI Codex (GPT-6). Kiệt requested a pull request for the previously tested delivery implementation and organization changes.
 - Prepared one feature commit against refreshed dev, checked the branch contents, private configuration values and whitespace, and updated the handoff for team review. Application verification is recorded above for the tested source at 47c66ab. Human approval and merge remain pending.
+
+## 2026-11-30 — Address PR #26 review
+
+- Owner: Thái Kiệt. Tool: OpenAI Codex (GPT-6). Kiệt asked to check Trung’s review. Read the four changes requested on c20603e and compared them with UC11–13.
+- Fixed destination capacity validation on concurrent intake weight edits, the acknowledged Start key after abort, Dispatcher read recovery and empty monitoring states. Added two PostgreSQL concurrency regressions, updated the OpenSpec scenarios and the F04 verification handoff.
+- Local verification on the changed application code: 36 unit and 22 HTTP/database tests passed, including both lock orders. Lint, typecheck, production build and strict delivery-resolution OpenSpec validation passed. Chrome verified one-click restart, empty states after both decisions and recovery from a failed database read without business writes. The initial browser fault injector missed the blocked query; the revised isolated probe observed the lock directly and the journey passed. Independent approval and merge remain pending.

@@ -7,10 +7,15 @@ import s from "@/app/delivery.module.css";
 export default async function MonitoringPage() {
   const { hubId } = await dispatcher("/dispatch");
   const shifts = await monitoring(hubId);
+  const pendingFailures = shifts.reduce((count, shift) => count + shift.stops.filter((stop) => {
+    const latest = stop.attempts[0];
+    return !stop.releasedAt && stop.order.status === "NEW" && latest?.state === "FAILED" && !latest.resolution;
+  }).length, 0);
   return (
     <>
       <p className={s.label}>Dispatcher workspace</p>
       <h1>Delivery monitoring</h1>
+      <p>{pendingFailures ? `Awaiting resolution: ${pendingFailures}` : "No failed orders awaiting resolution."}</p>
       {!shifts.length && <p>No published shifts in this hub.</p>}
       {shifts.map((shift) => (
         <section key={shift.id} className={s.card}>
@@ -18,10 +23,10 @@ export default async function MonitoringPage() {
             {shift.rider.name} · {shift.id}
           </h2>
           <p>{windowLabel(shift.startsAt, shift.endsAt)}</p>
-          <p>
+          {shift.stops.length === 0 ? <p>No stops in this shift.</p> : <p>
             {shift.stops.filter((s) => ["SUCCESSFUL", "FAILED"].includes(s.attempts[0]?.state)).length}{" "}
             of {shift.stops.length} stops have a recorded outcome
-          </p>
+          </p>}
           <ul className={s.list}>
             {shift.stops.map((stop) => (
               <li key={stop.id}>
