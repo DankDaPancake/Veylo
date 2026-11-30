@@ -4,7 +4,9 @@ import { Prisma } from "@/generated/prisma/client";
 import { hasNul } from "@/lib/orders/validation";
 import {
   ShiftError,
+  type DecimalLike,
   checkCapacity,
+  normalizeDecimalString,
   objectBody,
   parseShiftInterval,
   rejectUnknown,
@@ -18,6 +20,7 @@ import { formatDecimalString, toAttemptDto, toIsoInstant, toRiderShiftResponse, 
 type TxClient = Prisma.TransactionClient;
 
 const ACTIVE_ATTEMPT_STATES = ["STARTED", "ARRIVED"] as const;
+const TERMINAL_BLOCKING_ATTEMPT_STATES = ["FAILED", "SUCCESSFUL"] as const;
 
 const RIDER_SELECT = {
   id: true,
@@ -33,7 +36,7 @@ function formatRider(rider: {
   name: string;
   email: string;
   isActive: boolean;
-  capacityKg: { toString(): string } | null;
+  capacityKg: DecimalLike | null;
   serviceArea: string | null;
 }) {
   return {
@@ -106,7 +109,7 @@ function summarizeOrder(order: {
   delivery_address: string;
   window_start: Date;
   window_end: Date;
-  weight_kg: { toString(): string };
+  weight_kg: DecimalLike;
   priority: string;
   latitude: number | null;
   longitude: number | null;
@@ -201,7 +204,7 @@ export async function listShifts(hubId: string) {
 
   return {
     shifts: shifts.map((shift) => {
-      const weights = shift.stops.map((stop) => stop.order.weight_kg.toString());
+      const weights = shift.stops.map((stop) => stop.order.weight_kg);
       const activeAttemptCount = shift.stops.filter((stop) => stop.deliveryAttempts.length > 0).length;
       return {
         id: shift.id,
@@ -222,112 +225,114 @@ export async function listShifts(hubId: string) {
   };
 }
 
-export async function getShift(hubId: string, shiftId: string) {
-  rejectNulId(shiftId);
-  return getPrisma().$transaction(async (tx) => {
-    const shift = await tx.shift.findFirst({
-      where: { id: shiftId, hubId },
-      include: {
-        rider: { select: RIDER_SELECT },
-        stops: {
-          where: { releasedAt: null },
-          orderBy: { sequence: "asc" },
-          include: {
-            order: true,
-            deliveryAttempts: {
-              orderBy: { startedAt: "desc" },
-            },
+async function buildShiftDetail(tx: TxClient, hubId: string, shiftId: string) {
+  const shift = await tx.shift.findFirst({
+    where: { id: shiftId, hubId },
+    include: {
+      rider: { select: RIDER_SELECT },
+      stops: {
+        where: { releasedAt: null },
+        orderBy: { sequence: "asc" },
+        include: {
+          order: true,
+          deliveryAttempts: {
+            orderBy: { startedAt: "desc" },
           },
         },
       },
-    });
-    if (!shift) throw new ShiftError(404, "NOT_FOUND");
-
-    const weights = shift.stops.map((stop) => stop.order.weight_kg.toString());
-    const totalWeightKg = sumWeightsKg(weights);
-
-    const isPublished = shift.state === "PUBLISHED";
-    const allRiders = isPublished
-      ? await tx.user.findMany({
-          where: { hubId, role: "RIDER" },
-          select: RIDER_SELECT,
-          orderBy: [{ name: "asc" }, { email: "asc" }],
-        })
-      : [];
-    const overlapping = isPublished
-      ? await getOverlappingRiderIds(tx, hubId, shift.startsAt, shift.endsAt, shift.id)
-      : new Set<string>();
-
-    const otherPublishedShifts = isPublished
-      ? await tx.shift.findMany({
-          where: { hubId, state: "PUBLISHED", id: { not: shift.id } },
-          include: {
-            rider: { select: { id: true, name: true } },
-            stops: { where: { releasedAt: null }, include: { order: { select: { weight_kg: true } } } },
-          },
-          orderBy: { startsAt: "asc" },
-        })
-      : [];
-
-    return {
-      shift: {
-        id: shift.id,
-        hubId: shift.hubId,
-        riderId: shift.riderId,
-        rider: formatRider(shift.rider),
-        state: shift.state,
-        startsAt: toIsoInstant(shift.startsAt),
-        endsAt: toIsoInstant(shift.endsAt),
-        capacityKg: formatDecimalString(shift.capacityKg),
-        totalWeightKg,
-        version: shift.version,
-        publishedAt: shift.publishedAt ? toIsoInstant(shift.publishedAt) : null,
-        hasActiveAttempt: shift.stops.some((stop) =>
-          stop.deliveryAttempts.some((att) => att.state === "STARTED" || att.state === "ARRIVED"),
-        ),
-      },
-      stops: shift.stops.map((stop) => {
-        const activeAttempt = stop.deliveryAttempts.find((att) => att.state === "STARTED" || att.state === "ARRIVED") ?? null;
-        return {
-          id: stop.id,
-          shiftId: stop.shiftId,
-          orderId: stop.orderId,
-          sequence: stop.sequence,
-          version: stop.version,
-          hasAnyAttempt: stop.deliveryAttempts.length > 0,
-          activeAttempt: toAttemptDto(activeAttempt),
-          order: summarizeOrder(stop.order),
-        };
-      }),
-      replacementRiders: allRiders
-        .filter((rider) => rider.id !== shift.riderId)
-        .map((rider) => {
-          const base = formatRider(rider);
-          const capCheck = checkCapacity(weights, base.capacityKg);
-          const hasOverlap = overlapping.has(rider.id);
-          return {
-            ...base,
-            hasOverlap,
-            fitsCurrentLoad: capCheck.ok,
-            eligible: base.isActive && base.capacityKg !== null && !hasOverlap && capCheck.ok,
-          };
-        }),
-      transferDestinations: otherPublishedShifts.map((dest) => {
-        const destTotal = sumWeightsKg(dest.stops.map((s) => s.order.weight_kg.toString()));
-        return {
-          id: dest.id,
-          version: dest.version,
-          riderId: dest.riderId,
-          riderName: dest.rider.name,
-          startsAt: toIsoInstant(dest.startsAt),
-          endsAt: toIsoInstant(dest.endsAt),
-          capacityKg: formatDecimalString(dest.capacityKg),
-          totalWeightKg: destTotal,
-          stopCount: dest.stops.length,
-        };
-      }),
-    };
+    },
   });
+  if (!shift) throw new ShiftError(404, "NOT_FOUND");
+
+  const weights = shift.stops.map((stop) => stop.order.weight_kg);
+  const totalWeightKg = sumWeightsKg(weights);
+
+  const isPublished = shift.state === "PUBLISHED";
+  const allRiders = isPublished
+    ? await tx.user.findMany({
+        where: { hubId, role: "RIDER" },
+        select: RIDER_SELECT,
+        orderBy: [{ name: "asc" }, { email: "asc" }],
+      })
+    : [];
+  const overlapping = isPublished
+    ? await getOverlappingRiderIds(tx, hubId, shift.startsAt, shift.endsAt, shift.id)
+    : new Set<string>();
+
+  const otherPublishedShifts = isPublished
+    ? await tx.shift.findMany({
+        where: { hubId, state: "PUBLISHED", id: { not: shift.id } },
+        include: {
+          rider: { select: { id: true, name: true } },
+          stops: { where: { releasedAt: null }, include: { order: { select: { weight_kg: true } } } },
+        },
+        orderBy: { startsAt: "asc" },
+      })
+    : [];
+
+  return {
+    shift: {
+      id: shift.id,
+      hubId: shift.hubId,
+      riderId: shift.riderId,
+      rider: formatRider(shift.rider),
+      state: shift.state,
+      startsAt: toIsoInstant(shift.startsAt),
+      endsAt: toIsoInstant(shift.endsAt),
+      capacityKg: formatDecimalString(shift.capacityKg),
+      totalWeightKg,
+      version: shift.version,
+      publishedAt: shift.publishedAt ? toIsoInstant(shift.publishedAt) : null,
+      hasActiveAttempt: shift.stops.some((stop) =>
+        stop.deliveryAttempts.some((att) => att.state === "STARTED" || att.state === "ARRIVED"),
+      ),
+    },
+    stops: shift.stops.map((stop) => {
+      const activeAttempt = stop.deliveryAttempts.find((att) => att.state === "STARTED" || att.state === "ARRIVED") ?? null;
+      return {
+        id: stop.id,
+        shiftId: stop.shiftId,
+        orderId: stop.orderId,
+        sequence: stop.sequence,
+        version: stop.version,
+        hasAnyAttempt: stop.deliveryAttempts.length > 0,
+        activeAttempt: toAttemptDto(activeAttempt),
+        order: summarizeOrder(stop.order),
+      };
+    }),
+    replacementRiders: allRiders
+      .filter((rider) => rider.id !== shift.riderId)
+      .map((rider) => {
+        const base = formatRider(rider);
+        const capCheck = checkCapacity(weights, base.capacityKg);
+        const hasOverlap = overlapping.has(rider.id);
+        return {
+          ...base,
+          hasOverlap,
+          fitsCurrentLoad: capCheck.ok,
+          eligible: base.isActive && base.capacityKg !== null && !hasOverlap && capCheck.ok,
+        };
+      }),
+    transferDestinations: otherPublishedShifts.map((dest) => {
+      const destTotal = sumWeightsKg(dest.stops.map((s) => s.order.weight_kg));
+      return {
+        id: dest.id,
+        version: dest.version,
+        riderId: dest.riderId,
+        riderName: dest.rider.name,
+        startsAt: toIsoInstant(dest.startsAt),
+        endsAt: toIsoInstant(dest.endsAt),
+        capacityKg: formatDecimalString(dest.capacityKg),
+        totalWeightKg: destTotal,
+        stopCount: dest.stops.length,
+      };
+    }),
+  };
+}
+
+export async function getShift(hubId: string, shiftId: string) {
+  rejectNulId(shiftId);
+  return getPrisma().$transaction((tx) => buildShiftDetail(tx, hubId, shiftId));
 }
 
 async function validateRiderForWindow(
@@ -348,7 +353,7 @@ async function validateRiderForWindow(
   if (!rider.isActive) {
     throw new ShiftError(400, "RIDER_UNAVAILABLE", [{ field: "riderId", message: "Selected rider is inactive" }]);
   }
-  if (rider.capacityKg === null || Number(rider.capacityKg.toString()) <= 0) {
+  if (rider.capacityKg === null || Number(normalizeDecimalString(rider.capacityKg)) <= 0) {
     throw new ShiftError(400, "RIDER_UNAVAILABLE", [{ field: "riderId", message: "Selected rider has no configured positive capacity" }]);
   }
   const overlapping = await getOverlappingRiderIds(tx, hubId, startsAt, endsAt, excludeShiftId);
@@ -369,7 +374,7 @@ export async function createShift(hubId: string, value: unknown) {
   }
   const orderIds = validateOrderIdList(body.orderIds ?? [], !publish);
 
-  const shiftId = await getPrisma().$transaction(async (tx) => {
+  return getPrisma().$transaction(async (tx) => {
     await lockOrders(tx, orderIds);
     await lockRiders(tx, [riderId]);
     const rider = await validateRiderForWindow(tx, hubId, riderId, startsAt, endsAt);
@@ -394,8 +399,8 @@ export async function createShift(hubId: string, value: unknown) {
     }
 
     const byId = new Map(orders.map((order) => [order.id, order]));
-    const weights = orderIds.map((id) => byId.get(id)!.weight_kg.toString());
-    const capCheck = checkCapacity(weights, rider.capacityKg!.toString());
+    const weights = orderIds.map((id) => byId.get(id)!.weight_kg);
+    const capCheck = checkCapacity(weights, rider.capacityKg!);
     if (publish && !capCheck.ok) {
       throw new ShiftError(400, "CAPACITY_EXCEEDED", [{
         field: "orderIds",
@@ -424,10 +429,8 @@ export async function createShift(hubId: string, value: unknown) {
         },
       });
     }
-    return created.id;
+    return buildShiftDetail(tx, hubId, created.id);
   });
-
-  return getShift(hubId, shiftId);
 }
 
 export async function updateDraftShift(hubId: string, shiftId: string, value: unknown) {
@@ -440,7 +443,7 @@ export async function updateDraftShift(hubId: string, shiftId: string, value: un
     ? requireNonEmptyId(body.riderId, "riderId", "Select an available rider")
     : undefined;
 
-  await getPrisma().$transaction(async (tx) => {
+  return getPrisma().$transaction(async (tx) => {
     const existing = await tx.shift.findFirst({
       where: { id: shiftId, hubId },
       include: { stops: { where: { releasedAt: null }, orderBy: { sequence: "asc" } } },
@@ -527,9 +530,9 @@ export async function updateDraftShift(hubId: string, shiftId: string, value: un
         version: { increment: 1 },
       },
     });
-  });
 
-  return getShift(hubId, shiftId);
+    return buildShiftDetail(tx, hubId, shiftId);
+  });
 }
 
 export async function publishShift(hubId: string, shiftId: string, value: unknown) {
@@ -538,7 +541,7 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
   rejectUnknown(body, ["version"]);
   const version = requirePositiveVersion(body.version);
 
-  await getPrisma().$transaction(async (tx) => {
+  return getPrisma().$transaction(async (tx) => {
     const existing = await tx.shift.findFirst({
       where: { id: shiftId, hubId },
       include: { stops: { where: { releasedAt: null }, orderBy: { sequence: "asc" } } },
@@ -577,8 +580,8 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
 
     const rider = await validateRiderForWindow(tx, hubId, current.riderId, current.startsAt, current.endsAt, shiftId);
     const capCheck = checkCapacity(
-      current.stops.map((stop) => stop.order.weight_kg.toString()),
-      rider.capacityKg!.toString(),
+      current.stops.map((stop) => stop.order.weight_kg),
+      rider.capacityKg!,
     );
     if (!capCheck.ok) {
       throw new ShiftError(400, "CAPACITY_EXCEEDED", [{
@@ -596,9 +599,9 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
         version: { increment: 1 },
       },
     });
-  });
 
-  return getShift(hubId, shiftId);
+    return buildShiftDetail(tx, hubId, shiftId);
+  });
 }
 
 export async function replaceShiftRider(hubId: string, shiftId: string, value: unknown) {
@@ -608,7 +611,7 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
   const version = requirePositiveVersion(body.version);
   const riderId = requireNonEmptyId(body.riderId, "riderId", "Select a replacement rider");
 
-  await getPrisma().$transaction(async (tx) => {
+  return getPrisma().$transaction(async (tx) => {
     const existing = await tx.shift.findFirst({
       where: { id: shiftId, hubId },
       include: { stops: { where: { releasedAt: null }, select: { id: true, orderId: true } } },
@@ -648,8 +651,8 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
 
     const rider = await validateRiderForWindow(tx, hubId, riderId, current.startsAt, current.endsAt, shiftId);
     const capCheck = checkCapacity(
-      current.stops.map((stop) => stop.order.weight_kg.toString()),
-      rider.capacityKg!.toString(),
+      current.stops.map((stop) => stop.order.weight_kg),
+      rider.capacityKg!,
     );
     if (!capCheck.ok) {
       throw new ShiftError(400, "CAPACITY_EXCEEDED", [{
@@ -666,9 +669,9 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
         version: { increment: 1 },
       },
     });
-  });
 
-  return getShift(hubId, shiftId);
+    return buildShiftDetail(tx, hubId, shiftId);
+  });
 }
 
 export async function transferShiftStop(hubId: string, sourceShiftId: string, stopId: string, value: unknown) {
@@ -684,7 +687,7 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     throw new ShiftError(400, "VALIDATION_ERROR", [{ field: "destinationShiftId", message: "Destination shift must differ from source shift" }]);
   }
 
-  const result = await getPrisma().$transaction(async (tx) => {
+  return getPrisma().$transaction(async (tx) => {
     const preSource = await tx.shift.findFirst({ where: { id: sourceShiftId, hubId }, select: { id: true } });
     const preDest = await tx.shift.findFirst({ where: { id: destinationShiftId, hubId }, select: { id: true } });
     if (!preSource || !preDest) throw new ShiftError(404, "NOT_FOUND");
@@ -745,10 +748,10 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     }
 
     const destWeights = [
-      ...destination.stops.map((s) => s.order.weight_kg.toString()),
-      stop.order.weight_kg.toString(),
+      ...destination.stops.map((s) => s.order.weight_kg),
+      stop.order.weight_kg,
     ];
-    const capCheck = checkCapacity(destWeights, destination.capacityKg.toString());
+    const capCheck = checkCapacity(destWeights, destination.capacityKg);
     if (!capCheck.ok) {
       throw new ShiftError(400, "CAPACITY_EXCEEDED", [{
         field: "destinationShiftId",
@@ -776,18 +779,14 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     await tx.shift.update({ where: { id: sourceShiftId }, data: { version: { increment: 1 } } });
     await tx.shift.update({ where: { id: destinationShiftId }, data: { version: { increment: 1 } } });
 
-    return { newStopId: newStop.id };
+    const sourceDetail = await buildShiftDetail(tx, hubId, sourceShiftId);
+    const destinationDetail = await buildShiftDetail(tx, hubId, destinationShiftId);
+    return {
+      transferredStopId: newStop.id,
+      source: sourceDetail,
+      destination: destinationDetail,
+    };
   });
-
-  const [sourceDetail, destinationDetail] = await Promise.all([
-    getShift(hubId, sourceShiftId),
-    getShift(hubId, destinationShiftId),
-  ]);
-  return {
-    transferredStopId: result.newStopId,
-    source: sourceDetail,
-    destination: destinationDetail,
-  };
 }
 
 export async function removeShiftStop(hubId: string, shiftId: string, stopId: string, value: unknown) {
@@ -797,7 +796,7 @@ export async function removeShiftStop(hubId: string, shiftId: string, stopId: st
   rejectUnknown(body, ["version"]);
   const version = requirePositiveVersion(body.version);
 
-  await getPrisma().$transaction(async (tx) => {
+  return getPrisma().$transaction(async (tx) => {
     const preShift = await tx.shift.findFirst({ where: { id: shiftId, hubId }, select: { id: true } });
     const preStop = await tx.shiftStop.findFirst({ where: { id: stopId, shiftId }, select: { id: true, orderId: true } });
     if (!preShift || !preStop) throw new ShiftError(404, "NOT_FOUND");
@@ -844,27 +843,62 @@ export async function removeShiftStop(hubId: string, shiftId: string, stopId: st
       where: { id: shiftId },
       data: { version: { increment: 1 } },
     });
-  });
 
-  return getShift(hubId, shiftId);
+    return buildShiftDetail(tx, hubId, shiftId);
+  });
 }
 
 export async function getRiderPublishedShift(riderId: string, hubId: string, shiftId?: string) {
   if (shiftId && hasNul(shiftId)) return toRiderShiftResponse(null, []);
-  const shift = await getPrisma().shift.findFirst({
+
+  const publishedShifts = await getPrisma().shift.findMany({
     where: {
       hubId,
       riderId,
       state: "PUBLISHED",
-      ...(shiftId ? { id: shiftId } : {}),
     },
     orderBy: [{ startsAt: "asc" }, { publishedAt: "asc" }],
+    select: {
+      id: true,
+      startsAt: true,
+      endsAt: true,
+      capacityKg: true,
+      version: true,
+      _count: {
+        select: {
+          stops: { where: { releasedAt: null } },
+        },
+      },
+    },
+  });
+
+  if (publishedShifts.length === 0) return toRiderShiftResponse(null, []);
+  if (shiftId && !publishedShifts.some((item) => item.id === shiftId)) {
+    return toRiderShiftResponse(null, []);
+  }
+
+  const targetShiftId = shiftId ?? publishedShifts[0].id;
+  const shift = await getPrisma().shift.findFirst({
+    where: {
+      id: targetShiftId,
+      hubId,
+      riderId,
+      state: "PUBLISHED",
+    },
     include: {
       stops: {
         where: { releasedAt: null },
         orderBy: { sequence: "asc" },
         include: {
-          order: true,
+          order: {
+            include: {
+              deliveryAttempts: {
+                where: { state: { in: [...TERMINAL_BLOCKING_ATTEMPT_STATES] } },
+                select: { id: true },
+                take: 1,
+              },
+            },
+          },
           deliveryAttempts: {
             where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } },
             take: 1,
@@ -879,7 +913,16 @@ export async function getRiderPublishedShift(riderId: string, hubId: string, shi
     shift,
     shift.stops.map((stop) => ({
       ...stop,
+      eligible: stop.order.status === "NEW" && stop.order.deliveryAttempts.length === 0,
       activeAttempt: stop.deliveryAttempts[0] ?? null,
+    })),
+    publishedShifts.map((item) => ({
+      id: item.id,
+      startsAt: toIsoInstant(item.startsAt),
+      endsAt: toIsoInstant(item.endsAt),
+      capacityKg: formatDecimalString(item.capacityKg),
+      version: item.version,
+      stopCount: item._count.stops,
     })),
   );
 }
@@ -897,7 +940,15 @@ export async function getRiderStop(riderId: string, hubId: string, stopId: strin
       },
     },
     include: {
-      order: true,
+      order: {
+        include: {
+          deliveryAttempts: {
+            where: { state: { in: [...TERMINAL_BLOCKING_ATTEMPT_STATES] } },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      },
       deliveryAttempts: {
         where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } },
         take: 1,
@@ -908,6 +959,7 @@ export async function getRiderStop(riderId: string, hubId: string, stopId: strin
   return {
     stop: toRiderStopDto({
       ...stop,
+      eligible: stop.order.status === "NEW" && stop.order.deliveryAttempts.length === 0,
       activeAttempt: stop.deliveryAttempts[0] ?? null,
     }),
   };

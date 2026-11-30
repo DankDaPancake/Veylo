@@ -1,5 +1,6 @@
 import "server-only";
 import { requireDispatcher, requireRider } from "@/lib/auth/require-role";
+import { OrderError } from "@/lib/orders/validation";
 import { ShiftError } from "./validation";
 
 export async function jsonBody(request: Request): Promise<unknown> {
@@ -19,7 +20,7 @@ export async function withDispatcherAccess(
     if (!access.ok) return Response.json({ code: access.code }, { status: access.status });
     return await action(access.hubId, access.userId);
   } catch (error) {
-    if (error instanceof ShiftError) {
+    if (error instanceof ShiftError || error instanceof OrderError) {
       return Response.json({ code: error.code, errors: error.errors }, { status: error.status });
     }
     return Response.json({ code: "INTERNAL_ERROR" }, { status: 500 });
@@ -35,7 +36,7 @@ export async function withRiderAccess(
     if (!access.ok) return Response.json({ code: access.code }, { status: access.status });
     return await action(access.userId, access.hubId);
   } catch (error) {
-    if (error instanceof ShiftError) {
+    if (error instanceof ShiftError || error instanceof OrderError) {
       if (error.status === 403 && error.errors.length === 0) {
         return Response.json({ code: error.code }, { status: 403 });
       }

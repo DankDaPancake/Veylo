@@ -23,6 +23,15 @@ type RiderStop = {
   activeAttempt: { id: string; state: string } | null;
 };
 
+type AvailableRiderShift = {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  capacityKg: string;
+  version: number;
+  stopCount: number;
+};
+
 type RiderShiftPayload = {
   shift: {
     id: string;
@@ -33,17 +42,42 @@ type RiderShiftPayload = {
     version: number;
   } | null;
   stops: RiderStop[];
+  availableShifts?: AvailableRiderShift[];
 };
+
+function formatShiftWindowLabel(item: AvailableRiderShift, index: number): string {
+  const start = new Date(item.startsAt);
+  const end = new Date(item.endsAt);
+  const fmt = (date: Date) =>
+    Number.isFinite(date.getTime())
+      ? date.toLocaleString("en-GB", {
+          timeZone: "Asia/Ho_Chi_Minh",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+      : "";
+  const windowText = fmt(start) && fmt(end) ? `${fmt(start)}–${fmt(end)}` : item.id;
+  return `Shift #${index + 1} (${windowText}) · ${item.stopCount} stop(s)`;
+}
 
 export function RiderShiftView() {
   const [data, setData] = useState<RiderShiftPayload>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [unauthenticated, setUnauthenticated] = useState(false);
+  const [selectedShiftId, setSelectedShiftId] = useState(() =>
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("shiftId") ?? "" : "",
+  );
 
-  const loadShift = useCallback(async (signal?: AbortSignal) => {
+  const loadShift = useCallback(async (targetShiftId?: string, signal?: AbortSignal) => {
     try {
-      const response = await fetch("/api/rider/shift", { cache: "no-store", signal });
+      const url = targetShiftId
+        ? `/api/rider/shift?shiftId=${encodeURIComponent(targetShiftId)}`
+        : "/api/rider/shift";
+      const response = await fetch(url, { cache: "no-store", signal });
       if (!response.ok) {
         if (!signal?.aborted) {
           setData(undefined);
@@ -57,6 +91,7 @@ export function RiderShiftView() {
         setError("");
         setUnauthenticated(false);
         setData(payload);
+        setSelectedShiftId(payload.shift?.id ?? "");
       }
     } catch {
       if (!signal?.aborted) {
@@ -72,10 +107,15 @@ export function RiderShiftView() {
   useEffect(() => {
     const abort = new AbortController();
     queueMicrotask(() => {
-      if (!abort.signal.aborted) void loadShift(abort.signal);
+      if (!abort.signal.aborted) void loadShift(selectedShiftId || undefined, abort.signal);
     });
     return () => abort.abort();
+    // Initial load reads URL shiftId once; subsequent switches call loadShift explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadShift]);
+
+  const activeShiftId = selectedShiftId || data?.shift?.id || "";
+  const availableShifts = data?.availableShifts ?? [];
 
   return (
     <main className="mx-auto max-w-md min-h-screen bg-slate-50 px-4 py-6 space-y-4">
@@ -90,15 +130,40 @@ export function RiderShiftView() {
         </div>
       </header>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold"
-          onClick={() => { setLoading(true); setError(""); void loadShift(); }}
+          onClick={() => { setLoading(true); setError(""); void loadShift(activeShiftId || undefined); }}
           disabled={loading}
         >
           {loading ? "Loading…" : "Reload shift"}
         </button>
+
+        {availableShifts.length > 1 && (
+          <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
+            <span>Shift</span>
+            <select
+              aria-label="Select assigned shift"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900"
+              value={activeShiftId || availableShifts[0].id}
+              disabled={loading}
+              onChange={(event) => {
+                const nextId = event.target.value;
+                setSelectedShiftId(nextId);
+                setLoading(true);
+                setError("");
+                void loadShift(nextId || undefined);
+              }}
+            >
+              {availableShifts.map((item, index) => (
+                <option key={item.id} value={item.id}>
+                  {formatShiftWindowLabel(item, index)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {error && (

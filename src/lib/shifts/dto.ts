@@ -1,3 +1,5 @@
+import { normalizeDecimalString, type DecimalLike } from "./validation.ts";
+
 export type AttemptOutcomeDto =
   | { proofRef: string; mediaType: string }
   | { reason: string; comment: string | null }
@@ -28,7 +30,7 @@ export interface OrderSource {
   delivery_address: string;
   window_start: Date;
   window_end: Date;
-  weight_kg: { toString(): string } | string;
+  weight_kg: DecimalLike;
   priority: string;
   note: string | null;
   latitude: number | null;
@@ -43,6 +45,7 @@ export interface StopSource {
   orderId: string;
   sequence: number;
   version: number;
+  eligible?: boolean;
   order: OrderSource;
   activeAttempt: AttemptSource | null;
 }
@@ -56,15 +59,24 @@ export interface ShiftSource {
   publishedAt: Date | null;
   startsAt: Date;
   endsAt: Date;
-  capacityKg: { toString(): string } | string;
+  capacityKg: DecimalLike;
+}
+
+export interface AvailableRiderShiftSummary {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  capacityKg: string;
+  version: number;
+  stopCount: number;
 }
 
 export function toIsoInstant(date: Date): string {
   return date.toISOString().replace(/\.000Z$/, "Z");
 }
 
-export function formatDecimalString(value: { toString(): string } | string | number): string {
-  const text = typeof value === "string" ? value.trim() : value.toString();
+export function formatDecimalString(value: DecimalLike): string {
+  const text = normalizeDecimalString(value);
   if (!text.includes(".")) return `${text}.00`;
   const [whole, frac] = text.split(".");
   return frac.length < 2 ? `${whole}.${frac.padEnd(2, "0")}` : `${whole}.${frac}`;
@@ -123,12 +135,16 @@ export function toRiderStopDto(stop: StopSource) {
     orderId: stop.orderId,
     sequence: stop.sequence,
     version: stop.version,
-    order: toRiderOrderDto(stop.order, stop.order.status === "NEW"),
+    order: toRiderOrderDto(stop.order, stop.eligible ?? stop.order.status === "NEW"),
     activeAttempt: toAttemptDto(stop.activeAttempt),
   };
 }
 
-export function toRiderShiftResponse(shift: ShiftSource | null, stops: StopSource[]) {
+export function toRiderShiftResponse(
+  shift: ShiftSource | null,
+  stops: StopSource[],
+  availableShifts?: AvailableRiderShiftSummary[],
+) {
   if (!shift) {
     return { shift: null, stops: [] };
   }
@@ -145,5 +161,6 @@ export function toRiderShiftResponse(shift: ShiftSource | null, stops: StopSourc
       capacityKg: formatDecimalString(shift.capacityKg),
     },
     stops: [...stops].sort((a, b) => a.sequence - b.sequence).map(toRiderStopDto),
+    ...(availableShifts ? { availableShifts } : {}),
   };
 }

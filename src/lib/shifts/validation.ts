@@ -74,16 +74,64 @@ export function intervalsOverlap(aStart: Date, aEnd: Date, bStart: Date, bEnd: D
   return aStart.getTime() < bEnd.getTime() && bStart.getTime() < aEnd.getTime();
 }
 
+export type DecimalLike = { toFixed?: () => string; toString(): string } | string | number;
+
 type ScaledDecimal = { digits: bigint; scale: number };
 
-function parsePositiveDecimal(value: unknown): ScaledDecimal | null {
-  if (typeof value === "number") {
-    if (!Number.isFinite(value) || value <= 0) return null;
-    value = String(value);
+export function expandScientificNotation(raw: string): string {
+  const trimmed = raw.trim();
+  const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))[eE]([+-]?\d+)$/.exec(trimmed);
+  if (!match) return trimmed;
+  const sign = match[1] === "-" ? "-" : "";
+  const whole = match[2] ?? "0";
+  const frac = match[3] ?? match[4] ?? "";
+  const exponent = Number(match[5]);
+  if (!Number.isSafeInteger(exponent)) return trimmed;
+
+  const digitsRaw = (whole + frac).replace(/^0+/, "");
+  if (!digitsRaw) return "0";
+
+  // Align exponent relative to all digits before stripping leading zeros
+  const allDigits = whole + frac;
+  const newPoint = whole.length + exponent;
+  let plain: string;
+  if (newPoint <= 0) {
+    plain = `0.${"0".repeat(-newPoint)}${allDigits}`;
+  } else if (newPoint >= allDigits.length) {
+    plain = `${allDigits}${"0".repeat(newPoint - allDigits.length)}`;
+  } else {
+    plain = `${allDigits.slice(0, newPoint)}.${allDigits.slice(newPoint)}`;
   }
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  const match = /^\+?(\d+)(?:\.(\d+))?$/.exec(trimmed);
+  // Clean unnecessary leading zeros on integer part
+  const dotIdx = plain.indexOf(".");
+  if (dotIdx === -1) {
+    plain = plain.replace(/^0+(?=\d)/, "");
+  } else {
+    const intPart = plain.slice(0, dotIdx).replace(/^0+(?=\d)/, "");
+    const fracPart = plain.slice(dotIdx + 1).replace(/0+$/, "");
+    plain = fracPart.length > 0 ? `${intPart}.${fracPart}` : intPart;
+  }
+  return `${sign}${plain}`;
+}
+
+export function normalizeDecimalString(value: DecimalLike): string {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return String(value);
+    return expandScientificNotation(String(value));
+  }
+  if (typeof value === "string") {
+    return expandScientificNotation(value);
+  }
+  if (typeof value.toFixed === "function") {
+    return expandScientificNotation(value.toFixed());
+  }
+  return expandScientificNotation(value.toString());
+}
+
+function parsePositiveDecimal(value: DecimalLike): ScaledDecimal | null {
+  if (typeof value === "number" && (!Number.isFinite(value) || value <= 0)) return null;
+  const normalized = normalizeDecimalString(value);
+  const match = /^\+?(\d+)(?:\.(\d+))?$/.exec(normalized);
   if (!match) return null;
   const whole = match[1];
   const frac = match[2] ?? "";
@@ -92,14 +140,10 @@ function parsePositiveDecimal(value: unknown): ScaledDecimal | null {
   return { digits, scale: frac.length };
 }
 
-function parseNonNegativeDecimal(value: unknown): ScaledDecimal | null {
-  if (typeof value === "number") {
-    if (!Number.isFinite(value) || value < 0) return null;
-    value = String(value);
-  }
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  const match = /^\+?(\d+)(?:\.(\d+))?$/.exec(trimmed);
+function parseNonNegativeDecimal(value: DecimalLike): ScaledDecimal | null {
+  if (typeof value === "number" && (!Number.isFinite(value) || value < 0)) return null;
+  const normalized = normalizeDecimalString(value);
+  const match = /^\+?(\d+)(?:\.(\d+))?$/.exec(normalized);
   if (!match) return null;
   const whole = match[1];
   const frac = match[2] ?? "";
@@ -128,7 +172,7 @@ function formatScaled(digits: bigint, scale: number, minFractionDigits = 2): str
   return frac.length > 0 ? `${sign}${whole}.${frac}` : `${sign}${whole}`;
 }
 
-export function sumWeightsKg(weights: Array<string | number>): string {
+export function sumWeightsKg(weights: Array<DecimalLike>): string {
   const parsed: ScaledDecimal[] = [];
   for (const weight of weights) {
     const item = parseNonNegativeDecimal(weight);
@@ -142,11 +186,11 @@ export function sumWeightsKg(weights: Array<string | number>): string {
 }
 
 export function checkCapacity(
-  weights: Array<string | number>,
-  capacityKg: string | number | null | undefined,
+  weights: Array<DecimalLike>,
+  capacityKg: DecimalLike | null | undefined,
 ): { ok: boolean; totalKg: string; capacityKg: string | null; excessKg: string | null } {
   const totalKg = sumWeightsKg(weights);
-  if (capacityKg === null || capacityKg === undefined || String(capacityKg).trim() === "") {
+  if (capacityKg === null || capacityKg === undefined || normalizeDecimalString(capacityKg) === "") {
     return { ok: false, totalKg, capacityKg: null, excessKg: null };
   }
   const capParsed = parsePositiveDecimal(capacityKg);

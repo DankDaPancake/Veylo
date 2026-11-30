@@ -4,6 +4,7 @@ import {
   ShiftError,
   checkCapacity,
   intervalsOverlap,
+  normalizeDecimalString,
   parseShiftInstant,
   parseShiftInterval,
   reorderStopIds,
@@ -11,7 +12,8 @@ import {
   sumWeightsKg,
   validateOrderIdList,
 } from "../lib/shifts/validation.ts";
-import { toRiderShiftResponse, toRiderStopDto } from "../lib/shifts/dto.ts";
+import { formatDecimalString, toRiderShiftResponse, toRiderStopDto } from "../lib/shifts/dto.ts";
+import { attachTileErrorTracker } from "../app/shifts/tile-tracker.ts";
 
 test("parseShiftInterval supports Asia/Ho_Chi_Minh and ISO UTC and rejects invalid ranges", () => {
   const local = parseShiftInterval("2026-12-01 14:00", "2026-12-01 17:00");
@@ -187,4 +189,75 @@ test("toRiderShiftResponse matches BOOYAH-38 v0.1 publishedShift and emptyShift 
   });
   assert.equal(singleStop.activeAttempt?.state, "STARTED");
   assert.equal(singleStop.activeAttempt?.outcome, null);
+  assert.equal(singleStop.order.eligible, true);
+});
+
+test("PR #25 regressions: decimal normalization, terminal attempt eligibility, and Leaflet tile error tracking", () => {
+  const prismaTinyDecimal = {
+    toFixed: () => "0.0000001",
+    toString: () => "1e-7",
+  };
+  assert.equal(normalizeDecimalString("1e-7"), "0.0000001");
+  assert.equal(normalizeDecimalString(0.0000001), "0.0000001");
+  assert.equal(normalizeDecimalString(prismaTinyDecimal), "0.0000001");
+  assert.equal(formatDecimalString(prismaTinyDecimal), "0.0000001");
+  assert.equal(sumWeightsKg([prismaTinyDecimal, "1.00"]), "1.0000001");
+  assert.deepEqual(checkCapacity([prismaTinyDecimal], "10.00"), {
+    ok: true,
+    totalKg: "0.0000001",
+    capacityKg: "10.00",
+    excessKg: null,
+  });
+
+  const failedStop = toRiderStopDto({
+    id: "stop-failed",
+    shiftId: "shift-1",
+    orderId: "order-1",
+    sequence: 1,
+    version: 1,
+    eligible: false,
+    order: {
+      id: "order-1",
+      order_code: "ORD-FAIL",
+      recipient_name: "A",
+      recipient_phone: "0900000001",
+      delivery_address: "Address 1",
+      window_start: new Date("2026-12-01T07:00:00Z"),
+      window_end: new Date("2026-12-01T08:00:00Z"),
+      weight_kg: prismaTinyDecimal,
+      priority: "NORMAL",
+      note: null,
+      latitude: null,
+      longitude: null,
+      status: "NEW",
+      version: 1,
+    },
+    activeAttempt: null,
+  });
+  assert.equal(failedStop.activeAttempt, null);
+  assert.equal(failedStop.order.eligible, false);
+  assert.equal(failedStop.order.weightKg, "0.0000001");
+
+  const handlers = new Map();
+  const emitter = {
+    on(event, fn) {
+      handlers.set(event, fn);
+    },
+  };
+  let tileError = false;
+  attachTileErrorTracker(emitter, (value) => {
+    tileError = value;
+  });
+
+  // Leaflet 1.9.4 emits loading -> tileerror -> load when the last tile fails
+  handlers.get("loading")();
+  handlers.get("tileerror")();
+  handlers.get("load")();
+  assert.equal(tileError, true, "Offline notice must remain visible after failed batch load event");
+
+  // Subsequent batch with loaded tiles and zero errors clears the offline notice
+  handlers.get("loading")();
+  handlers.get("tileload")();
+  handlers.get("load")();
+  assert.equal(tileError, false, "Offline notice clears after successful tile batch load");
 });

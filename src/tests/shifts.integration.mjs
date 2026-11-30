@@ -87,7 +87,11 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
     await prisma.deliveryAttempt.deleteMany({});
     await prisma.shiftStop.deleteMany({});
     await prisma.shift.deleteMany({});
-    await prisma.order.deleteMany({ where: { order_code: { startsWith: "PA4-HEAVY-" } } });
+    await prisma.order.deleteMany({
+      where: {
+        OR: [{ order_code: { startsWith: "PA4-HEAVY-" } }, { order_code: { startsWith: "PA4-TINY-" } }],
+      },
+    });
 
     const hubA = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-a" } });
     const hubB = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
@@ -566,6 +570,156 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       });
       assert.deepEqual(staleStart, { status: 409, code: "STALE_ASSIGNMENT" });
       assert.equal(await prisma.deliveryAttempt.count({ where: { orderId: stopA.orderId } }), 0);
+    });
+
+    await t.test("PR #25 review regressions: invalid bodies, tiny weights, FAILED vs ABORTED eligibility, multi-shift rider query, and transactional PATCH snapshot", async () => {
+      // 1. Invalid request bodies return 400 VALIDATION_ERROR instead of 500
+      const arrayBodyRes = await call("/api/shifts", cookieDispA, "POST", []);
+      assert.equal(arrayBodyRes.status, 400);
+      assert.equal(arrayBodyRes.data.code, "VALIDATION_ERROR");
+
+      const unknownFieldRes = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-05 07:00",
+        endsAt: "2026-12-05 10:00",
+        riderId: riderAUser.id,
+        orderIds: [],
+        unexpectedField: true,
+      });
+      assert.equal(unknownFieldRes.status, 400);
+      assert.equal(unknownFieldRes.data.code, "VALIDATION_ERROR");
+
+      // 2. Micro-weight (0.0000001 kg -> Prisma "1e-7") formats and sums cleanly across planning and rider APIs
+      const tinyOrder = await prisma.order.create({
+        data: {
+          hubId: hubA.id,
+          order_code: "PA4-TINY-01",
+          normalized_code: "pa4-tiny-01",
+          recipient_name: "Tiny Parcel",
+          recipient_phone: "0901000077",
+          delivery_address: "1 Tiny Lane",
+          window_start: new Date("2026-12-05T00:00:00Z"),
+          window_end: new Date("2026-12-05T04:00:00Z"),
+          weight_kg: "0.0000001",
+          priority: "NORMAL",
+        },
+      });
+      const tinyCtx = await call("/api/shifts/planning-context?startsAt=2026-12-05%2007:00&endsAt=2026-12-05%2010:00", cookieDispA);
+      assert.equal(tinyCtx.status, 200);
+      const tinySummary = tinyCtx.data.eligibleOrders.find((o) => o.id === tinyOrder.id);
+      assert.equal(tinySummary?.weightKg, "0.0000001");
+
+      // Clear active shifts on riderA from earlier tests so we can cleanly test AM/PM shifts & FAILED/ABORTED eligibility
+      await prisma.deliveryAttempt.deleteMany({});
+      await prisma.shiftStop.deleteMany({});
+      await prisma.shift.deleteMany({});
+
+      // 3. Two adjacent published shifts for riderA: AM + PM reachable via ?shiftId= and availableShifts
+      const amShiftRes = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-05 07:00",
+        endsAt: "2026-12-05 10:00",
+        riderId: riderAUser.id,
+        orderIds: [tinyOrder.id, ord2.id],
+        publish: true,
+      });
+      assert.equal(amShiftRes.status, 201);
+      const pmShiftRes = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-05 13:00",
+        endsAt: "2026-12-05 16:00",
+        riderId: riderAUser.id,
+        orderIds: [ord3.id],
+        publish: true,
+      });
+      assert.equal(pmShiftRes.status, 201);
+
+      const defaultRiderShift = await call("/api/rider/shift", cookieRiderA);
+      assert.equal(defaultRiderShift.status, 200);
+      assert.equal(defaultRiderShift.data.shift.id, amShiftRes.data.shift.id);
+      assert.deepEqual(defaultRiderShift.data.availableShifts.map((s) => s.id), [
+        amShiftRes.data.shift.id,
+        pmShiftRes.data.shift.id,
+      ]);
+      assert.equal(defaultRiderShift.data.stops[0].order.weightKg, "0.0000001");
+
+      const pmRiderShift = await call(`/api/rider/shift?shiftId=${pmShiftRes.data.shift.id}`, cookieRiderA);
+      assert.equal(pmRiderShift.status, 200);
+      assert.equal(pmRiderShift.data.shift.id, pmShiftRes.data.shift.id);
+      assert.deepEqual(pmRiderShift.data.stops.map((s) => s.order.orderCode), ["PA4-ORD-03"]);
+
+      // 4. FAILED attempt leaves order ineligible while keeping activeAttempt null; ABORTED keeps eligible true
+      const amStopTiny = amShiftRes.data.stops[0];
+      const amStopOrd2 = amShiftRes.data.stops[1];
+      await prisma.deliveryAttempt.create({
+        data: {
+          hubId: hubA.id,
+          orderId: tinyOrder.id,
+          shiftId: amShiftRes.data.shift.id,
+          stopId: amStopTiny.id,
+          riderId: riderAUser.id,
+          state: "FAILED",
+          outcomeReason: "UNREACHABLE",
+          finishedAt: new Date(),
+          clientRequestId: "pr25-failed-eligibility",
+        },
+      });
+      await prisma.deliveryAttempt.create({
+        data: {
+          hubId: hubA.id,
+          orderId: ord2.id,
+          shiftId: amShiftRes.data.shift.id,
+          stopId: amStopOrd2.id,
+          riderId: riderAUser.id,
+          state: "ABORTED",
+          finishedAt: new Date(),
+          clientRequestId: "pr25-aborted-eligibility",
+        },
+      });
+
+      const afterOutcomeShift = await call("/api/rider/shift", cookieRiderA);
+      assert.equal(afterOutcomeShift.status, 200);
+      assert.equal(afterOutcomeShift.data.stops[0].activeAttempt, null);
+      assert.equal(afterOutcomeShift.data.stops[0].order.eligible, false);
+      assert.equal(afterOutcomeShift.data.stops[1].activeAttempt, null);
+      assert.equal(afterOutcomeShift.data.stops[1].order.eligible, true);
+
+      const failedStopRead = await call(`/api/rider/stops/${amStopTiny.id}`, cookieRiderA);
+      assert.equal(failedStopRead.status, 200);
+      assert.equal(failedStopRead.data.stop.activeAttempt, null);
+      assert.equal(failedStopRead.data.stop.order.eligible, false);
+
+      // 5. Draft PATCH returns the revision written inside its transaction even when racing a concurrent edit
+      const raceDraft = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-06 07:00",
+        endsAt: "2026-12-06 10:00",
+        riderId: riderAUser.id,
+        orderIds: [ord1.id],
+        publish: false,
+      });
+      assert.equal(raceDraft.status, 201);
+      assert.equal(raceDraft.data.shift.version, 1);
+
+      const patchA = await call(`/api/shifts/${raceDraft.data.shift.id}`, cookieDispA, "PATCH", {
+        version: 1,
+        orderIds: [ord1.id],
+      });
+      assert.equal(patchA.status, 200);
+      assert.equal(patchA.data.shift.version, 2);
+
+      const patchB = await call(`/api/shifts/${raceDraft.data.shift.id}`, cookieDispA, "PATCH", {
+        version: 2,
+        orderIds: [ord4.id],
+      });
+      assert.equal(patchB.status, 200);
+      assert.equal(patchB.data.shift.version, 3);
+
+      // Publishing with Dispatcher A's observed v2 must fail with 409 rather than publishing Dispatcher B's v3
+      const stalePublishA = await call(`/api/shifts/${raceDraft.data.shift.id}/publish`, cookieDispA, "POST", {
+        version: patchA.data.shift.version,
+      });
+      assert.equal(stalePublishA.status, 409);
+      assert.equal(stalePublishA.data.code, "SHIFT_CONFLICT");
+
+      const stillDraft = await call(`/api/shifts/${raceDraft.data.shift.id}`, cookieDispA);
+      assert.equal(stillDraft.data.shift.state, "DRAFT");
     });
   } finally {
     await prisma.$disconnect();

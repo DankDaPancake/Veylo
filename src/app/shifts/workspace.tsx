@@ -222,7 +222,12 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
     };
   }, [loadList]);
 
-  async function loadPlanningContext(nextStart = startsAt, nextEnd = endsAt, excludeShiftId?: string) {
+  async function loadPlanningContext(
+    nextStart = startsAt,
+    nextEnd = endsAt,
+    excludeShiftId?: string,
+    draftOwnedOrderIds?: string[],
+  ) {
     contextAbortRef.current?.abort();
     const check = validateIntervalInputs(nextStart, nextEnd);
     if (!check.valid) {
@@ -241,6 +246,9 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
       });
       if (!abort.signal.aborted) {
         setContext(data);
+        const owned = draftOwnedOrderIds ?? (activeShift?.shift.state === "DRAFT" ? activeShift.stops.map((s) => s.orderId) : []);
+        const availableIds = new Set([...owned, ...data.eligibleOrders.map((o) => o.id)]);
+        setSelectedOrderIds((prev) => prev.filter((id) => availableIds.has(id)));
       }
     } catch (caught) {
       if (!abort.signal.aborted) {
@@ -258,7 +266,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
     setConfirmAction(undefined);
     setMode("plan");
     setLoading(true);
-    await loadPlanningContext(startsAt, endsAt);
+    await loadPlanningContext(startsAt, endsAt, undefined, []);
     setLoading(false);
   }
 
@@ -273,11 +281,12 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
       if (detail.shift.state === "DRAFT") {
         const localStart = toHoChiMinhInput(detail.shift.startsAt);
         const localEnd = toHoChiMinhInput(detail.shift.endsAt);
+        const ownedOrderIds = detail.stops.map((s) => s.orderId);
         setStartsAt(localStart);
         setEndsAt(localEnd);
         setSelectedRiderId(detail.shift.riderId);
-        setSelectedOrderIds(detail.stops.map((s) => s.orderId));
-        await loadPlanningContext(localStart, localEnd, detail.shift.id);
+        setSelectedOrderIds(ownedOrderIds);
+        await loadPlanningContext(localStart, localEnd, detail.shift.id, ownedOrderIds);
         setMode("plan");
       } else {
         setReplacementRiderId("");
@@ -344,6 +353,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
       return;
     }
 
+    const liveOrderIds = selectedOrders.map((o) => o.id);
     setSaving(true);
     setError(undefined);
     setNotice("");
@@ -357,7 +367,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
             startsAt: startsAt.trim(),
             endsAt: endsAt.trim(),
             riderId: selectedRiderId,
-            orderIds: selectedOrderIds,
+            orderIds: liveOrderIds,
           }),
         );
         setActiveShift(detail);
@@ -374,7 +384,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
             startsAt: startsAt.trim(),
             endsAt: endsAt.trim(),
             riderId: selectedRiderId,
-            orderIds: selectedOrderIds,
+            orderIds: liveOrderIds,
             publish,
           }),
         );

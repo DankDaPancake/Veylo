@@ -443,7 +443,7 @@ test("Round 2 Finding 1: RiderShiftView clears cached recipient details on 401/4
       },
     ],
   };
-  const slots = [cachedPayload, false, "", false];
+  const slots = [cachedPayload, false, "", false, ""];
   let cursor = 0;
   const react = {
     useState(initial) {
@@ -464,6 +464,7 @@ test("Round 2 Finding 1: RiderShiftView clears cached recipient details on 401/4
       if (id === "../../account-control") return { AccountControl: () => null };
       return localRequire(id);
     },
+    URLSearchParams,
     fetch: async () => response(401, { code: "UNAUTHENTICATED" }),
   });
   const render = () => { cursor = 0; return exports.RiderShiftView(); };
@@ -478,4 +479,90 @@ test("Round 2 Finding 1: RiderShiftView clears cached recipient details on 401/4
   assert.doesNotMatch(text, /Secret Recipient/);
   assert.doesNotMatch(text, /0901234567/);
   assert.ok(elements(tree).find((n) => n.type === "a" && elementText(n).trim() === "Sign in"));
+});
+
+test("PR #25 review: Reload latest state reconciles selectedOrderIds for new plans and drafts", async () => {
+  const app = createWorkspace({
+    mode: "plan",
+    activeShift: undefined,
+    selectedRiderId: "rider-b",
+    selectedOrderIds: ["ord-1", "ord-2"],
+    fetch: async (url) => {
+      if (url === "/api/shifts") return response(409, { code: "ORDER_INELIGIBLE", errors: [{ field: "orderIds", message: "Order unavailable" }] });
+      if (url.startsWith("/api/shifts/planning-context")) {
+        return response(200, { ...contextFixture, eligibleOrders: [order2] });
+      }
+      return response(200, { shifts: [] });
+    },
+  });
+  let tree = app.render();
+  app.button(tree, "Publish shift").props.onClick();
+  await settle();
+  tree = app.render();
+  app.button(tree, "Reload latest state").props.onClick();
+  await settle();
+  tree = app.render();
+  app.button(tree, "Publish shift").props.onClick();
+  await settle();
+
+  const retryPost = app.requests.filter((r) => r.url === "/api/shifts").at(-1);
+  assert.deepEqual(JSON.parse(retryPost.init.body).orderIds, ["ord-2"]);
+});
+
+test("PR #25 review: RiderShiftView switches to second published shift and reloads selected shift", async () => {
+  const shiftAm = {
+    shift: { id: "shift-am", state: "PUBLISHED", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-01T04:00:00Z", capacityKg: "10.00", version: 1 },
+    stops: [{ id: "stop-am", sequence: 1, version: 1, order: { ...order1, recipientPhone: "0900", note: null }, activeAttempt: null }],
+    availableShifts: [
+      { id: "shift-am", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-01T04:00:00Z", capacityKg: "10.00", version: 1, stopCount: 1 },
+      { id: "shift-pm", startsAt: "2026-12-01T05:00:00Z", endsAt: "2026-12-01T09:00:00Z", capacityKg: "10.00", version: 1, stopCount: 1 },
+    ],
+  };
+  const shiftPm = {
+    shift: { id: "shift-pm", state: "PUBLISHED", startsAt: "2026-12-01T05:00:00Z", endsAt: "2026-12-01T09:00:00Z", capacityKg: "10.00", version: 1 },
+    stops: [{ id: "stop-pm", sequence: 1, version: 1, order: { ...order2, recipientPhone: "0901", note: null }, activeAttempt: null }],
+    availableShifts: shiftAm.availableShifts,
+  };
+  const slots = [shiftAm, false, "", false, "shift-am"];
+  let cursor = 0;
+  const requests = [];
+  const react = {
+    useState(initial) {
+      const index = cursor++;
+      if (!(index in slots)) slots[index] = typeof initial === "function" ? initial() : initial;
+      return [slots[index], (value) => { slots[index] = typeof value === "function" ? value(slots[index]) : value; }];
+    },
+    useCallback: (cb) => cb,
+    useEffect() {},
+  };
+  const exports = {};
+  vm.runInNewContext(compiledRiderView, {
+    exports,
+    require: (id) => {
+      if (id === "react") return react;
+      if (id === "react/jsx-runtime") return jsxRuntime;
+      if (id === "next/link") return { __esModule: true, default: "a" };
+      if (id === "../../account-control") return { AccountControl: () => null };
+      return localRequire(id);
+    },
+    URLSearchParams,
+    fetch: async (url) => {
+      requests.push(url);
+      return url.includes("shiftId=shift-pm") ? response(200, shiftPm) : response(200, shiftAm);
+    },
+  });
+  const render = () => { cursor = 0; return exports.RiderShiftView(); };
+  let tree = render();
+  const selectEl = elements(tree).find((n) => n.type === "select" && n.props["aria-label"] === "Select assigned shift");
+  assert.ok(selectEl);
+  selectEl.props.onChange({ target: { value: "shift-pm" } });
+  await settle();
+  tree = render();
+  assert.match(elementText(tree), /PA4-ORD-02/);
+  assert.equal(requests[0], "/api/rider/shift?shiftId=shift-pm");
+
+  const reloadBtn = elements(tree).find((n) => n.type === "button" && elementText(n).trim() === "Reload shift");
+  reloadBtn.props.onClick();
+  await settle();
+  assert.equal(requests[1], "/api/rider/shift?shiftId=shift-pm");
 });

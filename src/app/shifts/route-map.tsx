@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
+import { attachTileErrorTracker } from "./tile-tracker";
 
 export interface RouteMapStop {
   orderId: string;
@@ -53,11 +54,8 @@ export function RouteMap({
           attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 19,
         });
-        tiles.on("load", () => {
-          if (!cancelled) setTileError(false);
-        });
-        tiles.on("tileerror", () => {
-          if (!cancelled) setTileError(true);
+        attachTileErrorTracker(tiles, (hasError) => {
+          if (!cancelled) setTileError(hasError);
         });
         tiles.addTo(map);
 
