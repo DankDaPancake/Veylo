@@ -44,6 +44,10 @@ Original course handouts, broader research, obsolete exports, and older setup no
 - F04 & F08 Delivery Execution and Reporting (UC11–UC13, UC19): [Markdown](analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.md), [PDF](analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.pdf)
 - F06 & F07 Location Guides and AI Normalization (UC15–UC16, UC18): [Markdown](analysis-and-design/use-cases/UC-F06-F07-Guides.md), [PDF](analysis-and-design/use-cases/UC-F06-F07-Guides.pdf)
 
+## PA4 technology and system context
+
+- [Technology Stack and System Context (draft)](analysis-and-design/Technology-System-Context.md), [PDF](analysis-and-design/Technology-System-Context.pdf), [verification record](test/pa4-system-context/README.md)
+
 ## PA3 shared change record
 
 - Canonical A/B ledger: [Changes.md](Changes.md), [Changes.pdf](Changes.pdf), [source mapping and verification](test/pa3-shared-changes/README.md). Integrates BOOYAH-23/26/27; reviewed by Group 09 (21 November 2026).
