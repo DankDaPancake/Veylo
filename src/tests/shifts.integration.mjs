@@ -87,6 +87,7 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
     await prisma.deliveryAttempt.deleteMany({});
     await prisma.shiftStop.deleteMany({});
     await prisma.shift.deleteMany({});
+    await prisma.order.deleteMany({ where: { order_code: { startsWith: "PA4-HEAVY-" } } });
 
     const hubA = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-a" } });
     const hubB = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
@@ -100,6 +101,20 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
     const ord3 = await prisma.order.findFirstOrThrow({ where: { hubId: hubA.id, order_code: "PA4-ORD-03" } });
     const ord4 = await prisma.order.findFirstOrThrow({ where: { hubId: hubA.id, order_code: "PA4-ORD-04" } });
     const ordHubB = await prisma.order.findFirstOrThrow({ where: { hubId: hubB.id, order_code: "PA4-HUBB-01" } });
+    const heavyOrder = await prisma.order.create({
+      data: {
+        hubId: hubA.id,
+        order_code: "PA4-HEAVY-01",
+        normalized_code: "pa4-heavy-01",
+        recipient_name: "Synthetic Heavy",
+        recipient_phone: "0901000099",
+        delivery_address: "999 Heavy Street, Ho Chi Minh City",
+        window_start: new Date("2026-12-01T00:00:00Z"),
+        window_end: new Date("2026-12-01T04:00:00Z"),
+        weight_kg: "9.00",
+        priority: "NORMAL",
+      },
+    });
 
     const cookieDispA = await signIn("dispatcher-a@example.test");
     const cookieDispB = await signIn("dispatcher-b@example.test");
@@ -197,6 +212,46 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       });
       assert.equal(emptyPub.status, 400);
 
+      // Over-capacity draft (ord1 1.20 + heavyOrder 9.00 = 10.20 kg > riderA 10.00 kg) blocks publish with 400 CAPACITY_EXCEEDED
+      const overCapDraft = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-01 12:00",
+        endsAt: "2026-12-01 14:00",
+        riderId: riderAUser.id,
+        orderIds: [ord2.id, heavyOrder.id],
+        publish: false,
+      });
+      assert.equal(overCapDraft.status, 201);
+      const overCapPub = await call(`/api/shifts/${overCapDraft.data.shift.id}/publish`, cookieDispA, "POST", {
+        version: overCapDraft.data.shift.version,
+      });
+      assert.equal(overCapPub.status, 400);
+      assert.equal(overCapPub.data.code, "CAPACITY_EXCEEDED");
+      await prisma.shiftStop.deleteMany({ where: { shiftId: overCapDraft.data.shift.id } });
+      await prisma.shift.delete({ where: { id: overCapDraft.data.shift.id } });
+
+      // Concurrent overlap race: two simultaneous publishes for same rider & overlapping windows -> exactly one 201 and one 409
+      const [race1, race2] = await Promise.all([
+        call("/api/shifts", cookieDispA, "POST", {
+          startsAt: "2026-12-02 07:00",
+          endsAt: "2026-12-02 10:00",
+          riderId: riderAUser.id,
+          orderIds: [ord2.id],
+          publish: true,
+        }),
+        call("/api/shifts", cookieDispA, "POST", {
+          startsAt: "2026-12-02 08:00",
+          endsAt: "2026-12-02 11:00",
+          riderId: riderAUser.id,
+          orderIds: [ord3.id],
+          publish: true,
+        }),
+      ]);
+      const raceStatuses = [race1.status, race2.status].sort((a, b) => a - b);
+      assert.deepEqual(raceStatuses, [201, 409]);
+      const winningRace = race1.status === 201 ? race1.data.shift.id : race2.data.shift.id;
+      await prisma.shiftStop.deleteMany({ where: { shiftId: winningRace } });
+      await prisma.shift.delete({ where: { id: winningRace } });
+
       // Publish valid swapped draft
       const published = await call(`/api/shifts/${shiftId}/publish`, cookieDispA, "POST", {
         version: patched.data.shift.version,
@@ -292,6 +347,66 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
         publish: true,
       });
       assert.equal(hubBShift.status, 201);
+
+      // Over-capacity replacement rider rejected (heavyShift 10.20 kg > riderA 10.00 kg)
+      const heavyShift = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-03 07:00",
+        endsAt: "2026-12-03 10:00",
+        riderId: riderBUser.id,
+        orderIds: [heavyOrder.id, ord3.id],
+        publish: true,
+      });
+      assert.equal(heavyShift.status, 201);
+      const badOverReplace = await call(`/api/shifts/${heavyShift.data.shift.id}/replace-rider`, cookieDispA, "POST", {
+        version: heavyShift.data.shift.version,
+        riderId: riderAUser.id,
+      });
+      assert.equal(badOverReplace.status, 400);
+      assert.equal(badOverReplace.data.code, "CAPACITY_EXCEEDED");
+
+      // Over-capacity stop transfer rejected (moving heavyOrder 9.00 kg into secondShiftRes already carrying ord2 2.30 kg > riderA 10.00 kg)
+      const badOverTransfer = await call(
+        `/api/shifts/${heavyShift.data.shift.id}/stops/${heavyShift.data.stops[0].id}/transfer`,
+        cookieDispA,
+        "POST",
+        {
+          destinationShiftId: destShift.id,
+          expectedSourceVersion: heavyShift.data.shift.version,
+          expectedDestinationVersion: destShift.version,
+        },
+      );
+      assert.equal(badOverTransfer.status, 400);
+      assert.equal(badOverTransfer.data.code, "CAPACITY_EXCEEDED");
+
+      // Recorded FAILED attempt blocks transferShiftStop (Finding 2)
+      const failedAttempt = await prisma.deliveryAttempt.create({
+        data: {
+          hubId: hubA.id,
+          orderId: ord3.id,
+          shiftId: heavyShift.data.shift.id,
+          stopId: heavyShift.data.stops[1].id,
+          riderId: riderBUser.id,
+          state: "FAILED",
+          outcomeReason: "UNREACHABLE",
+          finishedAt: new Date(),
+          clientRequestId: "finding-2-failed-01",
+        },
+      });
+      const blockedFailedTransfer = await call(
+        `/api/shifts/${heavyShift.data.shift.id}/stops/${heavyShift.data.stops[1].id}/transfer`,
+        cookieDispA,
+        "POST",
+        {
+          destinationShiftId: destShift.id,
+          expectedSourceVersion: heavyShift.data.shift.version,
+          expectedDestinationVersion: destShift.version,
+        },
+      );
+      assert.equal(blockedFailedTransfer.status, 409);
+      assert.equal(blockedFailedTransfer.data.code, "ACTIVE_ATTEMPT_LOCK");
+      await prisma.deliveryAttempt.delete({ where: { id: failedAttempt.id } });
+      await prisma.shiftStop.deleteMany({ where: { shiftId: heavyShift.data.shift.id } });
+      await prisma.shift.delete({ where: { id: heavyShift.data.shift.id } });
 
       const stopToMove = replaced.data.stops[0]; // ord4 (1.50 kg)
       // Cross-hub transfer rejected
@@ -410,9 +525,23 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       assert.equal(blockedReplace.status, 409);
       assert.equal(blockedReplace.data.code, "ACTIVE_ATTEMPT_LOCK");
 
-      // Ordering B: Reassignment commits FIRST on riderA's shift -> stale Start rejected with 409 STALE_ASSIGNMENT
+      // Ordering A must also block transferring the active stop to another published shift
       const riderAShift = await call("/api/rider/shift", cookieRiderA);
       const shiftA = riderAShift.data.shift;
+      const blockedTransfer = await call(
+        `/api/shifts/${targetShift.id}/stops/${lockedStop.id}/transfer`,
+        cookieDispA,
+        "POST",
+        {
+          destinationShiftId: shiftA.id,
+          expectedSourceVersion: targetShift.version,
+          expectedDestinationVersion: shiftA.version,
+        },
+      );
+      assert.equal(blockedTransfer.status, 409);
+      assert.equal(blockedTransfer.data.code, "ACTIVE_ATTEMPT_LOCK");
+
+      // Ordering B: Reassignment commits FIRST on riderA's shift -> stale Start rejected with 409 STALE_ASSIGNMENT
       const stopA = riderAShift.data.stops[0]; // ord2
 
       const reassignFirst = await call(`/api/shifts/${shiftA.id}/stops/${stopA.id}/remove`, cookieDispA, "POST", {

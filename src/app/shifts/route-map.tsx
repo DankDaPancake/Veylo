@@ -53,6 +53,9 @@ export function RouteMap({
           attribution: "&copy; OpenStreetMap contributors",
           maxZoom: 19,
         });
+        tiles.on("load", () => {
+          if (!cancelled) setTileError(false);
+        });
         tiles.on("tileerror", () => {
           if (!cancelled) setTileError(true);
         });
@@ -68,9 +71,13 @@ export function RouteMap({
             iconSize: [28, 28],
             iconAnchor: [14, 14],
           });
-          L.marker(latLng, { icon })
-            .bindPopup(`#${stop.sequence} ${stop.orderCode}<br/>${stop.deliveryAddress}`)
-            .addTo(map);
+          const popupEl = document.createElement("div");
+          const titleEl = document.createElement("strong");
+          titleEl.textContent = `#${stop.sequence} ${stop.orderCode}`;
+          const addrEl = document.createElement("div");
+          addrEl.textContent = stop.deliveryAddress;
+          popupEl.append(titleEl, addrEl);
+          L.marker(latLng, { icon }).bindPopup(popupEl).addTo(map);
         }
 
         if (latLngs.length > 1) {

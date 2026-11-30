@@ -7,16 +7,35 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const workspacePath = fileURLToPath(new URL("../app/shifts/workspace.tsx", import.meta.url));
+const ordersValPath = fileURLToPath(new URL("../lib/orders/validation.ts", import.meta.url));
+const shiftsValPath = fileURLToPath(new URL("../lib/shifts/validation.ts", import.meta.url));
 const localRequire = createRequire(workspacePath);
 const jsxRuntime = localRequire("react/jsx-runtime");
+const transpileCjs = (src) =>
+  ts.transpileModule(src, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText;
+
+const compiledOrdersVal = transpileCjs(await readFile(ordersValPath, "utf8"));
+const compiledShiftsVal = transpileCjs(await readFile(shiftsValPath, "utf8"));
 const source = await readFile(workspacePath, "utf8");
-const compiled = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    jsx: ts.JsxEmit.ReactJSX,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
+const compiled = transpileCjs(source);
+
+function loadValidationModules() {
+  const ordersMod = { exports: {} };
+  vm.runInNewContext(compiledOrdersVal, { exports: ordersMod.exports, require: localRequire });
+  const shiftsMod = { exports: {} };
+  vm.runInNewContext(compiledShiftsVal, {
+    exports: shiftsMod.exports,
+    require: (id) => (id.endsWith("orders/validation.ts") || id.endsWith("orders/validation") ? ordersMod.exports : localRequire(id)),
+  });
+  return { ordersVal: ordersMod.exports, shiftsVal: shiftsMod.exports };
+}
+const { ordersVal, shiftsVal } = loadValidationModules();
 
 const riderA = {
   id: "rider-a",
@@ -189,6 +208,8 @@ function createWorkspace({
     if (id === "next/link") return { __esModule: true, default: "a" };
     if (id === "./workspace.module.css") return styles;
     if (id === "../account-control") return { AccountControl: () => null };
+    if (id === "@/lib/shifts/validation") return shiftsVal;
+    if (id === "@/lib/orders/validation") return ordersVal;
     if (id === "./route-map") {
       return {
         RouteMap: ({ stops, forceUnavailable }) => ({
@@ -208,6 +229,7 @@ function createWorkspace({
   vm.runInNewContext(compiled, {
     exports,
     require: customRequire,
+    URLSearchParams,
     fetch: async (url, init = {}) => {
       requests.push({ url, init });
       return fetcher(url, init, requests.length);
@@ -327,4 +349,62 @@ test("UC10 branch 3a: 409 conflict offers Reload latest state and reloads shift"
   await settle();
   tree = app.render();
   assert.match(elementText(tree), /Version v5/);
+});
+
+test("Finding 4: draft PATCH updates local version immediately even when subsequent publish fails", async () => {
+  const draftDetail = makeShiftDetail({ state: "DRAFT" });
+  draftDetail.shift.version = 1;
+  let publishAttempts = 0;
+  const app = createWorkspace({
+    mode: "plan",
+    activeShift: draftDetail,
+    selectedRiderId: "rider-a",
+    selectedOrderIds: ["ord-1"],
+    fetch: async (url, init) => {
+      if (url === "/api/shifts/shift-1" && init.method === "PATCH") {
+        const body = JSON.parse(init.body);
+        return response(200, { ...draftDetail, shift: { ...draftDetail.shift, version: body.version + 1 } });
+      }
+      if (url === "/api/shifts/shift-1/publish") {
+        publishAttempts++;
+        if (publishAttempts === 1) return response(409, { code: "RIDER_OVERLAP", errors: [{ field: "riderId", message: "Overlap" }] });
+        return response(200, { ...draftDetail, shift: { ...draftDetail.shift, state: "PUBLISHED", version: 4 } });
+      }
+      return response(200, { shifts: [] });
+    },
+  });
+  let tree = app.render();
+  app.button(tree, "Publish shift").props.onClick();
+  await settle();
+  tree = app.render();
+  assert.match(elementText(tree), /Overlap/);
+
+  // Retrying Publish must send the bumped version (2), not the stale initial version (1)
+  app.button(tree, "Publish shift").props.onClick();
+  await settle();
+  const secondPatch = JSON.parse(app.requests[2].init.body);
+  assert.equal(secondPatch.version, 2);
+});
+
+test("Finding 6a: 409 conflict on new shift plan offers Reload latest state and fetches planning context", async () => {
+  const app = createWorkspace({
+    mode: "plan",
+    activeShift: undefined,
+    selectedRiderId: "rider-a",
+    selectedOrderIds: ["ord-1"],
+    fetch: async (url) => {
+      if (url === "/api/shifts") return response(409, { code: "ORDER_INELIGIBLE" });
+      if (url.startsWith("/api/shifts/planning-context")) return response(200, contextFixture);
+      return response(200, { shifts: [] });
+    },
+  });
+  let tree = app.render();
+  app.button(tree, "Publish shift").props.onClick();
+  await settle();
+  tree = app.render();
+  const reloadBtn = app.button(tree, "Reload latest state");
+  assert.ok(reloadBtn);
+  reloadBtn.props.onClick();
+  await settle();
+  assert.ok(app.requests.some((r) => r.url.startsWith("/api/shifts/planning-context")));
 });

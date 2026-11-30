@@ -5,12 +5,26 @@ import Link from "next/link";
 import styles from "./workspace.module.css";
 import { AccountControl } from "../account-control";
 import { RouteMap } from "./route-map";
-import {
-  computeCapacityStatus,
-  moveOrderInSequence,
-  toHoChiMinhInput,
-  validateIntervalInputs,
-} from "./shift-helpers.mjs";
+import { checkCapacity, reorderStopIds } from "@/lib/shifts/validation";
+import { localInput, parseLocalDateTime } from "@/lib/orders/validation";
+
+function toHoChiMinhInput(isoString: string) {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  return Number.isFinite(date.getTime()) ? localInput(date) : "";
+}
+
+function validateIntervalInputs(startsAt: string, endsAt: string) {
+  const start = parseLocalDateTime(startsAt);
+  const end = parseLocalDateTime(endsAt);
+  if (!start || !end) {
+    return { valid: false, message: "Enter valid YYYY-MM-DD HH:mm start and end times (Asia/Ho_Chi_Minh)." };
+  }
+  if (end <= start) {
+    return { valid: false, message: "End time must be strictly after start time." };
+  }
+  return { valid: true, message: "" };
+}
 
 type Coordinates = { latitude: number; longitude: number } | null;
 
@@ -268,7 +282,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
   }
 
   function handleReorder(index: number, direction: "up" | "down") {
-    setSelectedOrderIds((prev) => moveOrderInSequence(prev, index, direction));
+    setSelectedOrderIds((prev) => reorderStopIds(prev, index, direction));
   }
 
   function handleStopKeyDown(event: KeyboardEvent<HTMLLIElement>, index: number) {
@@ -292,7 +306,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
     .filter((order): order is OrderSummary => Boolean(order));
 
   const selectedRider = context?.riders.find((rider) => rider.id === selectedRiderId);
-  const capacityStatus = computeCapacityStatus(
+  const capacityStatus = checkCapacity(
     selectedOrders.map((o) => o.weightKg),
     selectedRider?.capacityKg ?? null,
   );
@@ -332,6 +346,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
             orderIds: selectedOrderIds,
           }),
         );
+        setActiveShift(detail);
         if (publish) {
           detail = await apiRequest<ShiftDetailPayload>(
             `/${encodeURIComponent(detail.shift.id)}/publish`,
@@ -481,11 +496,15 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
         {error && (
           <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-red-950">
             <p className="font-semibold">{error.message}</p>
-            {staleConflict && activeShift && (
+            {staleConflict && (activeShift || mode === "plan") && (
               <button
                 type="button"
                 className={`${styles.button} mt-2`}
-                onClick={() => void openShiftDetail(activeShift.shift.id)}
+                onClick={() =>
+                  activeShift
+                    ? void openShiftDetail(activeShift.shift.id)
+                    : void loadPlanningContext(startsAt, endsAt)
+                }
               >
                 Reload latest state
               </button>
@@ -578,7 +597,11 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
                     <input
                       className={styles.input}
                       value={startsAt}
-                      onChange={(e) => setStartsAt(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setStartsAt(next);
+                        void loadPlanningContext(next, endsAt, activeShift?.shift.id);
+                      }}
                       placeholder="2026-12-01 07:00"
                     />
                   </label>
@@ -587,7 +610,11 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
                     <input
                       className={styles.input}
                       value={endsAt}
-                      onChange={(e) => setEndsAt(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setEndsAt(next);
+                        void loadPlanningContext(startsAt, next, activeShift?.shift.id);
+                      }}
                       placeholder="2026-12-01 11:00"
                     />
                   </label>

@@ -5,7 +5,6 @@ import { hasNul } from "@/lib/orders/validation";
 import {
   ShiftError,
   checkCapacity,
-  intervalsOverlap,
   objectBody,
   parseShiftInterval,
   rejectUnknown,
@@ -24,6 +23,12 @@ async function lockOrders(tx: TxClient, orderIds: string[]) {
   const unique = [...new Set(orderIds)].sort();
   if (!unique.length) return;
   await tx.$queryRaw`SELECT id FROM "Order" WHERE id IN (${Prisma.join(unique)}) ORDER BY id FOR UPDATE`;
+}
+
+async function lockRiders(tx: TxClient, riderIds: string[]) {
+  const unique = [...new Set(riderIds)].sort();
+  if (!unique.length) return;
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id IN (${Prisma.join(unique)}) ORDER BY id FOR UPDATE`;
 }
 
 async function lockShifts(tx: TxClient, shiftIds: string[]) {
@@ -58,15 +63,9 @@ async function getOverlappingRiderIds(
       startsAt: { lt: endsAt },
       endsAt: { gt: startsAt },
     },
-    select: { riderId: true, startsAt: true, endsAt: true },
+    select: { riderId: true },
   });
-  const overlapping = new Set<string>();
-  for (const row of existing) {
-    if (intervalsOverlap(startsAt, endsAt, row.startsAt, row.endsAt)) {
-      overlapping.add(row.riderId);
-    }
-  }
-  return overlapping;
+  return new Set(existing.map((row) => row.riderId));
 }
 
 function rejectNulId(id: string) {
@@ -229,21 +228,28 @@ export async function getShift(hubId: string, shiftId: string) {
     const weights = shift.stops.map((stop) => stop.order.weight_kg.toString());
     const totalWeightKg = sumWeightsKg(weights);
 
-    const allRiders = await tx.user.findMany({
-      where: { hubId, role: "RIDER" },
-      select: { id: true, name: true, email: true, isActive: true, capacityKg: true, serviceArea: true },
-      orderBy: [{ name: "asc" }, { email: "asc" }],
-    });
-    const overlapping = await getOverlappingRiderIds(tx, hubId, shift.startsAt, shift.endsAt, shift.id);
+    const isPublished = shift.state === "PUBLISHED";
+    const allRiders = isPublished
+      ? await tx.user.findMany({
+          where: { hubId, role: "RIDER" },
+          select: { id: true, name: true, email: true, isActive: true, capacityKg: true, serviceArea: true },
+          orderBy: [{ name: "asc" }, { email: "asc" }],
+        })
+      : [];
+    const overlapping = isPublished
+      ? await getOverlappingRiderIds(tx, hubId, shift.startsAt, shift.endsAt, shift.id)
+      : new Set<string>();
 
-    const otherPublishedShifts = await tx.shift.findMany({
-      where: { hubId, state: "PUBLISHED", id: { not: shift.id } },
-      include: {
-        rider: { select: { id: true, name: true } },
-        stops: { where: { releasedAt: null }, include: { order: { select: { weight_kg: true } } } },
-      },
-      orderBy: { startsAt: "asc" },
-    });
+    const otherPublishedShifts = isPublished
+      ? await tx.shift.findMany({
+          where: { hubId, state: "PUBLISHED", id: { not: shift.id } },
+          include: {
+            rider: { select: { id: true, name: true } },
+            stops: { where: { releasedAt: null }, include: { order: { select: { weight_kg: true } } } },
+          },
+          orderBy: { startsAt: "asc" },
+        })
+      : [];
 
     return {
       shift: {
@@ -359,6 +365,7 @@ export async function createShift(hubId: string, value: unknown) {
 
   const shiftId = await getPrisma().$transaction(async (tx) => {
     await lockOrders(tx, orderIds);
+    await lockRiders(tx, [riderId]);
     const rider = await validateRiderForWindow(tx, hubId, riderId, startsAt, endsAt);
 
     const orders = orderIds.length
@@ -436,6 +443,7 @@ export async function updateDraftShift(hubId: string, shiftId: string, value: un
 
     const allOrderIds = [...new Set([...existing.stops.map((s) => s.orderId), ...(requestedOrderIds ?? [])])];
     await lockOrders(tx, allOrderIds);
+    await lockRiders(tx, requestedRiderId ? [existing.riderId, requestedRiderId] : [existing.riderId]);
     await lockShifts(tx, [shiftId]);
 
     const current = await tx.shift.findFirstOrThrow({
@@ -532,6 +540,7 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
     if (!existing) throw new ShiftError(404, "NOT_FOUND");
 
     await lockOrders(tx, existing.stops.map((stop) => stop.orderId));
+    await lockRiders(tx, [existing.riderId]);
     await lockShifts(tx, [shiftId]);
 
     const current = await tx.shift.findFirstOrThrow({
@@ -601,6 +610,7 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
     if (!existing) throw new ShiftError(404, "NOT_FOUND");
 
     await lockOrders(tx, existing.stops.map((stop) => stop.orderId));
+    await lockRiders(tx, [existing.riderId, riderId]);
     await lockShifts(tx, [shiftId]);
 
     const current = await tx.shift.findFirstOrThrow({
@@ -710,9 +720,10 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     const stop = await tx.shiftStop.findFirst({
       where: { id: stopId, shiftId: sourceShiftId, releasedAt: null },
       include: {
+        deliveryAttempts: { select: { id: true }, take: 1 },
         order: {
           include: {
-            deliveryAttempts: { where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } }, select: { id: true }, take: 1 },
+            deliveryAttempts: { select: { id: true }, take: 1 },
           },
         },
       },
@@ -720,8 +731,8 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     if (!stop) {
       throw new ShiftError(409, "SHIFT_CONFLICT", [{ field: "stopId", message: "Stop is no longer active on source shift; reload shift" }]);
     }
-    if (stop.order.deliveryAttempts.length > 0) {
-      throw new ShiftError(409, "ACTIVE_ATTEMPT_LOCK", [{ field: "stopId", message: "Stop has an active delivery attempt and cannot be transferred" }]);
+    if (stop.order.deliveryAttempts.length > 0 || stop.deliveryAttempts.length > 0) {
+      throw new ShiftError(409, "ACTIVE_ATTEMPT_LOCK", [{ field: "stopId", message: "Stop with an active or recorded delivery attempt cannot be transferred" }]);
     }
     if (stop.order.status !== "NEW") {
       throw new ShiftError(409, "ORDER_INELIGIBLE", [{ field: "stopId", message: "Cancelled orders cannot be transferred" }]);
