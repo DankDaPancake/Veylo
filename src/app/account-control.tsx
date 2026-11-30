@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createAuthClient } from "better-auth/react";
-
-const auth = createAuthClient();
+import { authClient } from "@/lib/auth/client";
 
 export function AccountControl() {
   const router = useRouter();
-  const { data, isPending } = auth.useSession();
+  const { data, isPending } = authClient.useSession();
   const [error, setError] = useState(false);
   if (isPending) return null;
   if (!data) return <Link href="/sign-in">Sign in</Link>;
@@ -17,7 +15,7 @@ export function AccountControl() {
   async function signOut() {
     setError(false);
     try {
-      const result = await auth.signOut();
+      const result = await authClient.signOut();
       if (result.error) {
         setError(true);
         return;

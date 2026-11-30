@@ -1,0 +1,229 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../generated/prisma/client.ts";
+import { assertDemoDatabaseUrl } from "../prisma/seed-demo-accounts.ts";
+import { signInAt } from "./helpers/sign-in.mjs";
+
+test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed closure", async (t) => {
+  assertDemoDatabaseUrl(process.env.DATABASE_URL);
+  const origin = process.env.VEYLO_TEST_URL ?? "http://127.0.0.1:3000";
+  assert.ok(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+  const id = "dr-" + randomUUID();
+  const orderIds = [id + "a", id + "b"];
+  const shiftIds = [id + "-source", id + "-next"];
+  const stopIds = [id + "-a", id + "-b"];
+  const seeded = await db.order.findUniqueOrThrow({ where: { id: "order-pa4-a01" } });
+  const shift = await db.shift.findUniqueOrThrow({ where: { id: "shift-pa4-a01" } });
+  const login = (id) => signInAt(origin, id + "@example.test", process.env.VEYLO_PA4_DEMO_PASSWORD);
+  const rider = await login("rider-pa4-a"),
+    other = await login("rider-pa4-b"),
+    dispatcher = await login("dispatcher-pa4-a");
+  const outside = await signInAt(origin, "dispatcher-b@example.test", "Veylo-PA3-demo-only!");
+  const response = (path, cookie, options = {}) =>
+    fetch(origin + path, { ...options, headers: { cookie, origin, ...options.headers } });
+  const post = (path, cookie, value) =>
+    response(path, cookie, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(value),
+    });
+  async function event(attemptId, action, fields = {}, cookie = rider) {
+    const body = new FormData();
+    body.set("action", action);
+    for (const [k, v] of Object.entries(fields)) body.set(k, v);
+    return response("/api/rider/attempts/" + attemptId, cookie, { method: "POST", body });
+  }
+  async function start(stopId) {
+    const stop = await db.shiftStop.findUniqueOrThrow({
+      where: { id: stopId },
+      include: { shift: true },
+    });
+    const r = await post("/api/rider/shifts/" + stop.shiftId + "/stops/" + stopId + "/start", rider, {
+      clientRequestId: randomUUID(),
+      expectedStopVersion: stop.version,
+      expectedShiftVersion: stop.shift.version,
+    });
+    assert.equal(r.status, 201);
+    return (await r.json()).attempt.id;
+  }
+  await db.$transaction(async (tx) => {
+    for (const key of shiftIds) await tx.shift.create({ data: { ...shift, id: key } });
+    for (const [i, key] of orderIds.entries()) {
+      await tx.order.create({
+        data: {
+          ...seeded,
+          id: key,
+          order_code: key,
+          normalized_code: key,
+          version: 1,
+          status: "NEW",
+          cancellation_reason: null,
+        },
+      });
+      await tx.shiftStop.create({
+        data: { id: stopIds[i], shiftId: shiftIds[0], orderId: key, sequence: i + 1 },
+      });
+    }
+  });
+  t.after(async () => {
+    const orders = { in: orderIds };
+    await db.$transaction([
+      db.failureResolution.deleteMany({ where: { attempt: { orderId: orders } } }),
+      db.deliveryProof.deleteMany({ where: { attempt: { orderId: orders } } }),
+      db.startReceipt.deleteMany({ where: { orderId: orders } }),
+      db.deliveryAttempt.deleteMany({ where: { orderId: orders } }),
+      db.shiftStop.deleteMany({ where: { orderId: orders } }),
+      db.shift.deleteMany({ where: { id: { in: shiftIds } } }),
+      db.order.deleteMany({ where: { id: orders } }),
+    ]);
+    await db.$disconnect();
+  });
+  await t.test(
+    "arrival, invalid and oversized proof, accepted photo, guarded bytes and immutable intake",
+    async () => {
+      const a = await start(stopIds[0]);
+      assert.equal((await event(a, "arrive", {}, other)).status, 403);
+      assert.equal((await event(a, "arrive", {}, dispatcher)).status, 403);
+      assert.equal(
+        (
+          await post("/api/orders/" + orderIds[0] + "/cancel", dispatcher, {
+            version: 1,
+            reason: "Synthetic cancellation",
+          })
+        ).status,
+        409,
+      );
+      assert.equal((await event(a, "success")).status, 400);
+      const r = await event(a, "arrive");
+      assert.equal(r.status, 200);
+      const arrival = (await r.json()).attempt;
+      const replay = (await (await event(a, "arrive")).json()).attempt;
+      assert.equal(arrival.arrivedAt, replay.arrivedAt);
+      assert.ok(arrival.arrivedAt && arrival.startedAt);
+      assert.equal(
+        (
+          await event(a, "success", {
+            photo: new File([new Uint8Array(5000001)], "big.png", { type: "image/png" }),
+          })
+        ).status,
+        413,
+      );
+      assert.equal(
+        (await event(a, "success", { photo: new File(["broken"], "bad.png", { type: "image/png" }) }))
+          .status,
+        400,
+      );
+      assert.equal((await db.deliveryAttempt.findUniqueOrThrow({ where: { id: a } })).state, "ARRIVED");
+      const bytes = await sharp({
+        create: { width: 32, height: 24, channels: 3, background: "#87ceb7" },
+      })
+        .png()
+        .toBuffer();
+      const photo = new File([bytes], "proof.png", { type: "image/png" });
+      const saves = await Promise.all([event(a, "success", { photo }), event(a, "success", { photo })]);
+      assert.deepEqual(
+        saves.map((s) => s.status),
+        [200, 200],
+      );
+      assert.equal((await event(a, "failure", { reason: "REFUSED" })).status, 409);
+      const proof = "/api/dispatch/proof/" + a;
+      assert.deepEqual(Buffer.from(await (await response(proof, dispatcher)).arrayBuffer()), bytes);
+      assert.equal((await response(proof, rider)).status, 403);
+      assert.equal((await response(proof, outside)).status, 404);
+      assert.equal(
+        (await db.order.findUniqueOrThrow({ where: { id: orderIds[0] } })).status,
+        "DELIVERED",
+      );
+    },
+  );
+  await t.test(
+    "three distinct failures, no count for abort/replay, atomic redispatch and explicit closure",
+    async () => {
+      let stopId = stopIds[1],
+        a = await start(stopId);
+      assert.equal((await event(a, "abort")).status, 400);
+      assert.equal((await event(a, "abort", { confirmed: "true" })).status, 200);
+      for (let failure = 1; failure <= 3; failure++) {
+        a = await start(stopId);
+        const decisionPath = "/api/dispatch/resolutions/" + a;
+        if (failure === 1) {
+          assert.equal((await event(a, "failure", { reason: "OTHER", comment: "example" })).status, 400);
+          assert.equal((await event(a, "failure", { reason: "UNSAFE_ACCESS" })).status, 400);
+        } else {
+          assert.equal((await event(a, "arrive")).status, 200);
+          assert.equal((await event(a, "failure", { reason: "OTHER" })).status, 400);
+        }
+        const fields =
+          failure === 1
+            ? { reason: "UNSAFE_ACCESS", comment: "Synthetic obstruction" }
+            : { reason: "OTHER", comment: "Synthetic reason" };
+        for (let i = 0; i < 2; i++) assert.equal((await event(a, "failure", fields)).status, 200);
+        const saved = await db.deliveryAttempt.findUniqueOrThrow({ where: { id: a } });
+        assert.equal(saved.failureReason, fields.reason);
+        assert.equal(saved.failureComment, fields.comment);
+        if (failure === 1) assert.equal(saved.arrivedAt, null);
+        const target = await db.shift.findUniqueOrThrow({ where: { id: shiftIds[failure % 2] } });
+        const decision = {
+          decision: "REDISPATCH",
+          destinationId: target.id,
+          confirmed: true,
+          expectedVersion: target.version,
+        };
+        assert.equal((await post(decisionPath, rider, decision)).status, 403);
+        assert.equal((await post(decisionPath, outside, decision)).status, 403);
+        assert.equal((await db.order.findUniqueOrThrow({ where: { id: orderIds[1] } })).status, "NEW");
+        if (failure < 3) {
+          assert.equal(
+            (await post(decisionPath, dispatcher, { ...decision, expectedVersion: 0 })).status,
+            409,
+          );
+          await db.shift.update({ where: { id: target.id }, data: { capacityKg: "0.01" } });
+          assert.equal((await post(decisionPath, dispatcher, decision)).status, 409);
+          assert.equal(
+            (await db.shiftStop.findUniqueOrThrow({ where: { id: stopId } })).releasedAt,
+            null,
+          );
+          await db.shift.update({ where: { id: target.id }, data: { capacityKg: target.capacityKg } });
+          const pair = await Promise.all([
+            post(decisionPath, dispatcher, decision),
+            post(decisionPath, dispatcher, decision),
+          ]);
+          assert.deepEqual(
+            pair.map((p) => p.status),
+            [200, 200],
+          );
+          const destination = (await pair[0].json()).resolution.destinationStopId;
+          assert.equal((await pair[1].json()).resolution.destinationStopId, destination);
+          assert.equal(
+            await db.shiftStop.count({ where: { orderId: orderIds[1], releasedAt: null } }),
+            1,
+          );
+          stopId = destination;
+        } else {
+          assert.equal((await post(decisionPath, dispatcher, decision)).status, 409);
+          const close = { decision: "TERMINAL_CLOSE", confirmed: true, reason: "Synthetic closure" };
+          assert.equal((await post(decisionPath, dispatcher, { ...close, reason: " " })).status, 400);
+          assert.equal(
+            (await post(decisionPath, dispatcher, { ...close, confirmed: false })).status,
+            400,
+          );
+          for (let i = 0; i < 2; i++)
+            assert.equal((await post(decisionPath, dispatcher, close)).status, 200);
+        }
+      }
+      const order = await db.order.findUniqueOrThrow({ where: { id: orderIds[1] } });
+      assert.equal(order.status, "CLOSED");
+      assert.equal(await db.deliveryAttempt.count({ where: { orderId: order.id, state: "FAILED" } }), 3);
+      assert.equal(
+        await db.deliveryAttempt.count({ where: { orderId: order.id, state: "ABORTED" } }),
+        1,
+      );
+      assert.equal(await db.failureResolution.count({ where: { attempt: { orderId: order.id } } }), 3);
+      assert.equal(await db.shiftStop.count({ where: { orderId: order.id, releasedAt: null } }), 0);
+    },
+  );
+});
