@@ -37,6 +37,9 @@ model User {
   role          Role      @default(RIDER)
   hubId         String?
   hub           Hub?      @relation(fields: [hubId], references: [id])
+  isActive      Boolean   @default(true)
+  capacityKg    Decimal?  @db.Decimal
+  serviceArea   String?
   sessions      Session[]
   accounts      Account[]
   shifts        Shift[]
@@ -118,7 +121,7 @@ model Order {
   note              String?
   latitude          Float?
   longitude         Float?
-  status            OrderStatus   @default(NEW)
+  status              OrderStatus       @default(NEW)
   cancellation_reason String?
   stops             ShiftStop[]
   version           Int           @default(1)
@@ -158,6 +161,7 @@ model Shift {
   stops       ShiftStop[]
 
   @@index([hubId, riderId, state, startsAt])
+  @@index([hubId, riderId, startsAt, endsAt])
 }
 
 model ShiftStop {

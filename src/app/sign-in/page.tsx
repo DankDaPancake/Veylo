@@ -24,7 +24,13 @@ export default function SignInPage() {
         return;
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      const destination = next && (next === "/orders" || /^\/dispatch(?:\/[A-Za-z0-9_-]+)?$/.test(next) || /^\/rider(?:\/shifts\/[A-Za-z0-9_-]+(?:\/stops\/[A-Za-z0-9_-]+)?)?$/.test(next));
+      const destination =
+        next &&
+        (next === "/orders" ||
+          next === "/shifts" ||
+          next === "/rider/shift" ||
+          /^\/dispatch(?:\/[A-Za-z0-9_-]+)?$/.test(next) ||
+          /^\/rider(?:\/shifts\/[A-Za-z0-9_-]+(?:\/stops\/[A-Za-z0-9_-]+)?)?$/.test(next));
       router.replace(destination ? next : "/");
       router.refresh();
     } catch {
