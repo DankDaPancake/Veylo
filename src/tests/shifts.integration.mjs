@@ -164,6 +164,13 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       assert.ok(ctx.data.eligibleOrders.some((o) => o.id === ord1.id));
       assert.ok(ctx.data.eligibleOrders.every((o) => o.id !== ordHubB.id));
 
+      const badExclude = await call(
+        "/api/shifts/planning-context?startsAt=2026-12-01%2007:00&endsAt=2026-12-01%2010:00&excludeShiftId=bad%00id",
+        cookieDispA,
+      );
+      assert.equal(badExclude.status, 400);
+      assert.equal(badExclude.data.code, "VALIDATION_ERROR");
+
       // Create draft with ord1 (1.20) + ord4 (1.50, null coords)
       const draft = await call("/api/shifts", cookieDispA, "POST", {
         startsAt: "2026-12-01 07:00",

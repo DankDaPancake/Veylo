@@ -19,6 +19,33 @@ type TxClient = Prisma.TransactionClient;
 
 const ACTIVE_ATTEMPT_STATES = ["STARTED", "ARRIVED"] as const;
 
+const RIDER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  isActive: true,
+  capacityKg: true,
+  serviceArea: true,
+} as const;
+
+function formatRider(rider: {
+  id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  capacityKg: { toString(): string } | null;
+  serviceArea: string | null;
+}) {
+  return {
+    id: rider.id,
+    name: rider.name,
+    email: rider.email,
+    isActive: rider.isActive,
+    capacityKg: rider.capacityKg !== null ? formatDecimalString(rider.capacityKg) : null,
+    serviceArea: rider.serviceArea,
+  };
+}
+
 async function lockOrders(tx: TxClient, orderIds: string[]) {
   const unique = [...new Set(orderIds)].sort();
   if (!unique.length) return;
@@ -107,6 +134,9 @@ export async function getPlanningContext(hubId: string, params: URLSearchParams)
   const rawStart = params.get("startsAt");
   const rawEnd = params.get("endsAt");
   const excludeShiftId = params.get("excludeShiftId") || undefined;
+  if (excludeShiftId && hasNul(excludeShiftId)) {
+    throw new ShiftError(400, "VALIDATION_ERROR", [{ field: "excludeShiftId", message: "Invalid shift identifier" }]);
+  }
   let window: { startsAt: Date; endsAt: Date } | null = null;
   if (rawStart || rawEnd) {
     window = parseShiftInterval(rawStart ?? "", rawEnd ?? "");
@@ -125,7 +155,7 @@ export async function getPlanningContext(hubId: string, params: URLSearchParams)
 
     const riders = await tx.user.findMany({
       where: { hubId, role: "RIDER" },
-      select: { id: true, name: true, email: true, isActive: true, capacityKg: true, serviceArea: true },
+      select: RIDER_SELECT,
       orderBy: [{ name: "asc" }, { email: "asc" }],
     });
 
@@ -137,17 +167,12 @@ export async function getPlanningContext(hubId: string, params: URLSearchParams)
       window: window ? { startsAt: toIsoInstant(window.startsAt), endsAt: toIsoInstant(window.endsAt) } : null,
       eligibleOrders: orders.map(summarizeOrder),
       riders: riders.map((rider) => {
-        const cap = rider.capacityKg !== null ? formatDecimalString(rider.capacityKg) : null;
+        const base = formatRider(rider);
         const hasOverlap = overlapping.has(rider.id);
         return {
-          id: rider.id,
-          name: rider.name,
-          email: rider.email,
-          isActive: rider.isActive,
-          capacityKg: cap,
-          serviceArea: rider.serviceArea,
+          ...base,
           hasOverlap,
-          eligibleForWindow: rider.isActive && cap !== null && !hasOverlap,
+          eligibleForWindow: base.isActive && base.capacityKg !== null && !hasOverlap,
         };
       }),
     };
@@ -158,7 +183,7 @@ export async function listShifts(hubId: string) {
   const shifts = await getPrisma().shift.findMany({
     where: { hubId },
     include: {
-      rider: { select: { id: true, name: true, email: true, isActive: true, capacityKg: true, serviceArea: true } },
+      rider: { select: RIDER_SELECT },
       stops: {
         where: { releasedAt: null },
         orderBy: { sequence: "asc" },
@@ -182,14 +207,7 @@ export async function listShifts(hubId: string) {
         id: shift.id,
         hubId: shift.hubId,
         riderId: shift.riderId,
-        rider: {
-          id: shift.rider.id,
-          name: shift.rider.name,
-          email: shift.rider.email,
-          isActive: shift.rider.isActive,
-          capacityKg: shift.rider.capacityKg !== null ? formatDecimalString(shift.rider.capacityKg) : null,
-          serviceArea: shift.rider.serviceArea,
-        },
+        rider: formatRider(shift.rider),
         state: shift.state,
         startsAt: toIsoInstant(shift.startsAt),
         endsAt: toIsoInstant(shift.endsAt),
@@ -210,7 +228,7 @@ export async function getShift(hubId: string, shiftId: string) {
     const shift = await tx.shift.findFirst({
       where: { id: shiftId, hubId },
       include: {
-        rider: { select: { id: true, name: true, email: true, isActive: true, capacityKg: true, serviceArea: true } },
+        rider: { select: RIDER_SELECT },
         stops: {
           where: { releasedAt: null },
           orderBy: { sequence: "asc" },
@@ -232,7 +250,7 @@ export async function getShift(hubId: string, shiftId: string) {
     const allRiders = isPublished
       ? await tx.user.findMany({
           where: { hubId, role: "RIDER" },
-          select: { id: true, name: true, email: true, isActive: true, capacityKg: true, serviceArea: true },
+          select: RIDER_SELECT,
           orderBy: [{ name: "asc" }, { email: "asc" }],
         })
       : [];
@@ -256,14 +274,7 @@ export async function getShift(hubId: string, shiftId: string) {
         id: shift.id,
         hubId: shift.hubId,
         riderId: shift.riderId,
-        rider: {
-          id: shift.rider.id,
-          name: shift.rider.name,
-          email: shift.rider.email,
-          isActive: shift.rider.isActive,
-          capacityKg: shift.rider.capacityKg !== null ? formatDecimalString(shift.rider.capacityKg) : null,
-          serviceArea: shift.rider.serviceArea,
-        },
+        rider: formatRider(shift.rider),
         state: shift.state,
         startsAt: toIsoInstant(shift.startsAt),
         endsAt: toIsoInstant(shift.endsAt),
@@ -291,19 +302,14 @@ export async function getShift(hubId: string, shiftId: string) {
       replacementRiders: allRiders
         .filter((rider) => rider.id !== shift.riderId)
         .map((rider) => {
-          const cap = rider.capacityKg !== null ? formatDecimalString(rider.capacityKg) : null;
-          const capCheck = checkCapacity(weights, cap);
+          const base = formatRider(rider);
+          const capCheck = checkCapacity(weights, base.capacityKg);
           const hasOverlap = overlapping.has(rider.id);
           return {
-            id: rider.id,
-            name: rider.name,
-            email: rider.email,
-            isActive: rider.isActive,
-            capacityKg: cap,
-            serviceArea: rider.serviceArea,
+            ...base,
             hasOverlap,
             fitsCurrentLoad: capCheck.ok,
-            eligible: rider.isActive && cap !== null && !hasOverlap && capCheck.ok,
+            eligible: base.isActive && base.capacityKg !== null && !hasOverlap && capCheck.ok,
           };
         }),
       transferDestinations: otherPublishedShifts.map((dest) => {

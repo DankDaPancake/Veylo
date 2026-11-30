@@ -30,15 +30,15 @@ See [proposal.md](proposal.md) for motivation and boundaries. The baseline repos
 - **Rationale:** `tests/orders.integration.mjs` asserts exactly 4 users and 4 accounts on the PA3 seed. Keeping PA4 riders and coordinate orders in an opt-in script preserves 100% F02 regression compatibility while letting F03/F04/QA seed multi-rider fixtures cleanly.
 
 ### 3. Deterministic Transaction Lock Order & Two-Phase Stop Sequencing
-- **Decision:** All shift write transactions acquire PostgreSQL `FOR UPDATE` row locks in a fixed order: (1) target `Order` IDs sorted lexicographically, (2) target `Shift` IDs sorted lexicographically, followed by reading live `ShiftStop` and active `DeliveryAttempt` rows. When updating or compacting `ShiftStop.sequence` on a shift, shift live sequences temporarily by `+100000` before assigning `1..N`.
-- **Rationale:** Consistent `Order -> Shift` lock acquisition eliminates deadlocks between concurrent Dispatcher reassignment/transfer/removal and Rider Start transactions (AC3). Two-phase sequence updates prevent transient `P2002` collisions on `ShiftStop_live_shiftId_sequence_key` when swapping two stops.
+- **Decision:** All shift write transactions acquire PostgreSQL `FOR UPDATE` row locks in a fixed order: (1) target `Order` IDs sorted lexicographically, (2) target Rider `User` IDs sorted lexicographically, (3) target `Shift` IDs sorted lexicographically, followed by reading live `ShiftStop` and active `DeliveryAttempt` rows. When updating or compacting `ShiftStop.sequence` on a shift, shift live sequences temporarily by `+100000` before assigning `1..N`.
+- **Rationale:** Consistent `Order -> User -> Shift` lock acquisition eliminates deadlocks and prevents concurrent rider time-window overlap races as well as Start-vs-reassignment races (AC3). Two-phase sequence updates prevent transient `P2002` collisions on `ShiftStop_live_shiftId_sequence_key` when swapping two stops.
 
 ### 4. Exact Decimal Weight Arithmetic
 - **Decision:** Parse `weight_kg` and `capacityKg` strings into scaled integer milligrams/thousandths (or arbitrary-precision decimal strings normalized to micro-grams, `1e-6 kg` integer BigInt) in `src/lib/shifts/validation.ts` rather than IEEE-754 floats.
 - **Rationale:** Prevents floating-point rounding drift (`1.20 + 2.30 + 6.50 > 10.00`) when checking capacity boundaries.
 
 ### 5. Zero-Budget Leaflet/OSM Client Map with Graceful Fallback
-- **Decision:** Install pinned `leaflet` and `@types/leaflet`, dynamically import `leaflet` strictly inside `useEffect` in `src/app/shifts/route-map.tsx` (client-only, zero SSR reference to `window`), use OSM tiles (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`), and render numbered `L.divIcon` markers + polyline. Listen for `tileerror` / initialization failures and list stops with `latitude == null || longitude == null` explicitly in a fallback status panel.
+- **Decision:** Install pinned `leaflet` and `@types/leaflet`, dynamically import `leaflet` strictly inside `useEffect` in `src/app/shifts/route-map.tsx` (client-only, zero SSR reference to `window`), use OSM tiles (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`), and render numbered `L.divIcon` markers + polyline with DOM `textContent` popup nodes (no raw HTML injection). Listen for `tileerror` / `load` recovery / initialization failures and list stops with `latitude == null || longitude == null` explicitly in a fallback status panel.
 - **Rationale:** Meets `constitution.md` §3.1 and `BOOYAH-39` zero-budget requirement while guaranteeing stop ordering (`Move up`/`Move down`) and publication stay completely usable offline or with missing coordinates.
 
 ### 6. REST API Surface Aligned with BOOYAH-38 v0.1 Contract

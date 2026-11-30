@@ -39,12 +39,15 @@ export function RiderShiftView() {
   const [data, setData] = useState<RiderShiftPayload>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [unauthenticated, setUnauthenticated] = useState(false);
 
   const loadShift = useCallback(async (signal?: AbortSignal) => {
     try {
       const response = await fetch("/api/rider/shift", { cache: "no-store", signal });
       if (!response.ok) {
         if (!signal?.aborted) {
+          setData(undefined);
+          setUnauthenticated(response.status === 401);
           setError(response.status === 401 ? "Sign in required." : "Unable to load assigned shift.");
         }
         return;
@@ -52,10 +55,15 @@ export function RiderShiftView() {
       const payload = (await response.json()) as RiderShiftPayload;
       if (!signal?.aborted) {
         setError("");
+        setUnauthenticated(false);
         setData(payload);
       }
     } catch {
-      if (!signal?.aborted) setError("Network error while loading shift.");
+      if (!signal?.aborted) {
+        setData(undefined);
+        setUnauthenticated(false);
+        setError("Network error while loading shift.");
+      }
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -93,7 +101,16 @@ export function RiderShiftView() {
         </button>
       </div>
 
-      {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">{error}</p>}
+      {error && (
+        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 space-y-2">
+          <p>{error}</p>
+          {unauthenticated && (
+            <Link href="/sign-in?next=/rider/shift" className="inline-block rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900">
+              Sign in
+            </Link>
+          )}
+        </div>
+      )}
 
       {!loading && !error && !data?.shift && (
         <section className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700" data-screen-id="S14-03">
@@ -101,7 +118,7 @@ export function RiderShiftView() {
         </section>
       )}
 
-      {!loading && data?.shift && (
+      {!loading && !error && data?.shift && (
         <section className="space-y-3" data-screen-id="S14-01">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm">
             <div className="font-bold text-emerald-950">Shift {data.shift.id} (v{data.shift.version})</div>

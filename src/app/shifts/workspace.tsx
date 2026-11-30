@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import styles from "./workspace.module.css";
 import { AccountControl } from "../account-control";
@@ -193,6 +193,7 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<RequestError | Error>();
+  const contextAbortRef = useRef<AbortController | null>(null);
 
   const loadList = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -215,23 +216,36 @@ export function ShiftsWorkspace({ mapUnavailableForTest = false }: { mapUnavaila
     queueMicrotask(() => {
       if (!abort.signal.aborted) void loadList(abort.signal);
     });
-    return () => abort.abort();
+    return () => {
+      abort.abort();
+      contextAbortRef.current?.abort();
+    };
   }, [loadList]);
 
   async function loadPlanningContext(nextStart = startsAt, nextEnd = endsAt, excludeShiftId?: string) {
+    contextAbortRef.current?.abort();
     const check = validateIntervalInputs(nextStart, nextEnd);
     if (!check.valid) {
+      contextAbortRef.current = null;
       setContext((prev) => (prev ? { ...prev, window: null } : undefined));
       return;
     }
+    const abort = new AbortController();
+    contextAbortRef.current = abort;
     setError(undefined);
     try {
       const query = new URLSearchParams({ startsAt: nextStart.trim(), endsAt: nextEnd.trim() });
       if (excludeShiftId) query.set("excludeShiftId", excludeShiftId);
-      const data = await apiRequest<PlanningContext>(`/planning-context?${query.toString()}`);
-      setContext(data);
+      const data = await apiRequest<PlanningContext>(`/planning-context?${query.toString()}`, {
+        signal: abort.signal,
+      });
+      if (!abort.signal.aborted) {
+        setContext(data);
+      }
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error("Unable to load planning context."));
+      if (!abort.signal.aborted) {
+        setError(caught instanceof Error ? caught : new Error("Unable to load planning context."));
+      }
     }
   }
 

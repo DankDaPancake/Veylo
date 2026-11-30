@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const workspacePath = fileURLToPath(new URL("../app/shifts/workspace.tsx", import.meta.url));
+const riderViewPath = fileURLToPath(new URL("../app/rider/shift/rider-shift-view.tsx", import.meta.url));
 const ordersValPath = fileURLToPath(new URL("../lib/orders/validation.ts", import.meta.url));
 const shiftsValPath = fileURLToPath(new URL("../lib/shifts/validation.ts", import.meta.url));
 const localRequire = createRequire(workspacePath);
@@ -24,6 +25,7 @@ const compiledOrdersVal = transpileCjs(await readFile(ordersValPath, "utf8"));
 const compiledShiftsVal = transpileCjs(await readFile(shiftsValPath, "utf8"));
 const source = await readFile(workspacePath, "utf8");
 const compiled = transpileCjs(source);
+const compiledRiderView = transpileCjs(await readFile(riderViewPath, "utf8"));
 
 function loadValidationModules() {
   const ordersMod = { exports: {} };
@@ -186,6 +188,8 @@ function createWorkspace({
     undefined,
   ];
   let cursor = 0;
+  let refCursor = 0;
+  const refs = [];
   const requests = [];
   const react = {
     useState(initial) {
@@ -200,6 +204,10 @@ function createWorkspace({
     },
     useCallback: (callback) => callback,
     useEffect() {},
+    useRef(initial) {
+      const index = refCursor++;
+      return refs[index] ??= { current: initial };
+    },
   };
   const styles = new Proxy({}, { get: (_target, key) => String(key) });
   const customRequire = (id) => {
@@ -230,6 +238,7 @@ function createWorkspace({
     exports,
     require: customRequire,
     URLSearchParams,
+    AbortController,
     fetch: async (url, init = {}) => {
       requests.push({ url, init });
       return fetcher(url, init, requests.length);
@@ -237,6 +246,7 @@ function createWorkspace({
   });
   const render = () => {
     cursor = 0;
+    refCursor = 0;
     return exports.ShiftsWorkspace({ mapUnavailableForTest });
   };
   const find = (tree, predicate) => elements(tree).find(predicate);
@@ -407,4 +417,65 @@ test("Finding 6a: 409 conflict on new shift plan offers Reload latest state and 
   reloadBtn.props.onClick();
   await settle();
   assert.ok(app.requests.some((r) => r.url.startsWith("/api/shifts/planning-context")));
+});
+
+test("Round 2 Finding 1: RiderShiftView clears cached recipient details on 401/403 reload", async () => {
+  const cachedPayload = {
+    shift: { id: "shift-1", state: "PUBLISHED", startsAt: "2026-12-01T00:00:00Z", endsAt: "2026-12-01T04:00:00Z", capacityKg: "10.00", version: 2 },
+    stops: [
+      {
+        id: "stop-1",
+        sequence: 1,
+        version: 1,
+        order: {
+          id: "ord-1",
+          orderCode: "PA4-ORD-01",
+          recipientName: "Secret Recipient",
+          recipientPhone: "0901234567",
+          deliveryAddress: "Secret Address 99",
+          deliveryWindowStartsAt: "2026-12-01T00:00:00Z",
+          deliveryWindowEndsAt: "2026-12-01T02:00:00Z",
+          weightKg: "1.20",
+          priority: "HIGH",
+          note: null,
+        },
+        activeAttempt: null,
+      },
+    ],
+  };
+  const slots = [cachedPayload, false, "", false];
+  let cursor = 0;
+  const react = {
+    useState(initial) {
+      const index = cursor++;
+      if (!(index in slots)) slots[index] = typeof initial === "function" ? initial() : initial;
+      return [slots[index], (value) => { slots[index] = typeof value === "function" ? value(slots[index]) : value; }];
+    },
+    useCallback: (cb) => cb,
+    useEffect() {},
+  };
+  const exports = {};
+  vm.runInNewContext(compiledRiderView, {
+    exports,
+    require: (id) => {
+      if (id === "react") return react;
+      if (id === "react/jsx-runtime") return jsxRuntime;
+      if (id === "next/link") return { __esModule: true, default: "a" };
+      if (id === "../../account-control") return { AccountControl: () => null };
+      return localRequire(id);
+    },
+    fetch: async () => response(401, { code: "UNAUTHENTICATED" }),
+  });
+  const render = () => { cursor = 0; return exports.RiderShiftView(); };
+  let tree = render();
+  assert.match(elementText(tree), /Secret Recipient/);
+
+  const reloadBtn = elements(tree).find((n) => n.type === "button" && elementText(n).trim() === "Reload shift");
+  reloadBtn.props.onClick();
+  await settle();
+  tree = render();
+  const text = elementText(tree);
+  assert.doesNotMatch(text, /Secret Recipient/);
+  assert.doesNotMatch(text, /0901234567/);
+  assert.ok(elements(tree).find((n) => n.type === "a" && elementText(n).trim() === "Sign in"));
 });
