@@ -3,7 +3,7 @@ Performed by: Phạm Công Khánh / Antigravity. Reviewed by: pending (Nguyễn 
 
 This record provides traceability from OpenSpec scenarios in [f03-shift-planning](../../openspec/changes/f03-shift-planning/proposal.md) to automated unit, UI, and PostgreSQL integration tests, synthetic fixtures, rerun commands, and actual observed results for T12 (`BOOYAH-45`) and T11 (`BOOYAH-44`).
 
-- **Verified code commit SHA:** `1efa3247d6450e01b824fa4a1ce5939420b34110` (branch `feat/booyah-39-f03-shift-planning`)
+- **Verified code baseline:** `1efa3247d6450e01b824fa4a1ce5939420b34110` merged with `origin/dev` (`4c3f481`, PR #26 `BOOYAH-40` baseline) and delta migration `20261130000300_f03_shift_planning` on branch `feat/booyah-39-f03-shift-planning`
 
 ## OpenSpec Scenario Traceability Matrix
 Performed by: Phạm Công Khánh / Antigravity. Reviewed by: pending (Nguyễn Thành Trung). Edited by: Antigravity.
@@ -32,24 +32,23 @@ Performed by: Phạm Công Khánh / Antigravity. Reviewed by: pending (Nguyễn 
 
 1. **OpenSpec strict validation** (repo root):
    - `OPENSPEC_TELEMETRY=0 openspec validate f03-shift-planning --strict` → Passed (`Change 'f03-shift-planning' is valid`).
-2. **Prisma validation, client generation & PA3-to-PA4 upgrade preservation** (`src/`, verified at initial commit `6bdcdb6`, schema unchanged in `f39f66c`):
+2. **Prisma validation, client generation & combined 4-migration chain on fresh `veylo_demo`** (`src/`):
    - `node --env-file=.env node_modules/prisma/build/index.js validate` → Valid.
    - `node --env-file=.env node_modules/prisma/build/index.js generate` → Generated Prisma Client (`7.10.1`).
-   - `npm run db:migrate` on PA3-seeded `veylo_demo` → Applied `20261130000100_pa4_f03_shifts`; pre-existing PA3 `Order` row count (`50`) and IDs (`min_id=cmx3bhn8y000a0uyuwp74fheu`, `max_id=cmx3bhn8y001n0uyu5yahifgo`) preserved identically.
-3. **Unit & UI workspace tests** (`src/`, on `1efa324`):
-   - `npm test` → **50/50 passed** (`tests/environment.test.mjs`, `tests/order-form.test.mjs`, `tests/orders-workspace.test.mjs`, `tests/orders.test.mjs`, `tests/password.test.mjs`, `tests/shifts.test.mjs`, `tests/shifts-workspace.test.mjs`).
-4. **Lint, typecheck & production webpack build** (`src/`, on `1efa324`):
+   - Fresh `public` schema reset + `npm run db:migrate` → Applied all 4 migrations in order: `20261120000100_f02_shared`, `20261130000100_rider_start`, `20261130000200_delivery_resolution`, `20261130000300_f03_shift_planning`; `npm run db:check` passed.
+3. **Unit & UI workspace tests** (`src/`):
+   - `npm test` → **54/54 passed** (`tests/delivery-rules.test.mjs`, `tests/environment.test.mjs`, `tests/order-form.test.mjs`, `tests/orders-workspace.test.mjs`, `tests/orders.test.mjs`, `tests/password.test.mjs`, `tests/rider-start.test.mjs`, `tests/shifts.test.mjs`, `tests/shifts-workspace.test.mjs`).
+4. **Lint, typecheck & production webpack build** (`src/`):
    - `npm run lint` → Passed (0 errors, 0 warnings).
    - `npm run typecheck` → Passed (`next typegen && tsc --noEmit`).
-   - `npm run build` → Passed (`next build --webpack`, routes `/shifts`, `/rider/shift`, `/api/shifts/**`, `/api/rider/**` included).
-5. **PA3 F02 integration regression** (`src/`, verified on `6bdcdb6` on PA3-seeded + PA4-migrated `veylo_demo` prior to `db:seed:pa4`; F02 code untouched in `1efa324`):
-   - `VEYLO_ENABLE_DEMO_SEED=1 node --env-file=.env --test --test-concurrency=1 tests/orders.integration.mjs` → **11/11 passed**.
-6. **PA4 opt-in seed replay & F03/AC3 integration suite** (`src/`, on `1efa324` against `npm run start` on `veylo_demo`):
-   - `VEYLO_ENABLE_DEMO_SEED=1 npm run db:seed:pa4` → Idempotent, existing rows preserved.
-   - `VEYLO_ENABLE_DEMO_SEED=1 node --env-file=.env --test --test-concurrency=1 tests/shifts.integration.mjs` → **6/6 passed** (1 top-level suite with 5 subtests: RBAC/cross-hub, `excludeShiftId` NUL validation, AC1 including `CAPACITY_EXCEEDED` and concurrent overlap race, AC2 including `CAPACITY_EXCEEDED` on `replace-rider`/`transfer` and recorded-attempt `transfer` lock, AC3 Ordering A `remove`/`replace-rider`/`transfer` locked + Ordering B `STALE_ASSIGNMENT`, and PR #25 regressions for invalid request bodies, `0.0000001` kg Prisma decimal normalization, `FAILED` vs `ABORTED` rider stop eligibility, multi-shift `?shiftId=`/`availableShifts` navigation, and transactional `PATCH` revision snapshots).
+   - `npm run build` → Passed (`next build --webpack`, routes `/orders`, `/shifts`, `/rider`, `/rider/shift`, `/dispatch`, `/api/orders/**`, `/api/shifts/**`, `/api/rider/**`, `/api/dispatch/**` included).
+5. **Combined F02 + F04 + F03 integration suites on freshly migrated `veylo_demo` against `npm run start`** (`src/`):
+   - `VEYLO_ENABLE_DEMO_SEED=1 npm run db:seed && VEYLO_ENABLE_DEMO_SEED=1 node --env-file=.env --test --test-concurrency=1 tests/orders.integration.mjs` → **11/11 passed**.
+   - `VEYLO_ENABLE_DEMO_SEED=1 VEYLO_PA4_DEMO_PASSWORD='<local-password>' npm run db:seed:rider && VEYLO_ENABLE_DEMO_SEED=1 VEYLO_PA4_DEMO_PASSWORD='<local-password>' node --env-file=.env --test --test-concurrency=1 tests/rider-start.integration.mjs tests/delivery-resolution.integration.mjs` → **11/11 passed** (2 suites + 9 subtests).
+   - `VEYLO_ENABLE_DEMO_SEED=1 npm run db:seed:pa4 && VEYLO_ENABLE_DEMO_SEED=1 node --env-file=.env --test --test-concurrency=1 tests/shifts.integration.mjs` → **6/6 passed** (1 top-level suite with 5 subtests: RBAC/cross-hub, `excludeShiftId` NUL validation, AC1, AC2, AC3, and PR #25 regressions).
 
 ## Manual Browser Verification Status
-Performed by: Phạm Công Khánh / Antigravity. Reviewed by: pending (Nguyễn Thành Trung). Edited by: Antigravity.
+Performed by: Phạm Công Khánh / Antigravity. Reviewed by: pending (Nguyễn Thành Trung / Thái Kiệt). Edited by: Antigravity.
 
-- Automated unit, VM-rendered UI component tests, and HTTP/PostgreSQL integration checks passed on `1efa3247d6450e01b824fa4a1ce5939420b34110`.
+- Automated unit, VM-rendered UI component tests, fresh 4-migration chain, and F02/F04/F03 PostgreSQL integration checks passed after merging `origin/dev` (PR #26).
 - Live interactive browser walkthrough on `/shifts` (visual OSM tile rendering, keyboard focus) and `360x800` viewport check on `/rider/shift` remain pending human inspection before PR merge.

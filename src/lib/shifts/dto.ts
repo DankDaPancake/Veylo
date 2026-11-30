@@ -15,10 +15,13 @@ export interface AttemptSource {
   startedAt: Date;
   arrivedAt: Date | null;
   finishedAt: Date | null;
-  outcomeReason: string | null;
-  outcomeComment: string | null;
-  proofRef: string | null;
-  proofMediaType: string | null;
+  outcomeReason?: string | null;
+  outcomeComment?: string | null;
+  proofRef?: string | null;
+  proofMediaType?: string | null;
+  failureReason?: string | null;
+  failureComment?: string | null;
+  proof?: { mediaType: string } | null;
   state: string;
 }
 
@@ -85,10 +88,14 @@ export function formatDecimalString(value: DecimalLike): string {
 export function toAttemptDto(attempt: AttemptSource | null) {
   if (!attempt) return null;
   let outcome: AttemptOutcomeDto = null;
-  if (attempt.state === "SUCCESSFUL" && attempt.proofRef && attempt.proofMediaType) {
-    outcome = { proofRef: attempt.proofRef, mediaType: attempt.proofMediaType };
-  } else if (attempt.state === "FAILED" && attempt.outcomeReason) {
-    outcome = { reason: attempt.outcomeReason, comment: attempt.outcomeComment ?? null };
+  const proofMediaType = attempt.proofMediaType ?? attempt.proof?.mediaType ?? null;
+  const proofRef = attempt.proofRef ?? (proofMediaType ? attempt.id : null);
+  const failureReason = attempt.outcomeReason ?? attempt.failureReason ?? null;
+  const failureComment = attempt.outcomeComment ?? attempt.failureComment ?? null;
+  if (attempt.state === "SUCCESSFUL" && proofRef && proofMediaType) {
+    outcome = { proofRef, mediaType: proofMediaType };
+  } else if (attempt.state === "FAILED" && failureReason) {
+    outcome = { reason: failureReason, comment: failureComment };
   }
   return {
     id: attempt.id,

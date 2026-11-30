@@ -20,7 +20,6 @@ import { formatDecimalString, toAttemptDto, toIsoInstant, toRiderShiftResponse, 
 type TxClient = Prisma.TransactionClient;
 
 const ACTIVE_ATTEMPT_STATES = ["STARTED", "ARRIVED"] as const;
-const TERMINAL_BLOCKING_ATTEMPT_STATES = ["FAILED", "SUCCESSFUL"] as const;
 
 const RIDER_SELECT = {
   id: true,
@@ -150,8 +149,11 @@ export async function getPlanningContext(hubId: string, params: URLSearchParams)
       where: {
         hubId,
         status: "NEW",
-        shiftStops: { none: { releasedAt: null } },
-        deliveryAttempts: { none: {} },
+        stops: {
+          none: {
+            OR: [{ releasedAt: null }, { attempts: { some: {} } }],
+          },
+        },
       },
       orderBy: [{ window_start: "asc" }, { order_code: "asc" }],
     });
@@ -192,20 +194,20 @@ export async function listShifts(hubId: string) {
         orderBy: { sequence: "asc" },
         include: {
           order: true,
-          deliveryAttempts: {
+          attempts: {
             where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } },
             take: 1,
           },
         },
       },
     },
-    orderBy: [{ startsAt: "asc" }, { createdAt: "desc" }],
+    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
   });
 
   return {
     shifts: shifts.map((shift) => {
       const weights = shift.stops.map((stop) => stop.order.weight_kg);
-      const activeAttemptCount = shift.stops.filter((stop) => stop.deliveryAttempts.length > 0).length;
+      const activeAttemptCount = shift.stops.filter((stop) => stop.attempts.length > 0).length;
       return {
         id: shift.id,
         hubId: shift.hubId,
@@ -235,8 +237,9 @@ async function buildShiftDetail(tx: TxClient, hubId: string, shiftId: string) {
         orderBy: { sequence: "asc" },
         include: {
           order: true,
-          deliveryAttempts: {
-            orderBy: { startedAt: "desc" },
+          attempts: {
+            orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+            include: { proof: { select: { mediaType: true } } },
           },
         },
       },
@@ -284,18 +287,18 @@ async function buildShiftDetail(tx: TxClient, hubId: string, shiftId: string) {
       version: shift.version,
       publishedAt: shift.publishedAt ? toIsoInstant(shift.publishedAt) : null,
       hasActiveAttempt: shift.stops.some((stop) =>
-        stop.deliveryAttempts.some((att) => att.state === "STARTED" || att.state === "ARRIVED"),
+        stop.attempts.some((att) => att.state === "STARTED" || att.state === "ARRIVED"),
       ),
     },
     stops: shift.stops.map((stop) => {
-      const activeAttempt = stop.deliveryAttempts.find((att) => att.state === "STARTED" || att.state === "ARRIVED") ?? null;
+      const activeAttempt = stop.attempts.find((att) => att.state === "STARTED" || att.state === "ARRIVED") ?? null;
       return {
         id: stop.id,
         shiftId: stop.shiftId,
         orderId: stop.orderId,
         sequence: stop.sequence,
         version: stop.version,
-        hasAnyAttempt: stop.deliveryAttempts.length > 0,
+        hasAnyAttempt: stop.attempts.length > 0,
         activeAttempt: toAttemptDto(activeAttempt),
         order: summarizeOrder(stop.order),
       };
@@ -383,8 +386,13 @@ export async function createShift(hubId: string, value: unknown) {
       ? await tx.order.findMany({
           where: { id: { in: orderIds }, hubId, status: "NEW" },
           include: {
-            shiftStops: { where: { releasedAt: null }, select: { id: true } },
-            deliveryAttempts: { select: { id: true }, take: 1 },
+            stops: {
+              select: {
+                id: true,
+                releasedAt: true,
+                attempts: { select: { id: true }, take: 1 },
+              },
+            },
           },
         })
       : [];
@@ -393,7 +401,7 @@ export async function createShift(hubId: string, value: unknown) {
       throw new ShiftError(409, "ORDER_INELIGIBLE", [{ field: "orderIds", message: "One or more orders are unavailable or outside this hub" }]);
     }
     for (const order of orders) {
-      if (order.shiftStops.length > 0 || order.deliveryAttempts.length > 0) {
+      if (order.stops.some((stop) => stop.releasedAt === null || stop.attempts.length > 0)) {
         throw new ShiftError(409, "ORDER_INELIGIBLE", [{ field: "orderIds", message: `Order ${order.order_code} is already assigned or has attempt history` }]);
       }
     }
@@ -474,8 +482,14 @@ export async function updateDraftShift(hubId: string, shiftId: string, value: un
         ? await tx.order.findMany({
             where: { id: { in: requestedOrderIds }, hubId, status: "NEW" },
             include: {
-              shiftStops: { where: { releasedAt: null }, select: { id: true, shiftId: true } },
-              deliveryAttempts: { select: { id: true }, take: 1 },
+              stops: {
+                select: {
+                  id: true,
+                  shiftId: true,
+                  releasedAt: true,
+                  attempts: { select: { id: true }, take: 1 },
+                },
+              },
             },
           })
         : [];
@@ -483,8 +497,9 @@ export async function updateDraftShift(hubId: string, shiftId: string, value: un
         throw new ShiftError(409, "ORDER_INELIGIBLE", [{ field: "orderIds", message: "One or more orders are unavailable or outside this hub" }]);
       }
       for (const order of orders) {
-        const assignedElsewhere = order.shiftStops.some((stop) => stop.shiftId !== shiftId);
-        if (assignedElsewhere || order.deliveryAttempts.length > 0) {
+        const assignedElsewhere = order.stops.some((stop) => stop.releasedAt === null && stop.shiftId !== shiftId);
+        const hasAttemptHistory = order.stops.some((stop) => stop.attempts.length > 0);
+        if (assignedElsewhere || hasAttemptHistory) {
           throw new ShiftError(409, "ORDER_INELIGIBLE", [{ field: "orderIds", message: `Order ${order.order_code} is already assigned or has attempt history` }]);
         }
       }
@@ -559,7 +574,16 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
           where: { releasedAt: null },
           orderBy: { sequence: "asc" },
           include: {
-            order: { include: { deliveryAttempts: { select: { id: true }, take: 1 } } },
+            redispatch: { select: { attemptId: true } },
+            order: {
+              include: {
+                stops: {
+                  where: { attempts: { some: {} } },
+                  select: { id: true },
+                  take: 1,
+                },
+              },
+            },
           },
         },
       },
@@ -573,7 +597,7 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
     }
 
     for (const stop of current.stops) {
-      if (stop.order.hubId !== hubId || stop.order.status !== "NEW" || stop.order.deliveryAttempts.length > 0) {
+      if (stop.order.hubId !== hubId || stop.order.status !== "NEW" || (stop.order.stops.length > 0 && !stop.redispatch)) {
         throw new ShiftError(409, "ORDER_INELIGIBLE", [{ field: "orderIds", message: `Order ${stop.order.order_code} is no longer eligible` }]);
       }
     }
@@ -630,7 +654,11 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
           include: {
             order: {
               include: {
-                deliveryAttempts: { where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } }, select: { id: true }, take: 1 },
+                stops: {
+                  where: { attempts: { some: { state: { in: [...ACTIVE_ATTEMPT_STATES] } } } },
+                  select: { id: true },
+                  take: 1,
+                },
               },
             },
           },
@@ -642,7 +670,7 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
     if (current.state !== "PUBLISHED" || current.version !== version) {
       throw new ShiftError(409, "SHIFT_CONFLICT", [{ field: "version", message: "Shift changed concurrently; reload before retrying" }]);
     }
-    if (current.stops.some((stop) => stop.order.deliveryAttempts.length > 0)) {
+    if (current.stops.some((stop) => stop.order.stops.length > 0)) {
       throw new ShiftError(409, "ACTIVE_ATTEMPT_LOCK", [{ field: "riderId", message: "Cannot replace rider while a stop has an active delivery attempt" }]);
     }
     if (riderId === current.riderId) {
@@ -729,10 +757,14 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     const stop = await tx.shiftStop.findFirst({
       where: { id: stopId, shiftId: sourceShiftId, releasedAt: null },
       include: {
-        deliveryAttempts: { select: { id: true }, take: 1 },
+        attempts: { select: { id: true }, take: 1 },
         order: {
           include: {
-            deliveryAttempts: { select: { id: true }, take: 1 },
+            stops: {
+              where: { attempts: { some: { state: { in: [...ACTIVE_ATTEMPT_STATES] } } } },
+              select: { id: true },
+              take: 1,
+            },
           },
         },
       },
@@ -740,7 +772,7 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     if (!stop) {
       throw new ShiftError(409, "SHIFT_CONFLICT", [{ field: "stopId", message: "Stop is no longer active on source shift; reload shift" }]);
     }
-    if (stop.order.deliveryAttempts.length > 0 || stop.deliveryAttempts.length > 0) {
+    if (stop.attempts.length > 0 || stop.order.stops.length > 0) {
       throw new ShiftError(409, "ACTIVE_ATTEMPT_LOCK", [{ field: "stopId", message: "Stop with an active or recorded delivery attempt cannot be transferred" }]);
     }
     if (stop.order.status !== "NEW") {
@@ -816,10 +848,14 @@ export async function removeShiftStop(hubId: string, shiftId: string, stopId: st
     const stop = await tx.shiftStop.findFirst({
       where: { id: stopId, shiftId, releasedAt: null },
       include: {
-        deliveryAttempts: { select: { id: true }, take: 1 },
+        attempts: { select: { id: true }, take: 1 },
         order: {
           include: {
-            deliveryAttempts: { where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } }, select: { id: true }, take: 1 },
+            stops: {
+              where: { attempts: { some: { state: { in: [...ACTIVE_ATTEMPT_STATES] } } } },
+              select: { id: true },
+              take: 1,
+            },
           },
         },
       },
@@ -827,7 +863,7 @@ export async function removeShiftStop(hubId: string, shiftId: string, stopId: st
     if (!stop) {
       throw new ShiftError(409, "SHIFT_CONFLICT", [{ field: "stopId", message: "Stop is no longer active on this shift" }]);
     }
-    if (stop.order.deliveryAttempts.length > 0 || stop.deliveryAttempts.length > 0) {
+    if (stop.attempts.length > 0 || stop.order.stops.length > 0) {
       throw new ShiftError(409, "ACTIVE_ATTEMPT_LOCK", [{ field: "stopId", message: "Stop with an active or recorded delivery attempt cannot be removed" }]);
     }
 
@@ -890,18 +926,10 @@ export async function getRiderPublishedShift(riderId: string, hubId: string, shi
         where: { releasedAt: null },
         orderBy: { sequence: "asc" },
         include: {
-          order: {
-            include: {
-              deliveryAttempts: {
-                where: { state: { in: [...TERMINAL_BLOCKING_ATTEMPT_STATES] } },
-                select: { id: true },
-                take: 1,
-              },
-            },
-          },
-          deliveryAttempts: {
-            where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } },
-            take: 1,
+          order: true,
+          attempts: {
+            orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+            include: { proof: { select: { mediaType: true } } },
           },
         },
       },
@@ -911,11 +939,15 @@ export async function getRiderPublishedShift(riderId: string, hubId: string, shi
   if (!shift) return toRiderShiftResponse(null, []);
   return toRiderShiftResponse(
     shift,
-    shift.stops.map((stop) => ({
-      ...stop,
-      eligible: stop.order.status === "NEW" && stop.order.deliveryAttempts.length === 0,
-      activeAttempt: stop.deliveryAttempts[0] ?? null,
-    })),
+    shift.stops.map((stop) => {
+      const activeAttempt = stop.attempts.find((att) => att.state === "STARTED" || att.state === "ARRIVED") ?? null;
+      const hasBlockingOutcome = stop.attempts.some((att) => att.state === "FAILED" || att.state === "SUCCESSFUL");
+      return {
+        ...stop,
+        eligible: stop.order.status === "NEW" && !hasBlockingOutcome,
+        activeAttempt,
+      };
+    }),
     publishedShifts.map((item) => ({
       id: item.id,
       startsAt: toIsoInstant(item.startsAt),
@@ -940,27 +972,21 @@ export async function getRiderStop(riderId: string, hubId: string, stopId: strin
       },
     },
     include: {
-      order: {
-        include: {
-          deliveryAttempts: {
-            where: { state: { in: [...TERMINAL_BLOCKING_ATTEMPT_STATES] } },
-            select: { id: true },
-            take: 1,
-          },
-        },
-      },
-      deliveryAttempts: {
-        where: { state: { in: [...ACTIVE_ATTEMPT_STATES] } },
-        take: 1,
+      order: true,
+      attempts: {
+        orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+        include: { proof: { select: { mediaType: true } } },
       },
     },
   });
   if (!stop) throw new ShiftError(403, "FORBIDDEN");
+  const activeAttempt = stop.attempts.find((att) => att.state === "STARTED" || att.state === "ARRIVED") ?? null;
+  const hasBlockingOutcome = stop.attempts.some((att) => att.state === "FAILED" || att.state === "SUCCESSFUL");
   return {
     stop: toRiderStopDto({
       ...stop,
-      eligible: stop.order.status === "NEW" && stop.order.deliveryAttempts.length === 0,
-      activeAttempt: stop.deliveryAttempts[0] ?? null,
+      eligible: stop.order.status === "NEW" && !hasBlockingOutcome,
+      activeAttempt,
     }),
   };
 }

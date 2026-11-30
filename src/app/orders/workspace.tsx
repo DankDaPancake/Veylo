@@ -13,7 +13,7 @@ const fields = {
   latitude: "Latitude", longitude: "Longitude",
 };
 type Field = keyof typeof fields;
-type Order = Partial<Record<Field, string | number>> & { id: string; status: string; version: number; cancellation_reason?: string };
+type Order = Partial<Record<Field, string | number>> & { id: string; status: string; version: number; hasAttemptHistory?: boolean; cancellation_reason?: string };
 type OrderList = { orders: Order[]; total: number; page: number; pageSize: number };
 type ImportPreview = { orders: (Partial<Record<Field, string | number>> & { row: number })[]; total: number; valid: number; saved: number };
 type Mode = "list" | "detail" | "create" | "edit" | "cancel" | "import";
@@ -222,7 +222,7 @@ export function OrdersWorkspace() {
         event.preventDefault(); setError(undefined); setLoading(true); setQuery({ ...filters, page: 1 });
       }}>
         <label>Search orders<input placeholder="Code, recipient name or phone" className={input} value={filters.q} onChange={e => setFilters({ ...filters, q: e.target.value })} /></label>
-        <label>Status<select className={input} value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">All statuses</option><option>NEW</option><option>CANCELLED</option></select></label>
+        <label>Status<select className={input} value={filters.status} onChange={e => setFilters({ ...filters, status: e.target.value })}><option value="">All statuses</option><option>NEW</option><option>CANCELLED</option><option>DELIVERED</option><option>CLOSED</option></select></label>
         <label>Start date from<input className={input} type="date" value={filters.from} onChange={e => setFilters({ ...filters, from: e.target.value })} /></label>
         <label>Start date to<input className={input} type="date" value={filters.to} onChange={e => setFilters({ ...filters, to: e.target.value })} /></label>
         <button className={`${button} ${styles.primary}`} disabled={loading}>Apply filters</button>
@@ -252,7 +252,7 @@ export function OrdersWorkspace() {
       <p className="mt-2">Status: {selected.status}</p>
       <dl className="my-4 grid gap-3 sm:grid-cols-2">{(Object.keys(fields) as Field[]).map(key => <div key={key}><dt className="font-medium">{fields[key]}</dt><dd>{key.startsWith("window_") ? formValue(key, selected).replace("T", " ") : selected[key] ?? "—"}</dd></div>)}</dl>
       {selected.cancellation_reason && <p>Cancellation reason: {selected.cancellation_reason}</p>}
-      {selected.status === "NEW" && <div className="mt-4 flex gap-2"><button className={button} onClick={() => open("edit")}>Edit order</button><button className={button} onClick={() => open("cancel")}>Cancel order</button></div>}
+      {selected.status === "NEW" && !selected.hasAttemptHistory && <div className="mt-4 flex gap-2"><button className={button} onClick={() => open("edit")}>Edit order</button><button className={button} onClick={() => open("cancel")}>Cancel order</button></div>}
     </section>}
     {!denied && !unavailable && (mode === "create" || mode === "edit") && <form data-screen-id={mode === "edit" ? "S08-01" : "S05-01"} noValidate onSubmit={submit} className={`${styles.card} grid max-w-4xl gap-4 sm:grid-cols-2`}>
       <h2 className="text-xl font-semibold sm:col-span-2">{mode === "edit" ? `Edit ${selected?.order_code}` : "New order"}</h2>

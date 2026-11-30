@@ -4,6 +4,8 @@ Node **24.20.0**, Next **16.4.6**, React **19.3.1**, TypeScript **5.9.3**, Tailw
 
 ## First setup
 
+For BOOYAH-40, open **My shifts** as a Rider or **Delivery monitoring** as a Dispatcher. The [full F04 handoff](../docs/test/booyah-40-resolution/README.md) covers delivery outcomes, proof, redispatch and terminal closure. The [Start handoff](../docs/test/booyah-40/README.md) records the original shift, stop and replay checkpoint.
+
 From the repository root, with Node 24 installed:
 
 ```powershell

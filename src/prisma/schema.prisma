@@ -15,33 +15,35 @@ enum Role {
 }
 
 model Hub {
-  id               String            @id @default(cuid())
-  code             String            @unique
-  name             String
-  users            User[]
-  orders           Order[]
-  shifts           Shift[]
-  deliveryAttempts DeliveryAttempt[]
+  publishedGuides PublishedGuide[]
+  id    String @id @default(cuid())
+  code  String @unique
+  name  String
+  users User[]
+  orders Order[]
+  shifts Shift[]
+  attempts DeliveryAttempt[]
 }
 
 model User {
-  id               String            @id @default(cuid())
-  name             String
-  email            String            @unique
-  emailVerified    Boolean           @default(false)
-  image            String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  role             Role              @default(RIDER)
-  hubId            String?
-  hub              Hub?              @relation(fields: [hubId], references: [id])
-  isActive         Boolean           @default(true)
-  capacityKg       Decimal?          @db.Decimal
-  serviceArea      String?
-  sessions         Session[]
-  accounts         Account[]
-  assignedShifts   Shift[]
-  deliveryAttempts DeliveryAttempt[]
+  resolutions FailureResolution[]
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          Role      @default(RIDER)
+  hubId         String?
+  hub           Hub?      @relation(fields: [hubId], references: [id])
+  isActive      Boolean   @default(true)
+  capacityKg    Decimal?  @db.Decimal
+  serviceArea   String?
+  sessions      Session[]
+  accounts      Account[]
+  shifts        Shift[]
+  attempts      DeliveryAttempt[]
 
   @@index([hubId])
 }
@@ -94,6 +96,8 @@ model Verification {
 enum OrderStatus {
   NEW
   CANCELLED
+  DELIVERED
+  CLOSED
 }
 
 enum OrderPriority {
@@ -119,11 +123,10 @@ model Order {
   longitude         Float?
   status              OrderStatus       @default(NEW)
   cancellation_reason String?
-  version             Int               @default(1)
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
-  shiftStops          ShiftStop[]
-  deliveryAttempts    DeliveryAttempt[]
+  stops             ShiftStop[]
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   @@unique([hubId, normalized_code])
   @@index([hubId, window_start, order_code])
@@ -143,77 +146,103 @@ enum AttemptState {
   ABORTED
 }
 
-enum FailureReason {
-  UNREACHABLE
-  REFUSED
-  WRONG_OR_UNLOCATABLE_ADDRESS
-  UNSAFE_ACCESS
-  OTHER
-}
-
 model Shift {
-  id               String            @id @default(cuid())
-  hubId            String
-  hub              Hub               @relation(fields: [hubId], references: [id], onDelete: Restrict)
-  riderId          String
-  rider            User              @relation(fields: [riderId], references: [id], onDelete: Restrict)
-  state            ShiftState        @default(DRAFT)
-  startsAt         DateTime          @db.Timestamptz(3)
-  endsAt           DateTime          @db.Timestamptz(3)
-  capacityKg       Decimal           @db.Decimal
-  version          Int               @default(1)
-  publishedAt      DateTime?         @db.Timestamptz(3)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  stops            ShiftStop[]
-  deliveryAttempts DeliveryAttempt[]
+  id          String     @id @default(cuid())
+  hubId       String
+  hub         Hub        @relation(fields: [hubId], references: [id])
+  riderId     String
+  rider       User       @relation(fields: [riderId], references: [id])
+  state       ShiftState @default(DRAFT)
+  version     Int        @default(1)
+  startsAt    DateTime   @db.Timestamptz(3)
+  endsAt      DateTime   @db.Timestamptz(3)
+  publishedAt DateTime?  @db.Timestamptz(3)
+  capacityKg  Decimal    @db.Decimal
+  stops       ShiftStop[]
 
-  @@index([hubId, state, startsAt])
+  @@index([hubId, riderId, state, startsAt])
   @@index([hubId, riderId, startsAt, endsAt])
 }
 
 model ShiftStop {
-  id               String            @id @default(cuid())
-  shiftId          String
-  shift            Shift             @relation(fields: [shiftId], references: [id], onDelete: Cascade)
-  orderId          String
-  order            Order             @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  sequence         Int
-  version          Int               @default(1)
-  releasedAt       DateTime?         @db.Timestamptz(3)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  deliveryAttempts DeliveryAttempt[]
+  redispatch FailureResolution?
+  id         String    @id @default(cuid())
+  shiftId    String
+  shift      Shift     @relation(fields: [shiftId], references: [id])
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id])
+  sequence   Int
+  version    Int       @default(1)
+  releasedAt DateTime? @db.Timestamptz(3)
+  attempts   DeliveryAttempt[]
 
-  @@index([shiftId, sequence])
-  @@index([orderId])
+  @@unique([id, shiftId, orderId])
 }
 
 model DeliveryAttempt {
-  id              String         @id @default(cuid())
-  hubId           String
-  hub             Hub            @relation(fields: [hubId], references: [id], onDelete: Restrict)
-  orderId         String
-  order           Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  shiftId         String
-  shift           Shift          @relation(fields: [shiftId], references: [id], onDelete: Restrict)
-  stopId          String
-  stop            ShiftStop      @relation(fields: [stopId], references: [id], onDelete: Restrict)
-  riderId         String
-  rider           User           @relation(fields: [riderId], references: [id], onDelete: Restrict)
-  state           AttemptState   @default(STARTED)
-  startedAt       DateTime       @default(now()) @db.Timestamptz(3)
-  arrivedAt       DateTime?      @db.Timestamptz(3)
-  finishedAt      DateTime?      @db.Timestamptz(3)
-  outcomeReason   FailureReason?
-  outcomeComment  String?
-  proofRef        String?
-  proofMediaType  String?
-  clientRequestId String
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id         String       @id @default(cuid())
+  hubId      String
+  hub        Hub          @relation(fields: [hubId], references: [id])
+  riderId    String
+  rider      User         @relation(fields: [riderId], references: [id])
+  shiftId    String
+  orderId    String
+  stopId     String
+  stop       ShiftStop    @relation(fields: [stopId, shiftId, orderId], references: [id, shiftId, orderId], onUpdate: Restrict)
+  state      AttemptState @default(STARTED)
+  startedAt  DateTime     @default(now()) @db.Timestamptz(3)
+  arrivedAt  DateTime?    @db.Timestamptz(3)
+  finishedAt DateTime?    @db.Timestamptz(3)
+  receipts   StartReceipt[]
+  failureReason String?
+  failureComment String?
+  proof DeliveryProof?
+  resolution FailureResolution?
 
-  @@unique([riderId, orderId, clientRequestId])
-  @@index([orderId, startedAt])
-  @@index([shiftId, stopId])
+  @@index([stopId, startedAt])
+  @@index([orderId, startedAt], map: "DeliveryAttempt_order_time")
+}
+
+model StartReceipt {
+  riderId         String
+  orderId         String
+  clientRequestId String
+  attemptId       String
+  attempt         DeliveryAttempt @relation(fields: [attemptId], references: [id])
+
+  @@id([riderId, orderId, clientRequestId])
+}
+
+model DeliveryProof {
+  attemptId String @id
+  attempt DeliveryAttempt @relation(fields: [attemptId], references: [id])
+  mediaType String
+  digest String
+  bytes Bytes
+}
+
+enum ResolutionKind {
+  REDISPATCH
+  TERMINAL_CLOSE
+}
+
+model FailureResolution {
+  attemptId String @id
+  attempt DeliveryAttempt @relation(fields: [attemptId], references: [id])
+  decision ResolutionKind
+  dispatcherId String
+  dispatcher User @relation(fields: [dispatcherId], references: [id])
+  decidedAt DateTime @default(now()) @db.Timestamptz(3)
+  reason String?
+  destinationStopId String? @unique
+  destinationStop ShiftStop? @relation(fields: [destinationStopId], references: [id])
+}
+
+model PublishedGuide {
+  hubId String
+  hub Hub @relation(fields: [hubId], references: [id])
+  addressKey String
+  guidance String
+
+  @@id([hubId, addressKey])
 }

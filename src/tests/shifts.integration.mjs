@@ -71,11 +71,26 @@ async function startAttemptWithLock({ riderId, hubId, stopId, expectedShiftVersi
         stopId: stop.id,
         riderId,
         state: "STARTED",
-        clientRequestId,
+        receipts: {
+          create: {
+            riderId,
+            orderId: stop.orderId,
+            clientRequestId,
+          },
+        },
       },
     });
     return { status: 201, attempt: created };
   });
+}
+
+async function resetPa4Tables() {
+  await prisma.failureResolution.deleteMany({});
+  await prisma.deliveryProof.deleteMany({});
+  await prisma.startReceipt.deleteMany({});
+  await prisma.deliveryAttempt.deleteMany({});
+  await prisma.shiftStop.deleteMany({});
+  await prisma.shift.deleteMany({});
 }
 
 test("F03 shift planning, post-publication revisions, and AC3 concurrency verification", async (t) => {
@@ -84,9 +99,7 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
     assert.equal(database.name, "veylo_demo");
 
     // Reset synthetic shift/attempt tables in disposable demo DB for deterministic reruns.
-    await prisma.deliveryAttempt.deleteMany({});
-    await prisma.shiftStop.deleteMany({});
-    await prisma.shift.deleteMany({});
+    await resetPa4Tables();
     await prisma.order.deleteMany({
       where: {
         OR: [{ order_code: { startsWith: "PA4-HEAVY-" } }, { order_code: { startsWith: "PA4-TINY-" } }],
@@ -398,9 +411,8 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
           stopId: heavyShift.data.stops[1].id,
           riderId: riderBUser.id,
           state: "FAILED",
-          outcomeReason: "UNREACHABLE",
+          failureReason: "UNREACHABLE",
           finishedAt: new Date(),
-          clientRequestId: "finding-2-failed-01",
         },
       });
       const blockedFailedTransfer = await call(
@@ -609,9 +621,7 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       assert.equal(tinySummary?.weightKg, "0.0000001");
 
       // Clear active shifts on riderA from earlier tests so we can cleanly test AM/PM shifts & FAILED/ABORTED eligibility
-      await prisma.deliveryAttempt.deleteMany({});
-      await prisma.shiftStop.deleteMany({});
-      await prisma.shift.deleteMany({});
+      await resetPa4Tables();
 
       // 3. Two adjacent published shifts for riderA: AM + PM reachable via ?shiftId= and availableShifts
       const amShiftRes = await call("/api/shifts", cookieDispA, "POST", {
@@ -656,9 +666,8 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
           stopId: amStopTiny.id,
           riderId: riderAUser.id,
           state: "FAILED",
-          outcomeReason: "UNREACHABLE",
+          failureReason: "UNREACHABLE",
           finishedAt: new Date(),
-          clientRequestId: "pr25-failed-eligibility",
         },
       });
       await prisma.deliveryAttempt.create({
@@ -670,7 +679,6 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
           riderId: riderAUser.id,
           state: "ABORTED",
           finishedAt: new Date(),
-          clientRequestId: "pr25-aborted-eligibility",
         },
       });
 
