@@ -1,0 +1,293 @@
+{
+  "sha": "951c996ccf0c6ebfec40658bbc664908d5510385",
+  "app": "http://127.0.0.1:3045",
+  "observedAt": "2026-12-01T12:16:38.446Z",
+  "database": {
+    "name": "veylo_demo",
+    "timezone": "UTC",
+    "version": "18.6"
+  },
+  "cases": {
+    "Q08": {
+      "fixture": {
+        "order": {
+          "id": "cmx4nvmyy002pv8v0rwdzzhhv",
+          "code": "QA45-C-Q08-E950D9C5-1"
+        },
+        "spare": {
+          "id": "cmx4nvmzh002qv8v0vtawich8",
+          "code": "QA45-C-Q08-E950D9C5-2"
+        },
+        "shiftId": "cmx4nvn0k002rv8v0304de3ta",
+        "stopId": "cmx4nvn0l002sv8v0ltjake2p",
+        "version": 1,
+        "stopVersion": 1
+      },
+      "before": {
+        "assignment": {
+          "id": "cmx4nvn0l002sv8v0ltjake2p",
+          "orderId": "cmx4nvmyy002pv8v0rwdzzhhv",
+          "shiftId": "cmx4nvn0k002rv8v0304de3ta",
+          "releasedAt": null,
+          "stopVersion": 1,
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "shiftVersion": 1
+        },
+        "attempts": []
+      },
+      "gatePid": 14620,
+      "firstSentAt": "2026-12-01T12:16:39.288Z",
+      "firstWait": [
+        {
+          "pid": 30264,
+          "blockers": [
+            14620
+          ],
+          "waitType": "Lock",
+          "waitEvent": "transactionid",
+          "operation": "start"
+        }
+      ],
+      "secondSentAt": "2026-12-01T12:16:39.342Z",
+      "overlap": [
+        {
+          "pid": 30264,
+          "blockers": [
+            14620
+          ],
+          "waitType": "Lock",
+          "waitEvent": "transactionid",
+          "operation": "start"
+        },
+        {
+          "pid": 13272,
+          "blockers": [
+            30264
+          ],
+          "waitType": "Lock",
+          "waitEvent": "tuple",
+          "operation": "dispatch"
+        }
+      ],
+      "releaseAt": "2026-12-01T12:16:39.437Z",
+      "response": {
+        "start": {
+          "status": 201,
+          "code": null,
+          "observedAt": "2026-12-01T12:16:39.448Z"
+        },
+        "dispatch": {
+          "status": 409,
+          "code": "ACTIVE_ATTEMPT_LOCK",
+          "observedAt": "2026-12-01T12:16:39.458Z"
+        }
+      },
+      "after": {
+        "assignment": {
+          "id": "cmx4nvn0l002sv8v0ltjake2p",
+          "orderId": "cmx4nvmyy002pv8v0rwdzzhhv",
+          "shiftId": "cmx4nvn0k002rv8v0304de3ta",
+          "releasedAt": null,
+          "stopVersion": 1,
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "shiftVersion": 1
+        },
+        "attempts": [
+          {
+            "id": "cmx4nvn6c002uv8v0k2kdsnal",
+            "state": "STARTED",
+            "startedAt": "2026-12-01T12:16:39.444Z",
+            "arrivedAt": null,
+            "finishedAt": null,
+            "orderId": "cmx4nvmyy002pv8v0rwdzzhhv",
+            "stopId": "cmx4nvn0l002sv8v0ltjake2p",
+            "shiftId": "cmx4nvn0k002rv8v0304de3ta",
+            "riderId": "cmx4nqjrm0000u8v0nwl05t4b"
+          }
+        ]
+      },
+      "result": "PASS: overlapping application transactions and winning write confirmed by lock waits, responses and DB state"
+    },
+    "Q09": {
+      "fixture": {
+        "order": {
+          "id": "cmx4nvn75002vv8v0axgmt69q",
+          "code": "QA45-C-Q09-88F6CCB9-1"
+        },
+        "spare": {
+          "id": "cmx4nvn7l002wv8v0nspq13cg",
+          "code": "QA45-C-Q09-88F6CCB9-2"
+        },
+        "shiftId": "cmx4nvn88002xv8v0erglys6o",
+        "stopId": "cmx4nvn89002yv8v0e73nuqy5",
+        "version": 1,
+        "stopVersion": 1
+      },
+      "before": {
+        "assignment": {
+          "id": "cmx4nvn89002yv8v0e73nuqy5",
+          "orderId": "cmx4nvn75002vv8v0axgmt69q",
+          "shiftId": "cmx4nvn88002xv8v0erglys6o",
+          "releasedAt": null,
+          "stopVersion": 1,
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "shiftVersion": 1
+        },
+        "attempts": []
+      },
+      "gatePid": 14620,
+      "firstSentAt": "2026-12-01T12:16:39.545Z",
+      "firstWait": [
+        {
+          "pid": 13272,
+          "blockers": [
+            14620
+          ],
+          "waitType": "Lock",
+          "waitEvent": "transactionid",
+          "operation": "dispatch"
+        }
+      ],
+      "secondSentAt": "2026-12-01T12:16:39.593Z",
+      "overlap": [
+        {
+          "pid": 30264,
+          "blockers": [
+            13272
+          ],
+          "waitType": "Lock",
+          "waitEvent": "tuple",
+          "operation": "start"
+        },
+        {
+          "pid": 13272,
+          "blockers": [
+            14620
+          ],
+          "waitType": "Lock",
+          "waitEvent": "transactionid",
+          "operation": "dispatch"
+        }
+      ],
+      "releaseAt": "2026-12-01T12:16:39.640Z",
+      "response": {
+        "dispatch": {
+          "status": 200,
+          "code": null,
+          "observedAt": "2026-12-01T12:16:40.662Z"
+        },
+        "start": {
+          "status": 500,
+          "code": "INTERNAL_ERROR",
+          "observedAt": "2026-12-01T12:16:40.651Z"
+        }
+      },
+      "after": {
+        "assignment": {
+          "id": "cmx4nvn89002yv8v0e73nuqy5",
+          "orderId": "cmx4nvn75002vv8v0axgmt69q",
+          "shiftId": "cmx4nvn88002xv8v0erglys6o",
+          "releasedAt": "2026-12-01T12:16:40.653Z",
+          "stopVersion": 2,
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "shiftVersion": 2
+        },
+        "attempts": []
+      },
+      "result": "CHECK FAILED",
+      "error": "The expression evaluated to a falsy value:\n\n  a.ok(two.status===403||two.status===409)\n"
+    },
+    "Q10": {
+      "fixture": {
+        "order": {
+          "id": "cmx4nvo4k0030v8v0aujq9ph4",
+          "code": "QA45-C-Q10-FCA396BD-1"
+        },
+        "spare": {
+          "id": "cmx4nvo4y0031v8v0vym7fb4v",
+          "code": "QA45-C-Q10-FCA396BD-2"
+        },
+        "shiftId": "cmx4nvo5d0032v8v0pfyfywzl",
+        "stopId": "cmx4nvo5e0033v8v0yv4u36jk",
+        "version": 1,
+        "stopVersion": 1
+      },
+      "before": {
+        "assignment": {
+          "id": "cmx4nvo5e0033v8v0yv4u36jk",
+          "orderId": "cmx4nvo4k0030v8v0aujq9ph4",
+          "shiftId": "cmx4nvo5d0032v8v0pfyfywzl",
+          "releasedAt": null,
+          "stopVersion": 1,
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "shiftVersion": 1
+        },
+        "attempts": []
+      },
+      "upstreamStatus": 201,
+      "upstreamHeadersAt": "2026-12-01T12:16:40.776Z",
+      "responseForwarded": false,
+      "clientFailure": {
+        "name": "TypeError",
+        "code": "UND_ERR_SOCKET",
+        "observedAt": "2026-12-01T12:16:40.780Z"
+      },
+      "beforeRetry": {
+        "assignment": {
+          "id": "cmx4nvo5e0033v8v0yv4u36jk",
+          "orderId": "cmx4nvo4k0030v8v0aujq9ph4",
+          "shiftId": "cmx4nvo5d0032v8v0pfyfywzl",
+          "releasedAt": null,
+          "stopVersion": 1,
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "shiftVersion": 1
+        },
+        "attempts": [
+          {
+            "id": "cmx4nvo780035v8v0ed0wmi4i",
+            "state": "STARTED",
+            "startedAt": "2026-12-01T12:16:40.772Z",
+            "arrivedAt": null,
+            "finishedAt": null,
+            "orderId": "cmx4nvo4k0030v8v0aujq9ph4",
+            "stopId": "cmx4nvo5e0033v8v0yv4u36jk",
+            "shiftId": "cmx4nvo5d0032v8v0pfyfywzl",
+            "riderId": "cmx4nqjrm0000u8v0nwl05t4b"
+          }
+        ]
+      },
+      "retry": {
+        "status": 200,
+        "code": null,
+        "attemptId": "cmx4nvo780035v8v0ed0wmi4i",
+        "startedAt": "2026-12-01T12:16:40.772Z",
+        "observedAt": "2026-12-01T12:16:40.798Z"
+      },
+      "after": {
+        "assignment": {
+          "id": "cmx4nvo5e0033v8v0yv4u36jk",
+          "orderId": "cmx4nvo4k0030v8v0aujq9ph4",
+          "shiftId": "cmx4nvo5d0032v8v0pfyfywzl",
+          "releasedAt": null,
+          "stopVersion": 1,
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "shiftVersion": 1
+        },
+        "attempts": [
+          {
+            "id": "cmx4nvo780035v8v0ed0wmi4i",
+            "state": "STARTED",
+            "startedAt": "2026-12-01T12:16:40.772Z",
+            "arrivedAt": null,
+            "finishedAt": null,
+            "orderId": "cmx4nvo4k0030v8v0aujq9ph4",
+            "stopId": "cmx4nvo5e0033v8v0yv4u36jk",
+            "shiftId": "cmx4nvo5d0032v8v0pfyfywzl",
+            "riderId": "cmx4nqjrm0000u8v0nwl05t4b"
+          }
+        ]
+      },
+      "result": "PASS: first Start committed despite no client response; exact same request recovered one unchanged attempt"
+    }
+  }
+}

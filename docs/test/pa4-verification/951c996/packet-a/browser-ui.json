@@ -1,0 +1,48 @@
+{
+  "sha": "951c996ccf0c6ebfec40658bbc664908d5510385",
+  "browser": "158.0.8127.38",
+  "observedAt": "2026-12-01T12:17:40.157Z",
+  "checks": {
+    "orderIds": [
+      "cmx4nx2ce0036v8v0rpq5anhd",
+      "cmx4nx2oc0037v8v0eit6ize3"
+    ],
+    "published": {
+      "shiftId": "cmx4nx4080038v8v0437ls012",
+      "stopIds": [
+        "cmx4nx40b0039v8v0xekmqwy8",
+        "cmx4nx40c003av8v033v0p2oe"
+      ],
+      "expectedSequence": [
+        "QA45-UI-MX4NWY0T-2",
+        "QA45-UI-MX4NWY0T-1"
+      ]
+    },
+    "attempt": {
+      "id": "cmx4nx78s003bv8v0wk97kztt",
+      "startedAt": "2026-12-01T12:17:52.108Z",
+      "reloadHeading": "Delivery started"
+    },
+    "otherRider": {
+      "listed": false,
+      "uiHeading": "Access denied",
+      "documentStatus": 403
+    },
+    "database": {
+      "readOnly": true,
+      "attemptCount": 1,
+      "attempt": {
+        "id": "cmx4nx78s003bv8v0wk97kztt",
+        "orderId": "cmx4nx2oc0037v8v0eit6ize3",
+        "shiftId": "cmx4nx4080038v8v0437ls012",
+        "stopId": "cmx4nx40b0039v8v0xekmqwy8",
+        "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+        "state": "STARTED",
+        "startedAt": "2026-12-01T12:17:52.108Z",
+        "arrivedAt": null,
+        "finishedAt": null
+      },
+      "observedAt": "2026-12-01T12:18:32.025Z"
+    }
+  }
+}

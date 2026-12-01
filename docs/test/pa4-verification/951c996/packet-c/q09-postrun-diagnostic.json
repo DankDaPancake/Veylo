@@ -1,0 +1,6 @@
+{
+  "case": "Q09",
+  "query": "SELECT deadlocks FROM pg_stat_database WHERE datname=current_database()",
+  "afterRunDeadlocks": 1,
+  "limitation": "No pre-run counter sample. The local PostgreSQL log file was empty when inspected. The API error and overlapping waits are confirmed. A deadlock is suspected, and the SQLSTATE for this request was not captured."
+}

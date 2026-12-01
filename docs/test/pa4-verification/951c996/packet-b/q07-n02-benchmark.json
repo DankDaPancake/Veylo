@@ -1,0 +1,15 @@
+{
+  "command": "node scripts/benchmark-next-stop.mjs",
+  "fixture": "100 synthetic candidates; reference 2026-12-01T10:00:00+07:00",
+  "warmups": 100,
+  "samples": 1000,
+  "p50Ms": 0.017399999999994975,
+  "p95Ms": 0.04229999999999734,
+  "maxMs": 0.3680999999999983,
+  "node": "v24.21.0",
+  "platform": "win32 10.0.26100",
+  "arch": "x64",
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "logicalCpus": 16,
+  "totalMemoryBytes": 16888152064
+}

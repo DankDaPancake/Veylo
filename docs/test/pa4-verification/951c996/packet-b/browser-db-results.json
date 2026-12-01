@@ -1,0 +1,1553 @@
+{
+  "sha": "951c996ccf0c6ebfec40658bbc664908d5510385",
+  "observedAt": "2026-12-01T13:38:11.246Z",
+  "node": "v24.21.0",
+  "browser": "158.0.8127.38",
+  "origin": "http://127.0.0.1:3045",
+  "cases": {
+    "Q07Browser": {
+      "status": "PASS",
+      "before": [
+        {
+          "id": "qa45b-mx4qshpr-success-stop",
+          "sequence": 1,
+          "version": 1
+        },
+        {
+          "id": "qa45b-mx4qshpr-redispatch-stop",
+          "sequence": 2,
+          "version": 1
+        },
+        {
+          "id": "qa45b-mx4qshpr-close-stop",
+          "sequence": 3,
+          "version": 1
+        }
+      ],
+      "renderedSequence": [
+        "qa45b-mx4qshpr-success-stop",
+        "qa45b-mx4qshpr-redispatch-stop",
+        "qa45b-mx4qshpr-close-stop"
+      ],
+      "reason": "View reason\n\nEarliest closing window · Closes 21:38.\n\nCompared with next-ranked stop #3 (QA45B-MX4QSHPR-CLOSE).\n\nDistance unavailable for this comparison.\n\nNo completed-attempt or configured hub reference location is available.",
+      "rankingHttp": {
+        "status": 200,
+        "eligible": [
+          {
+            "id": "qa45b-mx4qshpr-success-stop",
+            "eligible": true
+          },
+          {
+            "id": "qa45b-mx4qshpr-redispatch-stop",
+            "eligible": true
+          },
+          {
+            "id": "qa45b-mx4qshpr-close-stop",
+            "eligible": true
+          }
+        ],
+        "recommendation": {
+          "ranked": [
+            {
+              "stopId": "qa45b-mx4qshpr-redispatch-stop",
+              "windowGroup": "NOT_OVERDUE",
+              "windowEndMs": 1796740691383,
+              "priority": "HIGH",
+              "distanceMeters": null,
+              "sequence": 2
+            },
+            {
+              "stopId": "qa45b-mx4qshpr-close-stop",
+              "windowGroup": "NOT_OVERDUE",
+              "windowEndMs": 1796744291383,
+              "priority": "HIGH",
+              "distanceMeters": null,
+              "sequence": 3
+            },
+            {
+              "stopId": "qa45b-mx4qshpr-success-stop",
+              "windowGroup": "NOT_OVERDUE",
+              "windowEndMs": 1796747891383,
+              "priority": "HIGH",
+              "distanceMeters": null,
+              "sequence": 1
+            }
+          ],
+          "suggestedStopId": "qa45b-mx4qshpr-redispatch-stop",
+          "reason": {
+            "code": "WINDOW_END",
+            "comparedStopId": "qa45b-mx4qshpr-close-stop",
+            "missing": [
+              "DISTANCE"
+            ]
+          },
+          "referenceSource": "UNAVAILABLE"
+        }
+      },
+      "after": [
+        {
+          "id": "qa45b-mx4qshpr-success-stop",
+          "sequence": 1,
+          "version": 1
+        },
+        {
+          "id": "qa45b-mx4qshpr-redispatch-stop",
+          "sequence": 2,
+          "version": 1
+        },
+        {
+          "id": "qa45b-mx4qshpr-close-stop",
+          "sequence": 3,
+          "version": 1
+        }
+      ],
+      "attemptCount": 0
+    },
+    "Q04": {
+      "status": "PASS",
+      "startId": "cmx4qsosr0000s0v08hben9t1",
+      "arrival": {
+        "status": 200,
+        "id": "cmx4qsosr0000s0v08hben9t1",
+        "startedAt": "2026-12-01T13:38:20.427Z",
+        "arrivedAt": "2026-12-01T13:38:21.786Z"
+      },
+      "validation": {
+        "missing": {
+          "status": 400,
+          "code": "Select a delivery photo.",
+          "attemptId": null
+        },
+        "unsupported": {
+          "status": 400,
+          "code": "Select a JPEG or PNG photo.",
+          "attemptId": null
+        },
+        "oversize": {
+          "status": 413,
+          "code": "The photo exceeds 5 MB.",
+          "attemptId": null
+        }
+      },
+      "afterRejected": {
+        "order": {
+          "id": "qa45b-mx4qshpr-success",
+          "status": "NEW",
+          "version": 1
+        },
+        "stops": [
+          {
+            "id": "qa45b-mx4qshpr-success-stop",
+            "shiftId": "qa45b-mx4qshpr-source",
+            "sequence": 1,
+            "releasedAt": null,
+            "version": 1
+          }
+        ],
+        "attempts": [
+          {
+            "id": "cmx4qsosr0000s0v08hben9t1",
+            "state": "ARRIVED",
+            "startedAt": "2026-12-01T13:38:20.427Z",
+            "arrivedAt": "2026-12-01T13:38:21.786Z",
+            "finishedAt": null,
+            "failureReason": null,
+            "failureComment": null,
+            "stopId": "qa45b-mx4qshpr-success-stop",
+            "proof": null,
+            "resolution": null
+          }
+        ]
+      },
+      "afterSuccess": {
+        "order": {
+          "id": "qa45b-mx4qshpr-success",
+          "status": "DELIVERED",
+          "version": 2
+        },
+        "stops": [
+          {
+            "id": "qa45b-mx4qshpr-success-stop",
+            "shiftId": "qa45b-mx4qshpr-source",
+            "sequence": 1,
+            "releasedAt": null,
+            "version": 1
+          }
+        ],
+        "attempts": [
+          {
+            "id": "cmx4qsosr0000s0v08hben9t1",
+            "state": "SUCCESSFUL",
+            "startedAt": "2026-12-01T13:38:20.427Z",
+            "arrivedAt": "2026-12-01T13:38:21.786Z",
+            "finishedAt": "2026-12-01T13:38:23.198Z",
+            "failureReason": null,
+            "failureComment": null,
+            "stopId": "qa45b-mx4qshpr-success-stop",
+            "proof": {
+              "mediaType": "image/png"
+            },
+            "resolution": null
+          }
+        ]
+      },
+      "proof": {
+        "status": 200,
+        "contentType": "image/png",
+        "bytes": 384,
+        "sha256": "25368cd3ead1ef3d0f69598985215eb693e87910e1ad3be54a984f37c3830b63"
+      },
+      "dispatcherHistoryText": "Attempt 1 · SUCCESSFUL\n\nrider-pa4-a · qa45b-mx4qshpr-source\n\nStarted Tue, 1 Dec 2026 · 20:38\n\nArrived Tue, 1 Dec 2026 · 20:38\n\nFinished Tue, 1 Dec 2026 · 20:38\n\nView delivery photo",
+      "monitoringRow": "QA45B-MX4QSHPR-SUCCESS\nOrder DELIVERED · SUCCESSFUL\n→",
+      "pending": {
+        "before": "No failed orders awaiting resolution.",
+        "after": "No failed orders awaiting resolution."
+      }
+    },
+    "Q05": {
+      "status": "PASS",
+      "preArrivalOptions": [
+        "WRONG_OR_UNLOCATABLE_ADDRESS",
+        "UNSAFE_ACCESS"
+      ],
+      "preArrivalOther": {
+        "status": 400,
+        "code": "Before arrival, choose an address or safety issue.",
+        "attemptId": null
+      },
+      "preArrivalMissing": {
+        "status": 400,
+        "code": "Enter a comment explaining the failure.",
+        "attemptId": null
+      },
+      "redispatchPending": {
+        "order": {
+          "id": "qa45b-mx4qshpr-redispatch",
+          "status": "NEW",
+          "version": 1
+        },
+        "stops": [
+          {
+            "id": "qa45b-mx4qshpr-redispatch-stop",
+            "shiftId": "qa45b-mx4qshpr-source",
+            "sequence": 2,
+            "releasedAt": null,
+            "version": 1
+          }
+        ],
+        "attempts": [
+          {
+            "id": "cmx4qsuju0001s0v0ks9bom0k",
+            "state": "ABORTED",
+            "startedAt": "2026-12-01T13:38:27.882Z",
+            "arrivedAt": null,
+            "finishedAt": "2026-12-01T13:38:28.144Z",
+            "failureReason": null,
+            "failureComment": null,
+            "stopId": "qa45b-mx4qshpr-redispatch-stop",
+            "proof": null,
+            "resolution": null
+          },
+          {
+            "id": "cmx4qsuuy0002s0v0ks8spurj",
+            "state": "FAILED",
+            "startedAt": "2026-12-01T13:38:28.282Z",
+            "arrivedAt": null,
+            "finishedAt": "2026-12-01T13:38:28.754Z",
+            "failureReason": "UNSAFE_ACCESS",
+            "failureComment": "Synthetic unsafe access obstruction",
+            "stopId": "qa45b-mx4qshpr-redispatch-stop",
+            "proof": null,
+            "resolution": null
+          }
+        ]
+      },
+      "replayFailure": {
+        "status": 200,
+        "code": null,
+        "attemptId": "cmx4qsuuy0002s0v0ks8spurj"
+      },
+      "redispatchConfirmed": {
+        "order": {
+          "id": "qa45b-mx4qshpr-redispatch",
+          "status": "NEW",
+          "version": 2
+        },
+        "stops": [
+          {
+            "id": "cmx4qswia0003s0v0fig513dd",
+            "shiftId": "qa45b-mx4qshpr-return",
+            "sequence": 1,
+            "releasedAt": null,
+            "version": 1
+          },
+          {
+            "id": "qa45b-mx4qshpr-redispatch-stop",
+            "shiftId": "qa45b-mx4qshpr-source",
+            "sequence": 2,
+            "releasedAt": "2026-12-01T13:38:30.408Z",
+            "version": 2
+          }
+        ],
+        "attempts": [
+          {
+            "id": "cmx4qsuju0001s0v0ks9bom0k",
+            "state": "ABORTED",
+            "startedAt": "2026-12-01T13:38:27.882Z",
+            "arrivedAt": null,
+            "finishedAt": "2026-12-01T13:38:28.144Z",
+            "failureReason": null,
+            "failureComment": null,
+            "stopId": "qa45b-mx4qshpr-redispatch-stop",
+            "proof": null,
+            "resolution": null
+          },
+          {
+            "id": "cmx4qsuuy0002s0v0ks8spurj",
+            "state": "FAILED",
+            "startedAt": "2026-12-01T13:38:28.282Z",
+            "arrivedAt": null,
+            "finishedAt": "2026-12-01T13:38:28.754Z",
+            "failureReason": "UNSAFE_ACCESS",
+            "failureComment": "Synthetic unsafe access obstruction",
+            "stopId": "qa45b-mx4qshpr-redispatch-stop",
+            "proof": null,
+            "resolution": {
+              "decision": "REDISPATCH",
+              "reason": null,
+              "destinationStopId": "cmx4qswia0003s0v0fig513dd",
+              "decidedAt": "2026-12-01T13:38:30.422Z"
+            }
+          }
+        ]
+      },
+      "otherWithoutComment": {
+        "status": 400,
+        "code": "Enter a comment explaining the failure.",
+        "attemptId": null
+      },
+      "exceeded": {
+        "status": 409,
+        "code": "Three failed attempts require a closure decision."
+      },
+      "retryLimit": {
+        "order": {
+          "id": "qa45b-mx4qshpr-redispatch",
+          "status": "NEW",
+          "version": 3
+        },
+        "stops": [
+          {
+            "id": "cmx4qswia0003s0v0fig513dd",
+            "shiftId": "qa45b-mx4qshpr-return",
+            "sequence": 1,
+            "releasedAt": "2026-12-01T13:38:32.787Z",
+            "version": 2
+          },
+          {
+            "id": "cmx4qsycb0005s0v0x84f4b6y",
+            "shiftId": "qa45b-mx4qshpr-source",
+            "sequence": 4,
+            "releasedAt": null,
+            "version": 1
+          },
+          {
+            "id": "qa45b-mx4qshpr-redispatch-stop",
+            "shiftId": "qa45b-mx4qshpr-source",
+            "sequence": 2,
+            "releasedAt": "2026-12-01T13:38:30.408Z",
+            "version": 2
+          }
+        ],
+        "attempts": [
+          {
+            "id": "cmx4qsuju0001s0v0ks9bom0k",
+            "state": "ABORTED",
+            "startedAt": "2026-12-01T13:38:27.882Z",
+            "arrivedAt": null,
+            "finishedAt": "2026-12-01T13:38:28.144Z",
+            "failureReason": null,
+            "failureComment": null,
+            "stopId": "qa45b-mx4qshpr-redispatch-stop",
+            "proof": null,
+            "resolution": null
+          },
+          {
+            "id": "cmx4qsuuy0002s0v0ks8spurj",
+            "state": "FAILED",
+            "startedAt": "2026-12-01T13:38:28.282Z",
+            "arrivedAt": null,
+            "finishedAt": "2026-12-01T13:38:28.754Z",
+            "failureReason": "UNSAFE_ACCESS",
+            "failureComment": "Synthetic unsafe access obstruction",
+            "stopId": "qa45b-mx4qshpr-redispatch-stop",
+            "proof": null,
+            "resolution": {
+              "decision": "REDISPATCH",
+              "reason": null,
+              "destinationStopId": "cmx4qswia0003s0v0fig513dd",
+              "decidedAt": "2026-12-01T13:38:30.422Z"
+            }
+          },
+          {
+            "id": "cmx4qsxcp0004s0v0bf03zmwd",
+            "state": "FAILED",
+            "startedAt": "2026-12-01T13:38:31.513Z",
+            "arrivedAt": "2026-12-01T13:38:31.677Z",
+            "finishedAt": "2026-12-01T13:38:31.992Z",
+            "failureReason": "OTHER",
+            "failureComment": "Synthetic alternative reason",
+            "stopId": "cmx4qswia0003s0v0fig513dd",
+            "proof": null,
+            "resolution": {
+              "decision": "REDISPATCH",
+              "reason": null,
+              "destinationStopId": "cmx4qsycb0005s0v0x84f4b6y",
+              "decidedAt": "2026-12-01T13:38:32.825Z"
+            }
+          },
+          {
+            "id": "cmx4qsyuh0006s0v0oz8dxh30",
+            "state": "FAILED",
+            "startedAt": "2026-12-01T13:38:33.449Z",
+            "arrivedAt": null,
+            "finishedAt": "2026-12-01T13:38:33.848Z",
+            "failureReason": "WRONG_OR_UNLOCATABLE_ADDRESS",
+            "failureComment": "Synthetic address unavailable",
+            "stopId": "cmx4qsycb0005s0v0x84f4b6y",
+            "proof": null,
+            "resolution": null
+          }
+        ]
+      },
+      "retryClosure": {
+        "unconfirmed": {
+          "status": 400,
+          "code": "Confirm a resolution decision."
+        },
+        "withoutReason": {
+          "status": 400,
+          "code": "Enter a closure reason."
+        },
+        "before": {
+          "order": {
+            "id": "qa45b-mx4qshpr-redispatch",
+            "status": "NEW",
+            "version": 3
+          },
+          "stops": [
+            {
+              "id": "cmx4qswia0003s0v0fig513dd",
+              "shiftId": "qa45b-mx4qshpr-return",
+              "sequence": 1,
+              "releasedAt": "2026-12-01T13:38:32.787Z",
+              "version": 2
+            },
+            {
+              "id": "cmx4qsycb0005s0v0x84f4b6y",
+              "shiftId": "qa45b-mx4qshpr-source",
+              "sequence": 4,
+              "releasedAt": null,
+              "version": 1
+            },
+            {
+              "id": "qa45b-mx4qshpr-redispatch-stop",
+              "shiftId": "qa45b-mx4qshpr-source",
+              "sequence": 2,
+              "releasedAt": "2026-12-01T13:38:30.408Z",
+              "version": 2
+            }
+          ],
+          "attempts": [
+            {
+              "id": "cmx4qsuju0001s0v0ks9bom0k",
+              "state": "ABORTED",
+              "startedAt": "2026-12-01T13:38:27.882Z",
+              "arrivedAt": null,
+              "finishedAt": "2026-12-01T13:38:28.144Z",
+              "failureReason": null,
+              "failureComment": null,
+              "stopId": "qa45b-mx4qshpr-redispatch-stop",
+              "proof": null,
+              "resolution": null
+            },
+            {
+              "id": "cmx4qsuuy0002s0v0ks8spurj",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:28.282Z",
+              "arrivedAt": null,
+              "finishedAt": "2026-12-01T13:38:28.754Z",
+              "failureReason": "UNSAFE_ACCESS",
+              "failureComment": "Synthetic unsafe access obstruction",
+              "stopId": "qa45b-mx4qshpr-redispatch-stop",
+              "proof": null,
+              "resolution": {
+                "decision": "REDISPATCH",
+                "reason": null,
+                "destinationStopId": "cmx4qswia0003s0v0fig513dd",
+                "decidedAt": "2026-12-01T13:38:30.422Z"
+              }
+            },
+            {
+              "id": "cmx4qsxcp0004s0v0bf03zmwd",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:31.513Z",
+              "arrivedAt": "2026-12-01T13:38:31.677Z",
+              "finishedAt": "2026-12-01T13:38:31.992Z",
+              "failureReason": "OTHER",
+              "failureComment": "Synthetic alternative reason",
+              "stopId": "cmx4qswia0003s0v0fig513dd",
+              "proof": null,
+              "resolution": {
+                "decision": "REDISPATCH",
+                "reason": null,
+                "destinationStopId": "cmx4qsycb0005s0v0x84f4b6y",
+                "decidedAt": "2026-12-01T13:38:32.825Z"
+              }
+            },
+            {
+              "id": "cmx4qsyuh0006s0v0oz8dxh30",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:33.449Z",
+              "arrivedAt": null,
+              "finishedAt": "2026-12-01T13:38:33.848Z",
+              "failureReason": "WRONG_OR_UNLOCATABLE_ADDRESS",
+              "failureComment": "Synthetic address unavailable",
+              "stopId": "cmx4qsycb0005s0v0x84f4b6y",
+              "proof": null,
+              "resolution": null
+            }
+          ]
+        },
+        "after": {
+          "order": {
+            "id": "qa45b-mx4qshpr-redispatch",
+            "status": "CLOSED",
+            "version": 4
+          },
+          "stops": [
+            {
+              "id": "cmx4qswia0003s0v0fig513dd",
+              "shiftId": "qa45b-mx4qshpr-return",
+              "sequence": 1,
+              "releasedAt": "2026-12-01T13:38:32.787Z",
+              "version": 2
+            },
+            {
+              "id": "cmx4qsycb0005s0v0x84f4b6y",
+              "shiftId": "qa45b-mx4qshpr-source",
+              "sequence": 4,
+              "releasedAt": "2026-12-01T13:38:35.287Z",
+              "version": 2
+            },
+            {
+              "id": "qa45b-mx4qshpr-redispatch-stop",
+              "shiftId": "qa45b-mx4qshpr-source",
+              "sequence": 2,
+              "releasedAt": "2026-12-01T13:38:30.408Z",
+              "version": 2
+            }
+          ],
+          "attempts": [
+            {
+              "id": "cmx4qsuju0001s0v0ks9bom0k",
+              "state": "ABORTED",
+              "startedAt": "2026-12-01T13:38:27.882Z",
+              "arrivedAt": null,
+              "finishedAt": "2026-12-01T13:38:28.144Z",
+              "failureReason": null,
+              "failureComment": null,
+              "stopId": "qa45b-mx4qshpr-redispatch-stop",
+              "proof": null,
+              "resolution": null
+            },
+            {
+              "id": "cmx4qsuuy0002s0v0ks8spurj",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:28.282Z",
+              "arrivedAt": null,
+              "finishedAt": "2026-12-01T13:38:28.754Z",
+              "failureReason": "UNSAFE_ACCESS",
+              "failureComment": "Synthetic unsafe access obstruction",
+              "stopId": "qa45b-mx4qshpr-redispatch-stop",
+              "proof": null,
+              "resolution": {
+                "decision": "REDISPATCH",
+                "reason": null,
+                "destinationStopId": "cmx4qswia0003s0v0fig513dd",
+                "decidedAt": "2026-12-01T13:38:30.422Z"
+              }
+            },
+            {
+              "id": "cmx4qsxcp0004s0v0bf03zmwd",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:31.513Z",
+              "arrivedAt": "2026-12-01T13:38:31.677Z",
+              "finishedAt": "2026-12-01T13:38:31.992Z",
+              "failureReason": "OTHER",
+              "failureComment": "Synthetic alternative reason",
+              "stopId": "cmx4qswia0003s0v0fig513dd",
+              "proof": null,
+              "resolution": {
+                "decision": "REDISPATCH",
+                "reason": null,
+                "destinationStopId": "cmx4qsycb0005s0v0x84f4b6y",
+                "decidedAt": "2026-12-01T13:38:32.825Z"
+              }
+            },
+            {
+              "id": "cmx4qsyuh0006s0v0oz8dxh30",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:33.449Z",
+              "arrivedAt": null,
+              "finishedAt": "2026-12-01T13:38:33.848Z",
+              "failureReason": "WRONG_OR_UNLOCATABLE_ADDRESS",
+              "failureComment": "Synthetic address unavailable",
+              "stopId": "cmx4qsycb0005s0v0x84f4b6y",
+              "proof": null,
+              "resolution": {
+                "decision": "TERMINAL_CLOSE",
+                "reason": "Synthetic retry limit closure",
+                "destinationStopId": null,
+                "decidedAt": "2026-12-01T13:38:35.297Z"
+              }
+            }
+          ]
+        },
+        "history": "Attempt 1 · ABORTED\n\nrider-pa4-a · qa45b-mx4qshpr-source\n\nStarted Tue, 1 Dec 2026 · 20:38\n\nFinished Tue, 1 Dec 2026 · 20:38\n\nAttempt 2 · FAILED\n\nrider-pa4-a · qa45b-mx4qshpr-source\n\nStarted Tue, 1 Dec 2026 · 20:38\n\nFinished Tue, 1 Dec 2026 · 20:38\n\nReason: unsafe access · Synthetic unsafe access obstruction\n\nRedispatched to qa45b-mx4qshpr-return · dispatcher-pa4-a · Tue, 1 Dec 2026 · 20:38\n\nAttempt 3 · FAILED\n\nrider-pa4-a · qa45b-mx4qshpr-return\n\nStarted Tue, 1 Dec 2026 · 20:38\n\nArrived Tue, 1 Dec 2026 · 20:38\n\nFinished Tue, 1 Dec 2026 · 20:38\n\nReason: other · Synthetic alternative reason\n\nRedispatched to qa45b-mx4qshpr-source · dispatcher-pa4-a · Tue, 1 Dec 2026 · 20:38\n\nAttempt 4 · FAILED\n\nrider-pa4-a · qa45b-mx4qshpr-source\n\nStarted Tue, 1 Dec 2026 · 20:38\n\nFinished Tue, 1 Dec 2026 · 20:38\n\nReason: wrong or unlocatable address · Synthetic address unavailable\n\nClosed: Synthetic retry limit closure · dispatcher-pa4-a · Tue, 1 Dec 2026 · 20:38"
+      },
+      "separateClosure": {
+        "unconfirmed": {
+          "status": 400,
+          "code": "Confirm a resolution decision."
+        },
+        "withoutReason": {
+          "status": 400,
+          "code": "Enter a closure reason."
+        },
+        "before": {
+          "order": {
+            "id": "qa45b-mx4qshpr-close",
+            "status": "NEW",
+            "version": 1
+          },
+          "stops": [
+            {
+              "id": "qa45b-mx4qshpr-close-stop",
+              "shiftId": "qa45b-mx4qshpr-source",
+              "sequence": 3,
+              "releasedAt": null,
+              "version": 1
+            }
+          ],
+          "attempts": [
+            {
+              "id": "cmx4qt13i0007s0v0pa4nttqx",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:36.366Z",
+              "arrivedAt": "2026-12-01T13:38:36.662Z",
+              "finishedAt": "2026-12-01T13:38:36.931Z",
+              "failureReason": "OTHER",
+              "failureComment": "Synthetic standalone closure request",
+              "stopId": "qa45b-mx4qshpr-close-stop",
+              "proof": null,
+              "resolution": null
+            }
+          ]
+        },
+        "after": {
+          "order": {
+            "id": "qa45b-mx4qshpr-close",
+            "status": "CLOSED",
+            "version": 2
+          },
+          "stops": [
+            {
+              "id": "qa45b-mx4qshpr-close-stop",
+              "shiftId": "qa45b-mx4qshpr-source",
+              "sequence": 3,
+              "releasedAt": "2026-12-01T13:38:37.715Z",
+              "version": 2
+            }
+          ],
+          "attempts": [
+            {
+              "id": "cmx4qt13i0007s0v0pa4nttqx",
+              "state": "FAILED",
+              "startedAt": "2026-12-01T13:38:36.366Z",
+              "arrivedAt": "2026-12-01T13:38:36.662Z",
+              "finishedAt": "2026-12-01T13:38:36.931Z",
+              "failureReason": "OTHER",
+              "failureComment": "Synthetic standalone closure request",
+              "stopId": "qa45b-mx4qshpr-close-stop",
+              "proof": null,
+              "resolution": {
+                "decision": "TERMINAL_CLOSE",
+                "reason": "Synthetic terminal closure",
+                "destinationStopId": null,
+                "decidedAt": "2026-12-01T13:38:37.718Z"
+              }
+            }
+          ]
+        },
+        "history": "Attempt 1 · FAILED\n\nrider-pa4-a · qa45b-mx4qshpr-source\n\nStarted Tue, 1 Dec 2026 · 20:38\n\nArrived Tue, 1 Dec 2026 · 20:38\n\nFinished Tue, 1 Dec 2026 · 20:38\n\nReason: other · Synthetic standalone closure request\n\nClosed: Synthetic terminal closure · dispatcher-pa4-a · Tue, 1 Dec 2026 · 20:38"
+      }
+    },
+    "Q06": {
+      "status": "FAIL",
+      "screensCaptured": [
+        "Q06 Rider shift list",
+        "Q06 Assigned stops with recommendation",
+        "Q06 Stop details",
+        "Q06 Active attempt before arrival",
+        "Q06 Success submission form",
+        "Q06 Success submission with preview",
+        "Q06 Failure submission form"
+      ],
+      "primary": [
+        {
+          "screen": "Q06 Stop details",
+          "name": "Start delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 46,
+          "top": 387.59375,
+          "bottom": 433.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Active attempt before arrival",
+          "name": "Mark arrived",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 390.484375,
+          "bottom": 434.484375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Active attempt before arrival",
+          "name": "Report failure",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 441.484375,
+          "bottom": 485.484375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Active attempt before arrival",
+          "name": "Abort attempt",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 492.484375,
+          "bottom": 536.484375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission form",
+          "name": "Confirm successful delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 492.484375,
+          "bottom": 536.484375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission with preview",
+          "name": "Confirm successful delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 617.609375,
+          "bottom": 661.609375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Failure submission form",
+          "name": "Confirm failed delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 568.484375,
+          "bottom": 612.484375,
+          "visibleInViewport": true
+        }
+      ],
+      "primaryBelowFold": [],
+      "undersizedControls": [
+        {
+          "screen": "Q06 Rider shift list",
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Assigned stops with recommendation",
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Assigned stops with recommendation",
+          "name": "View reason",
+          "tag": "SUMMARY",
+          "width": 332,
+          "height": 24,
+          "top": 462.734375,
+          "bottom": 486.734375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Stop details",
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Stop details",
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 298,
+          "height": 24,
+          "top": 208.59375,
+          "bottom": 232.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Stop details",
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 279.59375,
+          "bottom": 296.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Active attempt before arrival",
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Active attempt before arrival",
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Active attempt before arrival",
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission form",
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission form",
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission form",
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission with preview",
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission with preview",
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Success submission with preview",
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Failure submission form",
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Failure submission form",
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "screen": "Q06 Failure submission form",
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        }
+      ],
+      "stage": "measure viewport and touch targets",
+      "error": "Interactive touch targets below 44×44 CSS px\n\n18 !== 0\n"
+    }
+  },
+  "mobile": [
+    {
+      "name": "Q06 Rider shift list",
+      "viewport": [
+        360,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "visualViewportScale": 1,
+      "controls": [
+        {
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Sign out",
+          "tag": "BUTTON",
+          "width": 58.71875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Tue, 1 Dec 2026PA4 Hub A · 14:00–17:00→",
+          "tag": "A",
+          "width": 332,
+          "height": 73.1875,
+          "top": 147.59375,
+          "bottom": 220.78125,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Tue, 1 Dec 2026PA4 Hub A · 17:00–20:00→",
+          "tag": "A",
+          "width": 332,
+          "height": 73.1875,
+          "top": 230.78125,
+          "bottom": 303.96875,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Tue, 8 Dec 2026PA4 Hub A · 20:38–22:38→",
+          "tag": "A",
+          "width": 332,
+          "height": 73.1875,
+          "top": 313.96875,
+          "bottom": 387.15625,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Tue, 8 Dec 2026PA4 Hub A · 22:38–00:38→",
+          "tag": "A",
+          "width": 332,
+          "height": 73.1875,
+          "top": 397.15625,
+          "bottom": 470.34375,
+          "visibleInViewport": true
+        }
+      ]
+    },
+    {
+      "name": "Q06 Assigned stops with recommendation",
+      "viewport": [
+        360,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "visualViewportScale": 1,
+      "controls": [
+        {
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Sign out",
+          "tag": "BUTTON",
+          "width": 58.71875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "← My shifts",
+          "tag": "A",
+          "width": 83.5625,
+          "height": 44,
+          "top": 70,
+          "bottom": 114,
+          "visibleInViewport": true
+        },
+        {
+          "name": "1Synthetic QA Street 1QA45B-MX4QSHPR-SUCCESS · Ready to start→",
+          "tag": "A",
+          "width": 332,
+          "height": 92.375,
+          "top": 267.984375,
+          "bottom": 360.359375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "2Synthetic QA Street 2QA45B-MX4QSHPR-REDISPATCH · Ready to start · Suggested→",
+          "tag": "A",
+          "width": 332,
+          "height": 92.375,
+          "top": 370.359375,
+          "bottom": 462.734375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "View reason",
+          "tag": "SUMMARY",
+          "width": 332,
+          "height": 24,
+          "top": 462.734375,
+          "bottom": 486.734375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "3Synthetic QA Street 3QA45B-MX4QSHPR-CLOSE · Ready to start→",
+          "tag": "A",
+          "width": 332,
+          "height": 92.375,
+          "top": 640.734375,
+          "bottom": 733.109375,
+          "visibleInViewport": true
+        }
+      ]
+    },
+    {
+      "name": "Q06 Stop details",
+      "viewport": [
+        360,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "visualViewportScale": 1,
+      "controls": [
+        {
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Sign out",
+          "tag": "BUTTON",
+          "width": 58.71875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "← Assigned stops",
+          "tag": "A",
+          "width": 128.078125,
+          "height": 44,
+          "top": 70,
+          "bottom": 114,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 298,
+          "height": 24,
+          "top": 208.59375,
+          "bottom": 232.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 279.59375,
+          "bottom": 296.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Start delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 46,
+          "top": 387.59375,
+          "bottom": 433.59375,
+          "visibleInViewport": true
+        }
+      ]
+    },
+    {
+      "name": "Q06 Active attempt before arrival",
+      "viewport": [
+        360,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "visualViewportScale": 1,
+      "controls": [
+        {
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Sign out",
+          "tag": "BUTTON",
+          "width": 58.71875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "← Assigned stops",
+          "tag": "A",
+          "width": 128.078125,
+          "height": 44,
+          "top": 70,
+          "bottom": 114,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Mark arrived",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 390.484375,
+          "bottom": 434.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Report failure",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 441.484375,
+          "bottom": 485.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Abort attempt",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 492.484375,
+          "bottom": 536.484375,
+          "visibleInViewport": true
+        }
+      ]
+    },
+    {
+      "name": "Q06 Success submission form",
+      "viewport": [
+        360,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "visualViewportScale": 1,
+      "controls": [
+        {
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Sign out",
+          "tag": "BUTTON",
+          "width": 58.71875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "← Assigned stops",
+          "tag": "A",
+          "width": 128.078125,
+          "height": 44,
+          "top": 70,
+          "bottom": 114,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "file",
+          "tag": "INPUT",
+          "width": 332,
+          "height": 44,
+          "top": 441.484375,
+          "bottom": 485.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Confirm successful delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 492.484375,
+          "bottom": 536.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Back",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 543.484375,
+          "bottom": 587.484375,
+          "visibleInViewport": true
+        }
+      ]
+    },
+    {
+      "name": "Q06 Success submission with preview",
+      "viewport": [
+        360,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "visualViewportScale": 1,
+      "controls": [
+        {
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Sign out",
+          "tag": "BUTTON",
+          "width": 58.71875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "← Assigned stops",
+          "tag": "A",
+          "width": 128.078125,
+          "height": 44,
+          "top": 70,
+          "bottom": 114,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "file",
+          "tag": "INPUT",
+          "width": 332,
+          "height": 44,
+          "top": 441.484375,
+          "bottom": 485.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Confirm successful delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 617.609375,
+          "bottom": 661.609375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Back",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 668.609375,
+          "bottom": 712.609375,
+          "visibleInViewport": true
+        }
+      ]
+    },
+    {
+      "name": "Q06 Failure submission form",
+      "viewport": [
+        360,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "clientWidth": 360,
+      "scrollWidth": 360,
+      "visualViewportScale": 1,
+      "controls": [
+        {
+          "name": "Veylo",
+          "tag": "A",
+          "width": 40.21875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Sign out",
+          "tag": "BUTTON",
+          "width": 58.71875,
+          "height": 44,
+          "top": 15,
+          "bottom": 59,
+          "visibleInViewport": true
+        },
+        {
+          "name": "← Assigned stops",
+          "tag": "A",
+          "width": 128.078125,
+          "height": 44,
+          "top": 70,
+          "bottom": 114,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Delivery details",
+          "tag": "SUMMARY",
+          "width": 310,
+          "height": 24,
+          "top": 194.59375,
+          "bottom": 218.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "0900000001",
+          "tag": "A",
+          "width": 88.984375,
+          "height": 17,
+          "top": 265.59375,
+          "bottom": 282.59375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Choose a reasonIncorrect or unlocatable addressUnsafe access",
+          "tag": "SELECT",
+          "width": 332,
+          "height": 44,
+          "top": 417.484375,
+          "bottom": 461.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Synthetic unsafe access obstruction",
+          "tag": "TEXTAREA",
+          "width": 332,
+          "height": 66,
+          "top": 495.484375,
+          "bottom": 561.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Confirm failed delivery",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 568.484375,
+          "bottom": 612.484375,
+          "visibleInViewport": true
+        },
+        {
+          "name": "Back",
+          "tag": "BUTTON",
+          "width": 332,
+          "height": 44,
+          "top": 619.484375,
+          "bottom": 663.484375,
+          "visibleInViewport": true
+        }
+      ]
+    }
+  ],
+  "fixtures": {
+    "source": "qa45b-mx4qshpr-source",
+    "next": "qa45b-mx4qshpr-return",
+    "ids": [
+      {
+        "order": "qa45b-mx4qshpr-success",
+        "stop": "qa45b-mx4qshpr-success-stop",
+        "code": "QA45B-MX4QSHPR-SUCCESS"
+      },
+      {
+        "order": "qa45b-mx4qshpr-redispatch",
+        "stop": "qa45b-mx4qshpr-redispatch-stop",
+        "code": "QA45B-MX4QSHPR-REDISPATCH"
+      },
+      {
+        "order": "qa45b-mx4qshpr-close",
+        "stop": "qa45b-mx4qshpr-close-stop",
+        "code": "QA45B-MX4QSHPR-CLOSE"
+      }
+    ]
+  },
+  "database": {
+    "name": "veylo_demo",
+    "timezone": "UTC",
+    "version": "18.6"
+  }
+}
