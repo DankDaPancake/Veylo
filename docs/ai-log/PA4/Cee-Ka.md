@@ -83,3 +83,16 @@
 - Human validation (pending unless performed): Pending peer review by Thái Kiệt (`kiettheis0702`) and T12 retest by Lý Huỳnh Minh Đăng (`DankDaPancake`).
 - Requirements/database or other approvals (if applicable): Preserves approved F03/F04 lock invariants, schema, and `403 FORBIDDEN` contract on released stops; no schema or requirement changes.
 - Outcome, limitations, and remaining work: Ready to commit on `fix/booyah-45-q09-lock-order`, push to origin, open PR into `dev`, and update Issue #29.
+
+
+## 2026-12-01 — Address PR #33 inline review comments on BOOYAH-45 Q09 lock-order fix
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity, skill `surgical-patch`.
+- Request/prompt reference and purpose: Address both inline review comments left by Thái Kiệt (`kiettheis0702`) in review `PRR_kwDOVUtYec8AAAABbbgPxA` on PR #33 (`fix/booyah-45-q09-lock-order`) and reply concisely on the PR threads.
+- AI-generated work / AI review: Scoped `preStop` in `startDelivery` (`src/lib/rider/service.ts`) with `releasedAt: null`, `order: { hubId }`, and `shift: visibleShift(rider)` and scoped `preAttempt` in `recordEvent` (`src/lib/delivery/events.ts`) to the assigned rider, role/hub, published shift, and unreleased stop so stale/unauthorized requests reject `403 FORBIDDEN` before acquiring `Order`/`User`/`Shift` row locks while preserving the post-lock re-checks; removed the 5s `safetyTimer` in `runOverlappingPair`, raised `gateTx` timeout to `15000`, and added an already-released stop non-blocking regression assertion under a held `Order` lock (`src/tests/shifts.integration.mjs`).
+- Affected files: `src/lib/rider/service.ts`, `src/lib/delivery/events.ts`, `src/tests/shifts.integration.mjs`, `docs/ai-log/PA4/Cee-Ka.md`.
+- Commands/checks and actual results: `npm test` passed (65/65); `npm run lint` passed (0 errors); `npm run typecheck` passed; `npm run build` passed; against `veylo-local-postgres-1` (`postgres:18.7`) and fresh `npm run start` server instances, `tests/rider-start.integration.mjs` + `tests/delivery-resolution.integration.mjs` passed (11/11) and `tests/shifts.integration.mjs` passed (7/7, including Q08, Q09, and the held-lock already-released `403 FORBIDDEN` check); `git diff --check` passed.
+- Human validation (pending unless performed): User authorized patching Kiệt's review comments and replying on PR #33; re-review by Thái Kiệt (`kiettheis0702`) and T12 QA remain pending.
+- Requirements/database or other approvals (if applicable): No schema, migration, or requirement changes.
+- Outcome, limitations, and remaining work: Ready to commit and push to `fix/booyah-45-q09-lock-order` and reply to PR #33 comments `4757593166` and `4757593175`.

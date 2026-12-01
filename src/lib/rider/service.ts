@@ -116,7 +116,10 @@ export async function startDelivery(rider: HubActor, shiftId: string, stopId: st
   const { userId: riderId, hubId } = rider;
   return getPrisma().$transaction(async tx => {
     // Lock in canonical Order -> User -> Shift -> ShiftStop order to avoid deadlocks with F02/F03.
-    const preStop = await tx.shiftStop.findFirst({ where: { id: stopId, shiftId }, select: { orderId: true } });
+    const preStop = await tx.shiftStop.findFirst({
+      where: { id: stopId, shiftId, releasedAt: null, order: { hubId }, shift: visibleShift(rider) },
+      select: { orderId: true },
+    });
     if (!preStop) throw new DeliveryError(403, "FORBIDDEN");
 
     await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${preStop.orderId} FOR UPDATE`;

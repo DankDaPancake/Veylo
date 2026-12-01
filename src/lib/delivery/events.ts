@@ -20,8 +20,17 @@ export async function recordEvent(rider: HubActor, id: string, form: FormData) {
 
   return getPrisma().$transaction(async (tx) => {
     // Lock in canonical Order -> User -> Shift -> ShiftStop -> DeliveryAttempt order.
-    const preAttempt = await tx.deliveryAttempt.findUnique({
-      where: { id },
+    const preAttempt = await tx.deliveryAttempt.findFirst({
+      where: {
+        id,
+        riderId: rider.userId,
+        rider: { role: "RIDER", hubId: rider.hubId },
+        stop: {
+          releasedAt: null,
+          order: { hubId: rider.hubId },
+          shift: { hubId: rider.hubId, riderId: rider.userId, state: "PUBLISHED" },
+        },
+      },
       select: { orderId: true, riderId: true, shiftId: true, stopId: true },
     });
     if (!preAttempt) throw new DeliveryError(403, "FORBIDDEN");

@@ -745,7 +745,6 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
         const gateHold = new Promise((resolve) => {
           releaseGate = resolve;
         });
-        const safetyTimer = setTimeout(() => releaseGate(), 5000);
 
         const gateTx = prisma.$transaction(async (tx) => {
           try {
@@ -757,7 +756,7 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
             rejectGateReady(err);
             throw err;
           }
-        }, { timeout: 10000 });
+        }, { timeout: 15000 });
 
         let firstPromise;
         let secondPromise;
@@ -793,7 +792,6 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
           assert.equal(deadlocksAfter, deadlocksBefore, "Concurrent Start and removal must not deadlock");
           return [firstResult, secondResult];
         } finally {
-          clearTimeout(safetyTimer);
           releaseGate();
           await Promise.allSettled([gateTx, firstPromise, secondPromise].filter(Boolean));
         }
@@ -858,6 +856,41 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       assert.equal(q09Start.data.code, "FORBIDDEN");
       assert.equal(await prisma.deliveryAttempt.count({ where: { orderId: ord4.id } }), 0);
       assert.notEqual((await prisma.shiftStop.findUniqueOrThrow({ where: { id: q09Stop.id } })).releasedAt, null);
+
+      // Already-released stop must reject 403 immediately without waiting on Order/User/Shift locks
+      let resolveStaleGateReady;
+      let rejectStaleGateReady;
+      const staleGateReady = new Promise((resolve, reject) => {
+        resolveStaleGateReady = resolve;
+        rejectStaleGateReady = reject;
+      });
+      let releaseStaleGate;
+      const staleGateHold = new Promise((resolve) => {
+        releaseStaleGate = resolve;
+      });
+      const staleGateTx = prisma.$transaction(async (tx) => {
+        try {
+          await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${ord4.id} FOR UPDATE`;
+          resolveStaleGateReady();
+          await staleGateHold;
+        } catch (err) {
+          rejectStaleGateReady(err);
+          throw err;
+        }
+      }, { timeout: 15000 });
+      try {
+        await staleGateReady;
+        const staleStart = await call(`/api/rider/shifts/${q09Shift.id}/stops/${q09Stop.id}/start`, cookieRiderA, "POST", {
+          expectedShiftVersion: q09Shift.version,
+          expectedStopVersion: q09Stop.version,
+          clientRequestId: "q09-already-released-01",
+        });
+        assert.equal(staleStart.status, 403);
+        assert.equal(staleStart.data.code, "FORBIDDEN");
+      } finally {
+        releaseStaleGate();
+        await Promise.allSettled([staleGateTx]);
+      }
     });
   } finally {
     await prisma.$disconnect();
