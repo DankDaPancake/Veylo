@@ -71,3 +71,15 @@
 - Human validation (pending unless performed): User approved PR creation on PR #25; Thái Kiệt (`kiettheis0702`) completed code review `6114296449` with 7 requested changes (re-review pending after fixes); Nguyễn Thành Trung (`Yelgsef`) submitted PR review `6114554517` (`APPROVED`). Live browser walkthrough and T12 QA remain pending.
 - Requirements/database or other approvals (if applicable): No schema or migration changes; migration baseline alignment with `BOOYAH-40` noted for team coordination before merge.
 - Outcome, limitations, and remaining work: Code fixes committed at `1efa3247d6450e01b824fa4a1ce5939420b34110`; prepared to push `feat/booyah-39-f03-shift-planning` and reply to all 7 inline PR #25 comments.
+
+## 2026-12-01 — Fix BOOYAH-45 Q09 lock-order deadlock on Rider Start and events (Issue #29)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity.
+- Request/prompt reference and purpose: Resolve GitHub Issue #29 (`[BOOYAH-45][Q09] Handle stale Rider Start after concurrent stop removal`) by eliminating the PostgreSQL lock-order deadlock between F03 reassignment and F04 delivery execution, and open a PR into `dev`.
+- AI-generated work / AI review: Replaced multi-table `FOR UPDATE OF h, s, o, u` and `FOR UPDATE OF o, h, s, u, a` join locks in `startDelivery` (`src/lib/rider/service.ts`) and `recordEvent` (`src/lib/delivery/events.ts`) with explicit sequential locks in canonical `Order -> User -> Shift -> ShiftStop` order matching F02 (`orders/service.ts`), F03 (`shifts/service.ts`), and F04 (`delivery/dispatch.ts`); added a PostgreSQL `Order`-lock-gate concurrency test exercising real overlapping Q08 (`startDelivery` first) and Q09 (`removeShiftStop` first) HTTP requests and asserting zero `pg_stat_database.deadlocks` delta (`src/tests/shifts.integration.mjs`).
+- Affected files: `src/lib/rider/service.ts`, `src/lib/delivery/events.ts`, `src/tests/shifts.integration.mjs`, `docs/ai-log/PA4/Cee-Ka.md`.
+- Commands/checks and actual results: `npm test` passed (65/65); `npm run lint` passed (0 errors); `npm run typecheck` passed; `npm run build` (`next build --webpack`) passed; on freshly recreated `veylo-local-postgres-1` (`postgres:18.7`, 4 deployed migrations, `npm run start`), `tests/orders.integration.mjs` passed (11/11), `tests/rider-start.integration.mjs` + `tests/delivery-resolution.integration.mjs` passed (11/11), `tests/next-stop.integration.mjs` passed (3/3 after restarting `next start` to avoid Better Auth sign-in 429 rate limits), and `tests/shifts.integration.mjs` passed (7/7, including real Q08/Q09 overlap checks); `git diff --check` passed.
+- Human validation (pending unless performed): Pending peer review by Thái Kiệt (`kiettheis0702`) and T12 retest by Lý Huỳnh Minh Đăng (`DankDaPancake`).
+- Requirements/database or other approvals (if applicable): Preserves approved F03/F04 lock invariants, schema, and `403 FORBIDDEN` contract on released stops; no schema or requirement changes.
+- Outcome, limitations, and remaining work: Ready to commit on `fix/booyah-45-q09-lock-order`, push to origin, open PR into `dev`, and update Issue #29.
