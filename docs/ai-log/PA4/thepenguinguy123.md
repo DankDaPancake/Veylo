@@ -200,4 +200,23 @@
 - Requirements/database or other approvals (if applicable): Not applicable (OpenSpec spec sync and change archive only; zero edits to deliverables, `src/`, `compose.yaml`, `export-pdf.py`, or BOOYAH-35 files).
 - Outcome, limitations, and remaining work: `pa4-containers-components-deployment` is synced into `openspec/specs/pa4-containers-components-deployment/spec.md` and archived at `openspec/changes/archive/2026-12-02-pa4-containers-components-deployment/`. Remaining human steps (external to AI): commit/push/PR review on branch `docs/booyah-36-37-architecture`, independent peer reviews, and final BOOYAH-45 QA verification.
 
+## 2026-12-02 — BOOYAH-36 & BOOYAH-37 Pull Request publication (`PR #36` to `dev`)
+
+- Task owner: Trần Lê Hải (`thepenguinguy123`).
+- AI tool/model (or unavailable): Antigravity (model name not explicitly displayed in session runtime; handoff occurred between planning and execution models).
+- Request/prompt reference and purpose: After committing (`7597ffa`) and pushing `docs/booyah-36-37-architecture`, user asked to check Git/remote status, diff vs `dev`, PR conventions, and Jira `BOOYAH-36` / `BOOYAH-37`, open one English PR into `dev` linking both Jira tasks and summarizing deliverables/architecture/OpenSpec archive/verification, request reviews from Lý Huỳnh Minh Đăng (BOOYAH-36) and Phạm Công Khánh (BOOYAH-37), and refrain from self-approving, merging, or transitioning Jira issues.
+- AI-generated work / AI review:
+  - Verified clean commit `7597ffa8065ef30eac744f8578e8f6df8a09e38d` against `origin/dev` (`2f0f6883a179c2d8b056a7f63f61eae80e11a8d3`; 20 files changed), `.github/pull_request_template.md`, recent PRs, repository collaborators (`DankDaPancake` for Lý Huỳnh Minh Đăng; `Cee-Ka` for Phạm Công Khánh), and live Jira `BOOYAH-36` / `BOOYAH-37` (`getJiraIssue`, both currently in `Done` status on Jira).
+  - Created [PR #36](https://github.com/DankDaPancake/Veylo/pull/36) (`docs/booyah-36-37-architecture` -> `dev`) using the 4-section PR template (`Change`, `Verification`, `Documentation and AI Assistance`, `Review`) and requested reviews from `@DankDaPancake` and `@Cee-Ka`.
+  - Appended this entry locally in `docs/ai-log/PA4/thepenguinguy123.md` without committing or pushing it, and left Jira unchanged and PR unapproved/unmerged.
+- Affected files:
+  - `docs/ai-log/PA4/thepenguinguy123.md` (this local uncommitted entry)
+- Commands/checks and actual results:
+  - `git status --short --branch`, `git diff --stat dev..HEAD`, `git ls-remote origin refs/heads/docs/booyah-36-37-architecture refs/heads/dev`: confirmed clean tree at `7597ffa8065ef30eac744f8578e8f6df8a09e38d` ahead of `origin/dev` (`2f0f6883a179c2d8b056a7f63f61eae80e11a8d3`).
+  - `gh pr list` and `gh api repos/{owner}/{repo}/collaborators`: confirmed no existing PR on `docs/booyah-36-37-architecture` and mapped collaborators `DankDaPancake` and `Cee-Ka`.
+  - Atlassian MCP `getAccessibleAtlassianResources` & `getJiraIssue` (`BOOYAH-36`, `BOOYAH-37`): retrieved issue summaries, acceptance criteria, and links without modifying Jira.
+  - `gh pr create --base dev --head docs/booyah-36-37-architecture ... --reviewer DankDaPancake,Cee-Ka` and `gh pr view 36 --json ...`: confirmed `OPEN` PR #36 at `https://github.com/DankDaPancake/Veylo/pull/36`, `headRefOid: 7597ffa8065ef30eac744f8578e8f6df8a09e38d`, `baseRefName: dev`, `mergeStateStatus: BLOCKED`, and review requests for `DankDaPancake` and `Cee-Ka`.
+- Human validation (pending unless performed): Independent PR peer reviews by **Lý Huỳnh Minh Đăng** (`@DankDaPancake`, BOOYAH-36) and **Phạm Công Khánh** (`@Cee-Ka`, BOOYAH-37) and final **BOOYAH-45** QA verification remain `Pending`.
+- Requirements/database or other approvals (if applicable): Not applicable (PR creation and local log append only).
+- Outcome, limitations, and remaining work: PR #36 is open against `dev` with requested reviewers assigned. This AI log entry remains uncommitted in the local working tree so the user can choose whether to include it in a follow-up commit before merge.
 
