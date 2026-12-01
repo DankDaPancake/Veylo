@@ -59,3 +59,26 @@ Performed by: gpt-6-astra medium (AI review). Reviewed by: human review pending.
 On 1 December 2026, Astra independently reviewed all 3 tracked changed files and all 14 untracked files against freshly fetched BOOYAH-41 requirements, UC14 and approved scope. Verdict **PASS**, no actionable defect or unmet Jira criterion requiring correction. Focused tests4/4, complete independent 100-ID oracle/reason, strict scoped spec, archived/main requirement equality, untracked text/local links and whitespace passed. Independent engine benchmark: 100 warmups/1000 samples, p95 0.040140 ms, p50 0.024926 ms, max 0.236073 ms on the same documented local Node/Linux/CPU environment; threshold passed. This additional sample does not replace earlier measured results.
 
 Coverage limits remain: empty shift at HTTP/UI level, recommendation-exception fallback and missing-window UI have no direct integration tests in this suite. Engine empty/missing paths are covered. Astra found no functional defect in those paths; DB/browser/build were not rerun by this reviewer. Prior coordinator evidence remains applicable because application/spec code was unchanged during this audit. Human and course acceptance gates remain pending.
+
+## Coverage follow-up after commit 0273384
+Performed by: Codex for Yelgsef. Reviewed by: gpt-6-astra medium (AI review PASS); human review pending. Edited by: Codex.
+
+The coverage limits recorded at the initial Astra review above are addressed by this follow-up; this section supersedes those coverage-status statements. No application, schema, dependency, main-spec or archived requirement was changed.
+
+- **Empty published shift, real HTTP and PostgreSQL:** [integration test](../../../src/tests/next-stop.integration.mjs) creates an isolated assigned PUBLISHED shift with no stops. It asserts HTTP 200, empty stop/ranking arrays, null suggestion/reason, unavailable reference, the real page's empty state, no Suggested/View reason or misleading calculation-error message, denial to another Rider and unchanged DB counts/shift data. Fixture cleanup includes the empty shift.
+- **Optional recommendation failure, controlled boundary integration:** [context tests](../../../src/tests/next-stop-context.test.mjs) execute the actual service and server page through the repository's existing TypeScript/VM test technique, using the real ranking engine and React server renderer. Only database/auth-page loading and Next Link boundaries are doubled. Separate query-failure and engine-failure cases assert rollback-to-savepoint before release, retained assignment order/values, neutral Open stop labels, both original stop links, generic operational logging and no exposed private failure details/stale suggestion. Separate tests ensure primary assignment-read failures and denied reads still reject. These are controlled service/render tests, not a real PostgreSQL fault injection or an HTTP/browser simulation of failure.
+- **Missing-window render:** the same actual adapter → engine → page chain receives synthetic null windows at the database boundary. It asserts deterministic sequence fallback, WINDOW/DISTANCE missing signals, explicit disclosure, and no invented closing time/NaN/closest claim. Persisted windows remain required by schema; no invalid DB row or migration is used.
+- **T3 built-in browser, actual empty-shift page:** at 360×800, the task-created synthetic `qa-booyah41-empty-ui` showed Assigned stops (0), No assigned stops on this shift, zero summary controls/stop links and no horizontal overflow. [Saved screenshot](rider-empty-mobile.png) was visually inspected. After browsing, PostgreSQL still showed zero attempts/stops and PUBLISHED version 1. Only that UI fixture was then deleted; the T3 tab was closed.
+
+Commands from `src` and actual results:
+
+```sh
+node --test tests/next-stop-context.test.mjs
+node --check tests/next-stop.integration.mjs
+npm test
+npm run lint
+npm run typecheck
+node --env-file=/tmp/veylo-booyah41.env --test --test-concurrency=1 tests/next-stop.integration.mjs
+```
+
+Focused context tests passed 5/5; full unit suite passed 63/63; syntax, lint and typecheck passed. The real F05 integration suite passed 2/2, including the nested empty-shift case. Initial lint rejected the test helper's variable name `module`; renaming it resolved the failure. Production `npm run build` also passed. Independent Astra follow-up review passed with no actionable findings. Reviewer independently ran context + engine tests (9/9 PASS), integration syntax and whitespace checks, checked matching main/archive requirements and evidence links, and inspected the empty-state screenshot. Reviewer did not rerun PostgreSQL, browser or build; those results above are coordinator verification. The private local environment, dedicated UTC PostgreSQL database and opt-in guards remain as documented above; no credentials are included here. Human review and BOOYAH-45 acceptance remain pending.

@@ -15,6 +15,7 @@ const { shift: baseShift } = fixture.publishedShift.response.body;
 const id = `next-${randomUUID()}`;
 const shiftId = `${id}-shift`;
 const otherShiftId = `${id}-other-shift`;
+const emptyShiftId = `${id}-empty-shift`;
 const signIn = user => signInAt(origin, user.email, user.id.startsWith("rider-pa4-") || user.id.startsWith("dispatcher-pa4-") ? process.env.VEYLO_PA4_DEMO_PASSWORD : "Veylo-PA3-demo-only!");
 const read = (path, cookie) => fetch(origin + "/api/rider/shifts" + path, { headers: { cookie, origin } });
 
@@ -110,6 +111,7 @@ test("next-stop read eligibility, recorded reference, authorization and immutabi
       await tx.order.create({ data: otherShiftOrder });
       await tx.shift.create({ data: syntheticShift });
       await tx.shift.create({ data: { ...syntheticShift, id: otherShiftId } });
+      await tx.shift.create({ data: { ...syntheticShift, id: emptyShiftId } });
       await tx.shiftStop.createMany({ data: [...rows.values()].map(({ stop }) => stop) });
       await tx.shiftStop.create({ data: otherShiftStop });
       await tx.deliveryAttempt.createMany({ data: history });
@@ -118,11 +120,35 @@ test("next-stop read eligibility, recorded reference, authorization and immutabi
       await db.$transaction([
         db.startReceipt.deleteMany({ where: { orderId: { startsWith: `${id}-` } } }),
         db.deliveryAttempt.deleteMany({ where: { id: { startsWith: `${id}-` } } }),
-        db.shiftStop.deleteMany({ where: { shiftId: { in: [shiftId, otherShiftId] } } }),
-        db.shift.deleteMany({ where: { id: { in: [shiftId, otherShiftId] } } }),
+        db.shiftStop.deleteMany({ where: { shiftId: { in: [shiftId, otherShiftId, emptyShiftId] } } }),
+        db.shift.deleteMany({ where: { id: { in: [shiftId, otherShiftId, emptyShiftId] } } }),
         db.order.deleteMany({ where: { id: { startsWith: `${id}-order-` } } }),
       ]);
       await db.$disconnect();
+    });
+
+    await t.test("empty published shift has an empty recommendation and honest HTTP page", async () => {
+      const before = await db.$transaction([
+        db.deliveryAttempt.count(), db.shiftStop.count(),
+        db.shift.findUniqueOrThrow({ where: { id: emptyShiftId } }),
+      ]);
+      const response = await read("/" + emptyShiftId, riderCookie);
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.deepEqual(body.stops, []);
+      assert.deepEqual(body.recommendation, { ranked: [], suggestedStopId: null, reason: null, referenceSource: "UNAVAILABLE" });
+      const page = await fetch(`${origin}/rider/shifts/${emptyShiftId}`, { headers: { cookie: riderCookie } });
+      assert.equal(page.status, 200);
+      const html = (await page.text()).replace(/<!--.*?-->/g, "");
+      assert.ok(html.includes("Assigned stops (0)"));
+      assert.ok(html.includes("No assigned stops on this shift."));
+      assert.ok(!html.includes("View reason") && !html.includes("Suggested") && !html.includes("recommendation is unavailable"));
+      assert.equal((await read("/" + emptyShiftId, otherCookie)).status, 403);
+      const after = await db.$transaction([
+        db.deliveryAttempt.count(), db.shiftStop.count(),
+        db.shift.findUniqueOrThrow({ where: { id: emptyShiftId } }),
+      ]);
+      assert.deepEqual(after, before);
     });
 
     const before = await db.$transaction([
