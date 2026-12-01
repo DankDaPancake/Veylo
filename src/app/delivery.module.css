@@ -27,6 +27,8 @@
 .grow { flex: 1; }
 .sequence { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: #dbf1e9; color: #075b49; font-weight: bold; }
 .card, .started { padding: 16px; margin: 12px 0; }
+.card > summary { min-height: 44px; padding-block: 10px; }
+.card a[href^="tel:"] { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
 .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 12px 0 0; }
 .card dt { color: #42525b; }
 .card dd { margin: 0; font-weight: 550; }
