@@ -6,6 +6,7 @@ import s from "@/app/delivery.module.css";
 export default async function ShiftPage({ params }: PageProps<"/rider/shifts/[shiftId]">) {
   const { shiftId } = await params;
   const { shift, stops, recommendation } = await shiftForPage(shiftId);
+  const rankedIds = new Set(recommendation?.ranked.map(item => item.stopId));
   const suggestion = recommendation?.ranked[0];
   const reason = recommendation?.reason;
   const compared = stops.find(stop => stop.id === reason?.comparedStopId);
@@ -29,7 +30,7 @@ export default async function ShiftPage({ params }: PageProps<"/rider/shifts/[sh
     {stops.length ? <ol className={s.list}>{stops.map(stop => <li key={stop.id}>
       <Link className={s.row} href={`/rider/shifts/${shift.id}/stops/${stop.id}`}>
         <span className={s.sequence}>{stop.sequence}</span>
-        <span className={s.grow}><strong>{stop.order.deliveryAddress}</strong><small>{stop.order.orderCode} · {stop.activeAttempt ? "In progress" : recommendation === null ? "Open stop" : recommendation?.ranked.some(item => item.stopId === stop.id) ? "Ready to start" : "Unavailable"}{stop.id === suggestion?.stopId ? " · Suggested" : ""}</small></span>
+        <span className={s.grow}><strong>{stop.order.deliveryAddress}</strong><small>{stop.order.orderCode} · {stop.activeAttempt ? "In progress" : recommendation === null ? (stop.order.eligible ? "Open stop" : "Unavailable") : rankedIds.has(stop.id) ? "Ready to start" : "Unavailable"}{stop.id === suggestion?.stopId ? " · Suggested" : ""}</small></span>
         <span aria-hidden="true">→</span>
       </Link>{suggestion && stop.id === suggestion.stopId && reason && <details><summary>View reason</summary>
         <p>{label}{suggestion.windowEndMs !== null ? ` · Closes ${clock(new Date(suggestion.windowEndMs))}` : ""}{suggestion.distanceMeters !== null ? ` · Estimated ${Math.round(suggestion.distanceMeters)} m straight-line distance` : ""}.</p>

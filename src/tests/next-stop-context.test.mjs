@@ -43,18 +43,26 @@ function shiftRecord() {
   };
 }
 
-function serviceFor(record, { readError, queryError, engine = rankNextStops } = {}) {
+function serviceFor(record, { readError, queryError, query = async () => [], engine = rankNextStops } = {}) {
   const controls = [], errors = [];
-  let aborted = false;
+  let aborted = false, outstanding = 0, queryCount = 0;
   const tx = {
     shift: { findFirst: async () => { if (readError) throw readError; return record; } },
-    deliveryAttempt: { findMany: async () => {
-      if (queryError) { aborted = true; throw queryError; }
-      return [];
+    deliveryAttempt: { findMany: async args => {
+      queryCount++;
+      outstanding++;
+      try {
+        await new Promise(resolve => setTimeout(resolve, 5));
+        if (queryError) { aborted = true; throw queryError; }
+        return await query(args);
+      } finally { outstanding--; }
     } },
     $executeRawUnsafe: async sql => {
       controls.push(sql);
-      if (sql.startsWith("ROLLBACK TO")) aborted = false;
+      if (sql.startsWith("ROLLBACK TO")) {
+        assert.equal(outstanding, 0, "rollback must not race outstanding recommendation queries");
+        aborted = false;
+      }
       else assert.equal(aborted, false, "aborted transaction must be rolled back before release");
     },
   };
@@ -70,7 +78,7 @@ function serviceFor(record, { readError, queryError, engine = rankNextStops } = 
       constructor(status, code) { super(code); this.status = status; }
     } }, "./recommendation": { rankNextStops: engine },
   }, { error: message => errors.push(message) });
-  return { ...service, controls, errors };
+  return { ...service, controls, errors, queryCount: () => queryCount };
 }
 
 async function render(result) {
@@ -95,7 +103,11 @@ test("recommendation query and engine failures preserve authorized assignments a
     assert.deepEqual(service.errors, ["Rider next-stop recommendation unavailable"]);
     const html = await render(result);
     assert.match(html, /Next-stop recommendation is unavailable/);
-    assert.match(html, /Open stop/);
+    assert.match(html, failure === "query" ? /Unavailable/ : /Open stop/);
+    if (failure === "query") {
+      assert.equal(service.queryCount(), 1);
+      assert.ok(result.stops.every(stop => stop.order.eligible === false));
+    }
     for (const id of ["stop-1", "stop-2"]) assert.ok(html.includes(`/rider/shifts/shift-test/stops/${id}`));
     assert.doesNotMatch(html, /Suggested|View reason|No eligible stops|private failure details/);
   });
@@ -127,4 +139,47 @@ test("assignment read failures and denied shifts are not swallowed as optional r
   const denied = serviceFor(null);
   await assert.rejects(denied.readShift(rider, "shift-test"), candidate => candidate.status === 403);
   assert.deepEqual(denied.controls, []);
+});
+
+
+test("empty shift skips all recommendation query and savepoint work", async () => {
+  const record = shiftRecord();
+  record.stops = [];
+  const service = serviceFor(record, { queryError: new Error("must not query") });
+  const result = await service.readShift(rider, record.id);
+  assert.equal(service.queryCount(), 0);
+  assert.deepEqual(service.controls, []);
+  assert.equal(result.recommendation.ranked.length, 0);
+  assert.equal(result.recommendation.suggestedStopId, null);
+  assert.equal(result.recommendation.reason, null);
+  assert.equal(result.recommendation.referenceSource, "UNAVAILABLE");
+});
+
+test("engine fallback preserves mixed eligibility and active resume labels", async () => {
+  const record = shiftRecord();
+  const template = record.stops[0];
+  const states = ["plain", "cancelled", "failed", "successful", "failed-aborted", "active", "active-other-stop"];
+  record.stops = states.map((state, sequence) => ({
+    ...structuredClone(template), id: state, orderId: `order-${state}`, sequence,
+    order: { ...template.order, id: `order-${state}`, order_code: state, status: state === "cancelled" ? "CANCELLED" : "NEW" },
+    attempts: ["failed", "successful", "failed-aborted", "active"].includes(state) ? [{
+      state: state === "active" ? "STARTED" : state === "failed-aborted" ? "ABORTED" : state.toUpperCase(),
+      riderId: rider.userId, hubId: rider.hubId,
+    }] : [],
+  }));
+  const service = serviceFor(record, {
+    query: async ({ where }) => where.stopId ? ["failed", "successful", "failed-aborted"].map(stopId => ({ stopId }))
+      : where.orderId ? [{ orderId: "order-active" }, { orderId: "order-active-other-stop" }] : [],
+    engine: () => { throw new Error("engine unavailable"); },
+  });
+  const result = await service.readShift(rider, record.id);
+  assert.equal(result.recommendation, null);
+  for (const stop of result.stops) assert.equal(stop.order.eligible, stop.id === "plain");
+  const html = await render(result);
+  for (const state of states) {
+    const label = state === "plain" ? "Open stop" : state === "active" ? "In progress" : "Unavailable";
+    assert.ok(html.includes(`${state} · ${label}`), `${state}: ${label}`);
+    assert.ok(html.includes(`/stops/${state}`));
+  }
+  assert.doesNotMatch(html, /Suggested|Ready to start|View reason/);
 });

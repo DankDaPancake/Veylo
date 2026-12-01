@@ -1,10 +1,10 @@
 # BOOYAH-41 next-stop recommendations verification
-Performed by: Codex agents for Yelgsef. Reviewed by: gpt-6-sol medium and Gemini 4 Hydrogen (AI review PASS); human review pending. Edited by: Codex.
+Performed by: Codex agents for Yelgsef. Reviewed by: prior gpt-6-sol medium and Gemini 4 Hydrogen AI reviews passed; Khánh/Cee-Ka requested changes on PR #28; Hydrogen correction review PASS; Khánh/Cee-Ka re-review pending. Edited by: Codex.
 
 ## Scope and source
 Performed by: Codex. Reviewed by: pending. Edited by: Codex.
 
-Base commit: `54f215af982148a8be0997bb5ffb6b691d34feb5`; feature changes are uncommitted on `feature/booyah-41-next-stop-recommendations`. This evidence applies to the working tree, not a released commit. Sources: [UC14](../../analysis-and-design/use-cases/UC-F03-F05-Shifts.md), [application commands](../../../src/README.md), [archived OpenSpec design](../../../openspec/changes/archive/2026-12-01-booyah-41-next-stop-recommendations/design.md), and [synced specification](../../../openspec/specs/next-stop-recommendations/spec.md).
+Original implementation base: `54f215af982148a8be0997bb5ffb6b691d34feb5`. The PR #28 correction round started from verified HEAD `82905880ad530b08cd58a0a1bdc891b9c58da87f` on `feature/booyah-41-next-stop-recommendations`. Earlier sections retain historical verification; the correction section below describes the verified follow-up included with this evidence. The correction commit SHA is recorded in PR #28; no release or merge is claimed. Sources: [UC14](../../analysis-and-design/use-cases/UC-F03-F05-Shifts.md), [application commands](../../../src/README.md), [archived OpenSpec design](../../../openspec/changes/archive/2026-12-01-booyah-41-next-stop-recommendations/design.md), and [synced specification](../../../openspec/specs/next-stop-recommendations/spec.md).
 
 The user approved integration at `/rider/shifts/[shiftId]` and a reference from the latest coordinate-bearing SUCCESSFUL or FAILED completion, excluding ABORTED. Coordinates estimate the prior destination, including pre-arrival failure; they are not live Rider telemetry. No schema, migration, dependency or hub configuration was added. With no reference, distance is unavailable.
 
@@ -29,12 +29,12 @@ Performed by: Codex coordinator. Reviewed by: pending. Edited by: Codex.
 
 Verification uses a dedicated postgres:18.7 container, localhost port 54441, UTC database `veylo_demo`, generated private configuration under `/tmp`. Existing `src/.env` remains untouched. Prisma generate/validate, four existing migrations on the empty DB, F02/Rider seeds and SELECT 1 all passed. Foundation probe passed missing/malformed URL handling, real SELECT 1 and 20-second stalled-handshake timeout. No new migration was authored.
 
-Use an isolated demo database, private local environment, explicit `VEYLO_ENABLE_DEMO_SEED=1` and the opt-in guards documented in [src/README.md](../../../src/README.md). Do not copy credentials into reports. Apply existing migrations and run `db:seed`, `db:seed:pa4` before the F03 test. F03 resets synthetic shift/attempt tables, so restore `db:seed:rider` afterward before F04/F05 checks. Run suites sequentially.
+Use an isolated demo database, private local environment, explicit `VEYLO_ENABLE_DEMO_SEED=1` and the opt-in guards documented in [src/README.md](../../../src/README.md). Do not copy credentials into reports. Apply existing migrations and run `db:seed`, `db:seed:pa4` before the F03 test. F03 resets synthetic shift/attempt tables, so restore `db:seed:rider` afterward before F04/F05 checks. Run suites sequentially. The portable rerun commands below use the standard ignored `src/.env`; historical executions used `--env-file=/tmp/veylo-booyah41.env` with private configuration on the verification machine.
 
 ```sh
-node --env-file=/tmp/veylo-booyah41.env --test --test-concurrency=1 tests/shifts.integration.mjs
-node --env-file=/tmp/veylo-booyah41.env prisma/seed-rider.ts
-node --env-file=/tmp/veylo-booyah41.env --test --test-concurrency=1 tests/orders.integration.mjs tests/rider-start.integration.mjs tests/delivery-resolution.integration.mjs tests/next-stop.integration.mjs
+node --env-file=.env --test --test-concurrency=1 tests/shifts.integration.mjs
+node --env-file=.env prisma/seed-rider.ts
+node --env-file=.env --test --test-concurrency=1 tests/orders.integration.mjs tests/rider-start.integration.mjs tests/delivery-resolution.integration.mjs tests/next-stop.integration.mjs
 ```
 
 Initial regression run: orders, Rider Start and delivery resolution passed; F03 setup failed because its dedicated planning seed was missing. Planning seed was then applied and F03 rerun passed 6/6. Rider fixtures were restored afterward. F05 detailed integration passed 1/1 on the dedicated DB after fixture corrections. It asserts mixed eligibility (including aborted-only and old failed/new redispatch stops), latest coordinate-bearing completion, pre-arrival FAILED, released history, completion-time/ID ordering, foreign Rider/hub/shift exclusion, authorization, stop reads and no writes. Initial F05 runs exposed invalid test login/code/publication fixture values; these were corrected to existing constraints. One rapid rerun hit auth rate limits; restarting only the task-owned local server cleared accumulated counters without changing authentication policy. The final run passed.
@@ -44,7 +44,7 @@ Performed by: Codex coordinator. Reviewed by: pending. Edited by: Codex.
 
 T3 built-in browser verified 360×800 and 1440×900 with no horizontal overflow. Suggested appeared on stop 1 without moving either stop. Focusing the native summary and pressing Enter opened View reason with the deciding closing time and honest unavailable-distance explanation. Clicking the alternative stop 2 opened its existing details and Start delivery action; a DB query then confirmed zero attempts on the fixture shift and unchanged sequences 1/2. Both saved screenshots were visually inspected: [mobile](rider-mobile.png), [desktop](rider-desktop.png). The test-owned T3 tab was closed. Earlier Chrome screenshot saving failed; these final images come from T3.
 
-Implementation verification and both independent AI re-reviews passed. OpenSpec was synced and the change archived on 1 December 2026; the main spec passed strict validation. Khánh human review and BOOYAH-45 integrated acceptance remain external pending gates. The PA4 handout has not been located locally; no course acceptance claimed. No push, merge, deployment or Jira completion has occurred.
+Implementation verification and both independent AI re-reviews passed. OpenSpec was synced and the change archived on 1 December 2026; the main spec passed strict validation. Khánh human review and BOOYAH-45 integrated acceptance remain external pending gates. The PA4 handout has not been located locally; no course acceptance claimed. That initial verification preceded publication of PR #28; it does not describe the current publication or review status.
 
 ## Independent review and corrections
 Performed by: Codex coordinator and gpt-6-sol (AI review). Reviewed by: human review pending. Edited by: Codex.
@@ -70,7 +70,7 @@ The coverage limits recorded at the initial Astra review above are addressed by 
 - **Missing-window render:** the same actual adapter → engine → page chain receives synthetic null windows at the database boundary. It asserts deterministic sequence fallback, WINDOW/DISTANCE missing signals, explicit disclosure, and no invented closing time/NaN/closest claim. Persisted windows remain required by schema; no invalid DB row or migration is used.
 - **T3 built-in browser, actual empty-shift page:** at 360×800, the task-created synthetic `qa-booyah41-empty-ui` showed Assigned stops (0), No assigned stops on this shift, zero summary controls/stop links and no horizontal overflow. [Saved screenshot](rider-empty-mobile.png) was visually inspected. After browsing, PostgreSQL still showed zero attempts/stops and PUBLISHED version 1. Only that UI fixture was then deleted; the T3 tab was closed.
 
-Commands from `src` and actual results:
+Portable rerun commands from `src` (the historical integration execution used the private `/tmp/veylo-booyah41.env` file):
 
 ```sh
 node --test tests/next-stop-context.test.mjs
@@ -78,7 +78,23 @@ node --check tests/next-stop.integration.mjs
 npm test
 npm run lint
 npm run typecheck
-node --env-file=/tmp/veylo-booyah41.env --test --test-concurrency=1 tests/next-stop.integration.mjs
+node --env-file=.env --test --test-concurrency=1 tests/next-stop.integration.mjs
 ```
 
 Focused context tests passed 5/5; full unit suite passed 63/63; syntax, lint and typecheck passed. The real F05 integration suite passed 2/2, including the nested empty-shift case. Initial lint rejected the test helper's variable name `module`; renaming it resolved the failure. Production `npm run build` also passed. Independent Astra follow-up review passed with no actionable findings. Reviewer independently ran context + engine tests (9/9 PASS), integration syntax and whitespace checks, checked matching main/archive requirements and evidence links, and inspected the empty-state screenshot. Reviewer did not rerun PostgreSQL, browser or build; those results above are coordinator verification. The private local environment, dedicated UTC PostgreSQL database and opt-in guards remain as documented above; no credentials are included here. Human review and BOOYAH-45 acceptance remain pending.
+
+
+## PR #28 human-review corrections, round 1
+Performed by: gpt-6-astra medium (AI implementation), 1 December 2026. Reviewed by: independent Hydrogen correction review PASS; Khánh/Cee-Ka re-review pending. Edited by: Codex.
+
+Against baseline `82905880ad530b08cd58a0a1bdc891b9c58da87f`, this correction addresses Khánh/Cee-Ka's five requests:
+
+- Recommendation reads now await each query sequentially. Empty live shifts return an empty result before savepoint/query work. The controlled context test delays query settlement and asserts zero outstanding queries at rollback; it is a simulated boundary test, not a reproduced PostgreSQL race.
+- Integration teardown uses one `finally` path, idempotent deletion of this run's synthetic rows after database-name verification, and disconnects last even if deletion fails. A dedicated-DB subtest intentionally fails an assertion after partial order setup, checks cleanup twice and confirms the seed order survives. Coordinator executed this DB probe successfully in this correction round.
+- Fallback labels use verified DTO eligibility: eligible stops show Open stop, ineligible stops show Unavailable, and active work retains In progress. Ranked IDs are precomputed once. Context coverage includes cancellation, failure, success, FAILED then ABORTED, and active attempts including an active order at another stop.
+- Full-shift DTO eligibility uses the same candidate IDs as ranking without another query; the IDs survive an engine exception. Query failure cannot assert eligibility. Stop-specific reads and Start policy are unchanged. The DB integration assertion now compares every full-shift DTO eligibility flag with ranked membership, explicitly including FAILED then ABORTED.
+- Portable database reruns use `--env-file=.env`; historical private-environment executions and initial failures remain distinguished above. Actual correction-round build/DB results are recorded below; PR #28 records the final correction commit.
+
+Executed from `src`: `npm test` **65/65 passed**, `npm run lint` passed, `npm run typecheck` passed, and `node --check tests/next-stop.integration.mjs` passed. Focused context tests passed **7/7**. `git diff --check` passed. No production build, database test, browser session or human approval was performed by this implementation sub-agent. Main/archive files differ in their document headings; no requirement text was edited. The course PA4 handout remains unavailable locally as recorded above. No AI-log files were edited, following the user's current instruction.
+
+Coordinator correction-round verification: production `npm run build` passed. Rebuilt runtime started at `http://127.0.0.1:3001` using private `/tmp/veylo-booyah41-review.env` (same dedicated UTC `veylo_demo` database; credentials omitted). `node --env-file=/tmp/veylo-booyah41-review.env --test --test-concurrency=1 tests/next-stop.integration.mjs` passed **3/3**, including assertion-failure cleanup/idempotency, empty-shift HTTP/UI and full DTO/ranked consistency. Portable team reruns continue to use `.env` with matching local server origin. Hydrogen independent correction review PASS with no actionable findings. Reviewer independently passed full unit 65/65, context+engine 11/11, lint/typecheck, integration syntax, whitespace and all 12 relative links. Scoped next-stop spec passed strict validation; the two previously documented unrelated spec warnings remain. Reviewer did not rerun production build/DB/browser, relying on the coordinator evidence above. Khánh/Cee-Ka human re-review remains required before merge.

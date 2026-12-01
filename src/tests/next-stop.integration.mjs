@@ -19,10 +19,24 @@ const emptyShiftId = `${id}-empty-shift`;
 const signIn = user => signInAt(origin, user.email, user.id.startsWith("rider-pa4-") || user.id.startsWith("dispatcher-pa4-") ? process.env.VEYLO_PA4_DEMO_PASSWORD : "Veylo-PA3-demo-only!");
 const read = (path, cookie) => fetch(origin + "/api/rider/shifts" + path, { headers: { cookie, origin } });
 
+// Prefixes belong only to this run; deleteMany also handles partial setup and repeated cleanup.
+async function cleanup(prefix) {
+  const shifts = ["shift", "other-shift", "empty-shift"].map(suffix => `${prefix}-${suffix}`);
+  await db.$transaction([
+    db.startReceipt.deleteMany({ where: { orderId: { startsWith: `${prefix}-order-` } } }),
+    db.deliveryAttempt.deleteMany({ where: { id: { startsWith: `${prefix}-` } } }),
+    db.shiftStop.deleteMany({ where: { shiftId: { in: shifts } } }),
+    db.shift.deleteMany({ where: { id: { in: shifts } } }),
+    db.order.deleteMany({ where: { id: { startsWith: `${prefix}-order-` } } }),
+  ]);
+}
+
 test("next-stop read eligibility, recorded reference, authorization and immutability", async t => {
+  let verifiedDatabase = false;
   try {
     const [target] = await db.$queryRaw`SELECT current_database() AS name`;
     assert.equal(target.name, "veylo_demo");
+    verifiedDatabase = true;
     const [seedStop] = fixture.publishedShift.response.body.stops;
     const [seedOrder, hub, hubB, rider, otherRider, hubBRider, dispatcher, admin] = await Promise.all([
       db.order.findUniqueOrThrow({ where: { id: seedStop.order.id } }),
@@ -46,6 +60,22 @@ test("next-stop read eligibility, recorded reference, authorization and immutabi
       status: "NEW", cancellation_reason: null, priority: "HIGH", window_start: new Date("2026-12-01T00:00:00Z"),
       window_end: new Date("2026-12-02T00:00:00Z"), latitude: 0, longitude: 0, version: 1, ...overrides,
     });
+    await t.test("partial setup is cleaned after an assertion failure and cleanup is idempotent", async () => {
+      const probe = `${id}-order-cleanup-probe`;
+      const order = { ...copyOrder("cleanup-probe"), id: `${probe}-order-one` };
+      await assert.rejects(async () => {
+        try {
+          await db.order.create({ data: order });
+          assert.fail("synthetic assertion failure");
+        } finally {
+          await cleanup(probe);
+        }
+      }, { code: "ERR_ASSERTION", message: "synthetic assertion failure" });
+      await cleanup(probe);
+      assert.equal(await db.order.count({ where: { id: order.id } }), 0);
+      assert.ok(await db.order.findUnique({ where: { id: seedOrder.id } }), "seed order remains");
+    });
+
     for (const [n, key] of states.entries()) {
       const order = copyOrder(key, key === "no-coordinates" ? { latitude: null, longitude: null } : {});
       const stop = { id: `${id}-stop-${key}`, shiftId, orderId: order.id, sequence: n + 1,
@@ -116,16 +146,6 @@ test("next-stop read eligibility, recorded reference, authorization and immutabi
       await tx.shiftStop.create({ data: otherShiftStop });
       await tx.deliveryAttempt.createMany({ data: history });
     });
-    t.after(async () => {
-      await db.$transaction([
-        db.startReceipt.deleteMany({ where: { orderId: { startsWith: `${id}-` } } }),
-        db.deliveryAttempt.deleteMany({ where: { id: { startsWith: `${id}-` } } }),
-        db.shiftStop.deleteMany({ where: { shiftId: { in: [shiftId, otherShiftId, emptyShiftId] } } }),
-        db.shift.deleteMany({ where: { id: { in: [shiftId, otherShiftId, emptyShiftId] } } }),
-        db.order.deleteMany({ where: { id: { startsWith: `${id}-order-` } } }),
-      ]);
-      await db.$disconnect();
-    });
 
     await t.test("empty published shift has an empty recommendation and honest HTTP page", async () => {
       const before = await db.$transaction([
@@ -172,6 +192,9 @@ test("next-stop read eligibility, recorded reference, authorization and immutabi
     assert.equal(body.recommendation.ranked[2].distanceMeters, body.recommendation.ranked[1].distanceMeters);
     assert.ok(body.stops.find(stop => stop.id === rows.get("started").stop.id).activeAttempt);
     assert.ok(body.stops.find(stop => stop.id === rows.get("arrived").stop.id).activeAttempt);
+    const rankedIds = new Set(body.recommendation.ranked.map(item => item.stopId));
+    for (const stop of body.stops) assert.equal(stop.order.eligible, rankedIds.has(stop.id), `DTO eligibility: ${stop.id}`);
+    assert.equal(body.stops.find(stop => stop.id === rows.get("failed-then-aborted").stop.id).order.eligible, false);
     assert.equal(body.recommendation.ranked.some(item => item.stopId === rows.get("released-old").stop.id), false);
 
     assert.equal((await read("/" + shiftId, "")).status, 401);
@@ -190,8 +213,13 @@ test("next-stop read eligibility, recorded reference, authorization and immutabi
       db.shiftStop.count({ where: { shiftId } }), db.shift.findUniqueOrThrow({ where: { id: shiftId }, select: { version: true } }),
     ]);
     assert.deepEqual(after, before);
-  } catch (error) {
-    await db.$disconnect();
-    throw error;
+  } finally {
+    try {
+      if (verifiedDatabase) {
+        await cleanup(id);
+      }
+    } finally {
+      await db.$disconnect();
+    }
   }
 });

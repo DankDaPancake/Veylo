@@ -20,7 +20,7 @@ export async function listShifts(rider: HubActor) {
   });
 }
 
-function stopDto(stop: ShiftStop & { order: Order; attempts: DeliveryAttempt[] }, rider: HubActor) {
+function stopDto(stop: ShiftStop & { order: Order; attempts: DeliveryAttempt[] }, rider: HubActor, eligible?: boolean) {
   const { order } = stop;
   const last = stop.attempts[0];
   const active = last && activeStates.includes(last.state) && last.riderId === rider.userId && last.hubId === rider.hubId;
@@ -32,7 +32,7 @@ function stopDto(stop: ShiftStop & { order: Order; attempts: DeliveryAttempt[] }
       deliveryWindowStartsAt: order.window_start, deliveryWindowEndsAt: order.window_end,
       weightKg: order.weight_kg.toString(), priority: order.priority, status: order.status, version: order.version,
       coordinates: order.latitude === null || order.longitude === null ? null : { latitude: order.latitude, longitude: order.longitude },
-      note: order.note, eligible: order.status === "NEW" && (!last || last.state === "ABORTED"),
+      note: order.note, eligible: eligible ?? (order.status === "NEW" && (!last || last.state === "ABORTED")),
     },
     activeAttempt: active ? { ...last, outcome: null } : null,
     lastOutcome: last && !active && last.riderId === rider.userId ? last.state : null,
@@ -42,7 +42,7 @@ function stopDto(stop: ShiftStop & { order: Order; attempts: DeliveryAttempt[] }
 export async function readShift(rider: HubActor, shiftId: string, stopId?: string) {
   const db = getPrisma();
   const referenceTimeMs = Date.now();
-  const { record, recommendation } = await db.$transaction(async tx => {
+  const { record, recommendation, eligibleStopIds } = await db.$transaction(async tx => {
     const record = await tx.shift.findFirst({
       where: { id: shiftId, ...visibleShift(rider) },
       include: {
@@ -55,26 +55,27 @@ export async function readShift(rider: HubActor, shiftId: string, stopId?: strin
     });
     if (!record || stopId) return { record, recommendation: null };
 
+    if (!record.stops.length) return { record, recommendation: rankNextStops([], referenceTimeMs, null) };
+
     let recommendation: RecommendationResult | null = null;
+    let eligibleStopIds: Set<string> | undefined;
     await tx.$executeRawUnsafe("SAVEPOINT rider_recommendation");
     try {
       const liveStops = record.stops;
       const orderIds = liveStops.map(stop => stop.orderId);
-      const [completedHistory, completedOnLiveStops, activeOnOrders] = await Promise.all([
-        tx.deliveryAttempt.findMany({
-          where: { shiftId, riderId: rider.userId, hubId: rider.hubId, state: { in: ["SUCCESSFUL", "FAILED"] }, finishedAt: { not: null } },
-          select: { id: true, finishedAt: true, stop: { select: { order: { select: { latitude: true, longitude: true } } } } },
-          orderBy: [{ finishedAt: "desc" }, { id: "asc" }],
-        }),
-        tx.deliveryAttempt.findMany({
-          where: { stopId: { in: liveStops.map(stop => stop.id) }, state: { in: ["SUCCESSFUL", "FAILED"] } },
-          select: { stopId: true },
-        }),
-        tx.deliveryAttempt.findMany({
-          where: { orderId: { in: orderIds }, state: { in: activeStates } },
-          select: { orderId: true },
-        }),
-      ]);
+      const completedHistory = await tx.deliveryAttempt.findMany({
+        where: { shiftId, riderId: rider.userId, hubId: rider.hubId, state: { in: ["SUCCESSFUL", "FAILED"] }, finishedAt: { not: null } },
+        select: { id: true, finishedAt: true, stop: { select: { order: { select: { latitude: true, longitude: true } } } } },
+        orderBy: [{ finishedAt: "desc" }, { id: "asc" }],
+      });
+      const completedOnLiveStops = await tx.deliveryAttempt.findMany({
+        where: { stopId: { in: liveStops.map(stop => stop.id) }, state: { in: ["SUCCESSFUL", "FAILED"] } },
+        select: { stopId: true },
+      });
+      const activeOnOrders = await tx.deliveryAttempt.findMany({
+        where: { orderId: { in: orderIds }, state: { in: activeStates } },
+        select: { orderId: true },
+      });
       const finished = completedHistory.find(attempt => {
         const { latitude, longitude } = attempt.stop.order;
         return latitude !== null && longitude !== null && Number.isFinite(latitude) && Number.isFinite(longitude)
@@ -93,6 +94,8 @@ export async function readShift(rider: HubActor, shiftId: string, stopId?: strin
           priority: order.priority, coordinates: order.latitude === null || order.longitude === null
             ? null : { latitude: order.latitude, longitude: order.longitude } }];
       });
+      // Keep verified eligibility even if optional ranking fails.
+      eligibleStopIds = new Set(candidates.map(candidate => candidate.stopId));
       recommendation = rankNextStops(candidates, referenceTimeMs, reference);
       await tx.$executeRawUnsafe("RELEASE SAVEPOINT rider_recommendation");
     } catch {
@@ -100,11 +103,11 @@ export async function readShift(rider: HubActor, shiftId: string, stopId?: strin
       await tx.$executeRawUnsafe("RELEASE SAVEPOINT rider_recommendation");
       console.error("Rider next-stop recommendation unavailable");
     }
-    return { record, recommendation };
+    return { record, recommendation, eligibleStopIds };
   }, { isolationLevel: "RepeatableRead" });
   if (!record) throw new DeliveryError(403, "FORBIDDEN");
   const { stops, capacityKg, ...shift } = record;
-  return { shift: { ...shift, capacityKg: capacityKg.toString() }, stops: stops.map(stop => stopDto(stop, rider)),
+  return { shift: { ...shift, capacityKg: capacityKg.toString() }, stops: stops.map(stop => stopDto(stop, rider, stopId ? undefined : eligibleStopIds?.has(stop.id) ?? false)),
     ...(stopId ? {} : { recommendation }) };
 }
 
