@@ -729,6 +729,169 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       const stillDraft = await call(`/api/shifts/${raceDraft.data.shift.id}`, cookieDispA);
       assert.equal(stillDraft.data.shift.state, "DRAFT");
     });
+
+    await t.test("BOOYAH-45 Q08 & Q09: real concurrent Rider Start vs removeShiftStop without deadlocks", async () => {
+      async function runOverlappingPair(orderId, runFirst, runSecond) {
+        const [{ deadlocks: deadlocksBefore }] = await prisma.$queryRaw`
+          SELECT deadlocks::int AS deadlocks FROM pg_stat_database WHERE datname = current_database()
+        `;
+        let resolveGateReady;
+        let rejectGateReady;
+        const gateReady = new Promise((resolve, reject) => {
+          resolveGateReady = resolve;
+          rejectGateReady = reject;
+        });
+        let releaseGate;
+        const gateHold = new Promise((resolve) => {
+          releaseGate = resolve;
+        });
+
+        const gateTx = prisma.$transaction(async (tx) => {
+          try {
+            const [{ pid }] = await tx.$queryRaw`SELECT pg_backend_pid()::int AS pid`;
+            await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
+            resolveGateReady(pid);
+            await gateHold;
+          } catch (err) {
+            rejectGateReady(err);
+            throw err;
+          }
+        }, { timeout: 15000 });
+
+        let firstPromise;
+        let secondPromise;
+        try {
+          const gatePid = await gateReady;
+          const waitForBlocked = async (expectedCount) => {
+            const deadline = Date.now() + 4000;
+            while (Date.now() < deadline) {
+              const [{ count }] = await prisma.$queryRaw`
+                SELECT COUNT(*)::int AS count
+                FROM pg_stat_activity
+                WHERE datname = current_database()
+                  AND pid <> ${gatePid}
+                  AND wait_event_type = 'Lock'
+                  AND cardinality(pg_blocking_pids(pid)) > 0
+              `;
+              if (count >= expectedCount) return;
+              await new Promise((resolve) => setTimeout(resolve, 25));
+            }
+            throw new Error(`Timed out waiting for ${expectedCount} blocked lock waiter(s)`);
+          };
+
+          firstPromise = runFirst();
+          await waitForBlocked(1);
+          secondPromise = runSecond();
+          await waitForBlocked(2);
+          releaseGate();
+          const [firstResult, secondResult] = await Promise.all([firstPromise, secondPromise]);
+          await gateTx;
+          const [{ deadlocks: deadlocksAfter }] = await prisma.$queryRaw`
+            SELECT deadlocks::int AS deadlocks FROM pg_stat_database WHERE datname = current_database()
+          `;
+          assert.equal(deadlocksAfter, deadlocksBefore, "Concurrent Start and removal must not deadlock");
+          return [firstResult, secondResult];
+        } finally {
+          releaseGate();
+          await Promise.allSettled([gateTx, firstPromise, secondPromise].filter(Boolean));
+        }
+      }
+
+      await resetPa4Tables();
+      // Publish two clean single-stop shifts for riderA using ord1 and ord4
+      const q08ShiftRes = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-07 07:00",
+        endsAt: "2026-12-07 09:00",
+        riderId: riderAUser.id,
+        orderIds: [ord1.id],
+        publish: true,
+      });
+      assert.equal(q08ShiftRes.status, 201);
+      const q08Shift = q08ShiftRes.data.shift;
+      const q08Stop = q08ShiftRes.data.stops[0];
+
+      // Q08: overlapping Start arrives first, removeShiftStop arrives second -> Start 201, remove 409 ACTIVE_ATTEMPT_LOCK
+      const [q08Start, q08Remove] = await runOverlappingPair(
+        ord1.id,
+        () => call(`/api/rider/shifts/${q08Shift.id}/stops/${q08Stop.id}/start`, cookieRiderA, "POST", {
+          expectedShiftVersion: q08Shift.version,
+          expectedStopVersion: q08Stop.version,
+          clientRequestId: "q08-overlap-start-01",
+        }),
+        () => call(`/api/shifts/${q08Shift.id}/stops/${q08Stop.id}/remove`, cookieDispA, "POST", {
+          version: q08Shift.version,
+        }),
+      );
+      assert.equal(q08Start.status, 201);
+      assert.equal(q08Remove.status, 409);
+      assert.equal(q08Remove.data.code, "ACTIVE_ATTEMPT_LOCK");
+      assert.equal(await prisma.deliveryAttempt.count({ where: { orderId: ord1.id, state: "STARTED" } }), 1);
+      assert.equal((await prisma.shiftStop.findUniqueOrThrow({ where: { id: q08Stop.id } })).releasedAt, null);
+
+      const q09ShiftRes = await call("/api/shifts", cookieDispA, "POST", {
+        startsAt: "2026-12-07 09:00",
+        endsAt: "2026-12-07 11:00",
+        riderId: riderAUser.id,
+        orderIds: [ord4.id],
+        publish: true,
+      });
+      assert.equal(q09ShiftRes.status, 201);
+      const q09Shift = q09ShiftRes.data.shift;
+      const q09Stop = q09ShiftRes.data.stops[0];
+
+      // Q09: overlapping removeShiftStop arrives first, Rider Start arrives second -> remove 200, Start 403 FORBIDDEN (no 500/deadlock)
+      const [q09Remove, q09Start] = await runOverlappingPair(
+        ord4.id,
+        () => call(`/api/shifts/${q09Shift.id}/stops/${q09Stop.id}/remove`, cookieDispA, "POST", {
+          version: q09Shift.version,
+        }),
+        () => call(`/api/rider/shifts/${q09Shift.id}/stops/${q09Stop.id}/start`, cookieRiderA, "POST", {
+          expectedShiftVersion: q09Shift.version,
+          expectedStopVersion: q09Stop.version,
+          clientRequestId: "q09-overlap-start-01",
+        }),
+      );
+      assert.equal(q09Remove.status, 200);
+      assert.equal(q09Start.status, 403);
+      assert.equal(q09Start.data.code, "FORBIDDEN");
+      assert.equal(await prisma.deliveryAttempt.count({ where: { orderId: ord4.id } }), 0);
+      assert.notEqual((await prisma.shiftStop.findUniqueOrThrow({ where: { id: q09Stop.id } })).releasedAt, null);
+
+      // Already-released stop must reject 403 immediately without waiting on Order/User/Shift locks
+      let resolveStaleGateReady;
+      let rejectStaleGateReady;
+      const staleGateReady = new Promise((resolve, reject) => {
+        resolveStaleGateReady = resolve;
+        rejectStaleGateReady = reject;
+      });
+      let releaseStaleGate;
+      const staleGateHold = new Promise((resolve) => {
+        releaseStaleGate = resolve;
+      });
+      const staleGateTx = prisma.$transaction(async (tx) => {
+        try {
+          await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${ord4.id} FOR UPDATE`;
+          resolveStaleGateReady();
+          await staleGateHold;
+        } catch (err) {
+          rejectStaleGateReady(err);
+          throw err;
+        }
+      }, { timeout: 15000 });
+      try {
+        await staleGateReady;
+        const staleStart = await call(`/api/rider/shifts/${q09Shift.id}/stops/${q09Stop.id}/start`, cookieRiderA, "POST", {
+          expectedShiftVersion: q09Shift.version,
+          expectedStopVersion: q09Stop.version,
+          clientRequestId: "q09-already-released-01",
+        });
+        assert.equal(staleStart.status, 403);
+        assert.equal(staleStart.data.code, "FORBIDDEN");
+      } finally {
+        releaseStaleGate();
+        await Promise.allSettled([staleGateTx]);
+      }
+    });
   } finally {
     await prisma.$disconnect();
   }

@@ -115,15 +115,26 @@ export async function startDelivery(rider: HubActor, shiftId: string, stopId: st
   const { clientRequestId, expectedShiftVersion, expectedStopVersion } = input;
   const { userId: riderId, hubId } = rider;
   return getPrisma().$transaction(async tx => {
-    // Serialize Start with a concurrent Start or a change to this assignment/order.
+    // Lock in canonical Order -> User -> Shift -> ShiftStop order to avoid deadlocks with F02/F03.
+    const preStop = await tx.shiftStop.findFirst({
+      where: { id: stopId, shiftId, releasedAt: null, order: { hubId }, shift: visibleShift(rider) },
+      select: { orderId: true },
+    });
+    if (!preStop) throw new DeliveryError(403, "FORBIDDEN");
+
+    await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${preStop.orderId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${riderId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Shift" WHERE id = ${shiftId} FOR UPDATE`;
+
     const [target] = await tx.$queryRaw<{ orderId: string; shiftVersion: number; stopVersion: number; status: string }[]>`
       SELECT s."orderId", h.version AS "shiftVersion", s.version AS "stopVersion", o.status
-      FROM "Shift" h JOIN "ShiftStop" s ON s."shiftId" = h.id
+      FROM "ShiftStop" s
+      JOIN "Shift" h ON h.id = s."shiftId"
       JOIN "Order" o ON o.id = s."orderId" AND o."hubId" = h."hubId"
       JOIN "User" u ON u.id = h."riderId" AND u."hubId" = h."hubId"
       WHERE h.id = ${shiftId} AND s.id = ${stopId} AND h."hubId" = ${hubId}
         AND h."riderId" = ${riderId} AND u.role = 'RIDER' AND h.state = 'PUBLISHED' AND s."releasedAt" IS NULL
-      FOR UPDATE OF h, s, o, u`;
+      FOR UPDATE OF s`;
     if (!target) throw new DeliveryError(403, "FORBIDDEN");
     const { orderId } = target;
     const key = { riderId, orderId, clientRequestId };

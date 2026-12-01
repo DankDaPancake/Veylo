@@ -19,13 +19,34 @@ export async function recordEvent(rider: HubActor, id: string, form: FormData) {
   const proof = action === "success" ? await readProof(form.get("photo")) : null;
 
   return getPrisma().$transaction(async (tx) => {
+    // Lock in canonical Order -> User -> Shift -> ShiftStop -> DeliveryAttempt order.
+    const preAttempt = await tx.deliveryAttempt.findFirst({
+      where: {
+        id,
+        riderId: rider.userId,
+        rider: { role: "RIDER", hubId: rider.hubId },
+        stop: {
+          releasedAt: null,
+          order: { hubId: rider.hubId },
+          shift: { hubId: rider.hubId, riderId: rider.userId, state: "PUBLISHED" },
+        },
+      },
+      select: { orderId: true, riderId: true, shiftId: true, stopId: true },
+    });
+    if (!preAttempt) throw new DeliveryError(403, "FORBIDDEN");
+
+    await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${preAttempt.orderId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${preAttempt.riderId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Shift" WHERE id = ${preAttempt.shiftId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "ShiftStop" WHERE id = ${preAttempt.stopId} FOR UPDATE`;
+
     const [order] = await tx.$queryRaw<{ status: string }[]>`
       SELECT o.status FROM "Order" o JOIN "DeliveryAttempt" a ON o.id=a."orderId"
       JOIN "User" u ON u.id=a."riderId" AND u."hubId"=o."hubId"
       JOIN "Shift" h ON h.id=a."shiftId" AND h."riderId"=u.id AND h."hubId"=o."hubId"
       JOIN "ShiftStop" s ON s.id=a."stopId" AND s."releasedAt" IS NULL
       WHERE a.id=${id} AND u.id=${rider.userId} AND u.role='RIDER' AND o."hubId"=${rider.hubId} AND h.state='PUBLISHED'
-      FOR UPDATE OF o,h,s,u,a`;
+      FOR UPDATE OF a`;
     if (!order) throw new DeliveryError(403, "FORBIDDEN");
     const current = await tx.deliveryAttempt.findUniqueOrThrow({
       where: { id },
