@@ -32,7 +32,7 @@ export default async function ShiftPage({ params }: PageProps<"/rider/shifts/[sh
         <span className={s.sequence}>{stop.sequence}</span>
         <span className={s.grow}><strong>{stop.order.deliveryAddress}</strong><small>{stop.order.orderCode} · {stop.activeAttempt ? "In progress" : recommendation === null ? (stop.order.eligible ? "Open stop" : "Unavailable") : rankedIds.has(stop.id) ? "Ready to start" : "Unavailable"}{stop.id === suggestion?.stopId ? " · Suggested" : ""}</small></span>
         <span aria-hidden="true">→</span>
-      </Link>{suggestion && stop.id === suggestion.stopId && reason && <details><summary>View reason</summary>
+      </Link>{suggestion && stop.id === suggestion.stopId && reason && <details><summary className="min-h-[44px]">View reason</summary>
         <p>{label}{suggestion.windowEndMs !== null ? ` · Closes ${clock(new Date(suggestion.windowEndMs))}` : ""}{suggestion.distanceMeters !== null ? ` · Estimated ${Math.round(suggestion.distanceMeters)} m straight-line distance` : ""}.</p>
         {compared && <p>Compared with next-ranked stop #{compared.sequence} ({compared.order.orderCode}).</p>}
         {reason.missing.includes("WINDOW") && <p>Delivery window unavailable for this comparison.</p>}
