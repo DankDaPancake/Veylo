@@ -48,6 +48,12 @@ Original course handouts, broader research, obsolete exports, and older setup no
 
 - [Technology Stack and System Context](analysis-and-design/Technology-System-Context.md), [PDF](analysis-and-design/Technology-System-Context.pdf), [verification record](test/pa4-system-context/README.md)
 
+## PA4 containers, components and deployment
+
+- [Containers and Deployment (BOOYAH-36)](analysis-and-design/Containers-and-Deployment.md), [PDF](analysis-and-design/Containers-and-Deployment.pdf)
+- [Frontend and Backend Components (BOOYAH-37)](analysis-and-design/Frontend-Backend-Components.md), [PDF](analysis-and-design/Frontend-Backend-Components.pdf)
+- [PA4 architecture verification record](test/pa4-architecture/README.md)
+
 ## PA3 shared change record
 
 - Canonical A/B ledger: [Changes.md](Changes.md), [Changes.pdf](Changes.pdf), [source mapping and verification](test/pa3-shared-changes/README.md). Integrates BOOYAH-23/26/27; reviewed by Group 09 (21 November 2026).
