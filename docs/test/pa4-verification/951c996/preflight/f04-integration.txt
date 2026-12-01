@@ -1,0 +1,21 @@
+▶ UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed closure
+  ✔ arrival, invalid and oversized proof, accepted photo, guarded bytes and immutable intake (3144.9146ms)
+  ✔ three distinct failures, no count for abort/replay, atomic redispatch and explicit closure (1863.7887ms)
+  ✔ concurrent capacity change: redispatch acquires the shift first (222.1491ms)
+  ✔ concurrent capacity change: edit acquires the shift first (136.6822ms)
+✔ UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed closure (6496.7879ms)
+▶ UC11–12: assigned work, authorization, Start and recovery on a local DB
+  ✔ only assigned published work appears in sequence (2229.7701ms)
+  ✔ direct reads and Start deny other Rider, Dispatcher and anonymous callers (176.3138ms)
+  ✔ draft, release, stale versions and cancelled order create no attempts (177.0685ms)
+  ✔ concurrent Start, lost acknowledgement, fresh key and reload keep one timestamp (137.4497ms)
+  ✔ a replay reports the ended attempt; an explicit new Start gets a new ID (88.2765ms)
+✔ UC11–12: assigned work, authorization, Start and recovery on a local DB (3817.3529ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10799.7741
