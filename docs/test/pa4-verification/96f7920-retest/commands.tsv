@@ -1,0 +1,43 @@
+check	start_ict	end_ict	exit	command
+postgres-start	2026-12-03T08:14:04+07:00	2026-12-03T08:14:04+07:00	0	docker run -d --name veylo-96f7920-qa-postgres -p 127.0.0.1:54446:5432 --env-file <private-run-directory>/env postgres:18.7 -c timezone=UTC
+npm-ci	2026-12-03T08:14:04+07:00	2026-12-03T08:14:09+07:00	1	npm ci (full lockfile, offline)
+db-identity	2026-12-03T08:14:42+07:00	2026-12-03T08:14:42+07:00	0	db -Atc SELECT current_database(), current_setting('TimeZone'), current_setting('server_version');
+npm-ci-app	2026-12-03T08:14:51+07:00	2026-12-03T08:14:57+07:00	0	npm ci
+prisma-generate	2026-12-03T08:14:58+07:00	2026-12-03T08:14:59+07:00	0	node --env-file=.env node_modules/prisma/build/index.js generate
+prisma-validate	2026-12-03T08:14:59+07:00	2026-12-03T08:14:59+07:00	0	node --env-file=.env node_modules/prisma/build/index.js validate
+migrate	2026-12-03T08:14:59+07:00	2026-12-03T08:15:00+07:00	0	npm run db:migrate
+seed-pa3	2026-12-03T08:15:00+07:00	2026-12-03T08:15:01+07:00	0	npm run db:seed
+db-check	2026-12-03T08:15:01+07:00	2026-12-03T08:15:01+07:00	0	npm run db:check
+browser-install	2026-12-03T08:15:12+07:00	2026-12-03T08:15:12+07:00	0	npm install --no-save --package-lock=false playwright-core@1.61.0
+unit	2026-12-03T08:15:12+07:00	2026-12-03T08:15:14+07:00	0	npm test
+lint	2026-12-03T08:15:14+07:00	2026-12-03T08:15:18+07:00	0	npm run lint
+typecheck	2026-12-03T08:15:18+07:00	2026-12-03T08:15:20+07:00	0	npm run typecheck
+build	2026-12-03T08:15:20+07:00	2026-12-03T08:15:31+07:00	0	npm run build
+foundation	2026-12-03T08:15:12+07:00	2026-12-03T08:15:33+07:00	0	node --env-file=.env scripts/probe-foundation.mjs
+benchmark	2026-12-03T08:15:33+07:00	2026-12-03T08:15:33+07:00	0	node scripts/benchmark-next-stop.mjs
+health	2026-12-03T08:15:48+07:00	2026-12-03T08:15:48+07:00	0	curl --fail --silent --show-error http://127.0.0.1:3046/api/health
+f02	2026-12-03T08:15:48+07:00	2026-12-03T08:16:01+07:00	0	node --env-file=.env --test --test-concurrency=1 tests/orders.integration.mjs
+seed-pa3-restore	2026-12-03T08:16:01+07:00	2026-12-03T08:16:02+07:00	0	npm run db:seed
+seed-f03	2026-12-03T08:16:02+07:00	2026-12-03T08:16:03+07:00	0	npm run db:seed:pa4
+deadlocks-before	2026-12-03T08:16:03+07:00	2026-12-03T08:16:03+07:00	0	db -Atc SELECT deadlocks FROM pg_stat_database WHERE datname = current_database();
+f03	2026-12-03T08:16:03+07:00	2026-12-03T08:16:27+07:00	0	node --env-file=.env --test --test-concurrency=1 tests/shifts.integration.mjs
+deadlocks-after	2026-12-03T08:16:27+07:00	2026-12-03T08:16:27+07:00	0	db -Atc SELECT deadlocks FROM pg_stat_database WHERE datname = current_database();
+seed-rider	2026-12-03T08:16:27+07:00	2026-12-03T08:16:28+07:00	0	npm run db:seed:rider
+seed-counts-before	2026-12-03T08:16:28+07:00	2026-12-03T08:16:28+07:00	0	db -Atc SELECT (SELECT count(*) FROM "Hub"), (SELECT count(*) FROM "User"), (SELECT count(*) FROM "Account"), (SELECT count(*) FROM "Order"), (SELECT count(*) FROM "Shift"), (SELECT count(*) FROM "ShiftStop"), (SELECT count(*) FROM "PublishedGuide"), (SELECT count(*) FROM "DeliveryAttempt");
+seed-f03-replay	2026-12-03T08:16:28+07:00	2026-12-03T08:16:29+07:00	0	npm run db:seed:pa4
+seed-rider-replay	2026-12-03T08:16:29+07:00	2026-12-03T08:16:30+07:00	0	npm run db:seed:rider
+seed-counts-after	2026-12-03T08:16:30+07:00	2026-12-03T08:16:30+07:00	0	db -Atc SELECT (SELECT count(*) FROM "Hub"), (SELECT count(*) FROM "User"), (SELECT count(*) FROM "Account"), (SELECT count(*) FROM "Order"), (SELECT count(*) FROM "Shift"), (SELECT count(*) FROM "ShiftStop"), (SELECT count(*) FROM "PublishedGuide"), (SELECT count(*) FROM "DeliveryAttempt");
+seed-counts-compare	2026-12-03T08:16:30+07:00	2026-12-03T08:16:30+07:00	0	cmp <private-run-directory>/seed-counts-before.log <private-run-directory>/seed-counts-after.log
+f04-start	2026-12-03T08:16:30+07:00	2026-12-03T08:16:42+07:00	0	node --env-file=.env --test --test-concurrency=1 tests/rider-start.integration.mjs
+f04-resolution	2026-12-03T08:16:42+07:00	2026-12-03T08:16:55+07:00	0	node --env-file=.env --test --test-concurrency=1 tests/delivery-resolution.integration.mjs
+f05	2026-12-03T08:16:55+07:00	2026-12-03T08:17:06+07:00	1	node --env-file=.env --test --test-concurrency=1 tests/next-stop.integration.mjs
+q06-chrome	2026-12-03T08:17:06+07:00	2026-12-03T08:17:07+07:00	1	node --env-file=.env --test --test-concurrency=1 tests/rider-touch-targets.browser.mjs
+f05-retry-server	2026-12-03T08:17:39+07:00	2026-12-03T08:17:39+07:00	0	npm run start -- --port 3046 (readiness: GET /api/health)
+f05-retry	2026-12-03T08:17:39+07:00	2026-12-03T08:17:51+07:00	0	node --env-file=.env --test --test-concurrency=1 tests/next-stop.integration.mjs
+q06-chrome-retry-server	2026-12-03T08:17:51+07:00	2026-12-03T08:17:51+07:00	0	npm run start -- --port 3046 (readiness: GET /api/health)
+q06-chrome-retry	2026-12-03T08:17:51+07:00	2026-12-03T08:17:53+07:00	0	node --env-file=.env --test --test-concurrency=1 tests/rider-touch-targets.browser.mjs
+supplemental-server	2026-12-03T08:17:53+07:00	2026-12-03T08:17:53+07:00	0	npm run start -- --port 3046 (readiness: GET /api/health)
+supplemental	2026-12-03T08:17:53+07:00	2026-12-03T08:17:55+07:00	1	node --env-file=.env generated/qa-96f7920.mjs
+supplemental-retry	2026-12-03T08:18:25+07:00	2026-12-03T08:18:38+07:00	1	node --env-file=.env generated/qa-96f7920.mjs
+supplemental-final	2026-12-03T08:19:02+07:00	2026-12-03T08:19:14+07:00	0	node --env-file=.env generated/qa-96f7920.mjs
+postgres-stop	2026-12-03T08:19:38+07:00	2026-12-03T08:19:38+07:00	0	docker stop veylo-96f7920-qa-postgres

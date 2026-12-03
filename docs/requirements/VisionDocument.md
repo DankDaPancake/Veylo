@@ -2,8 +2,8 @@
 Performed by: Trần Lê Hải (v1.6), Thái Kiệt / Codex (BOOYAH-26 v2.2-review), Lý Huỳnh Minh Đăng / Codex (BOOYAH-27 sections 2-4). Reviewed by: Phạm Công Khánh, Trần Lê Hải, and Group 09 (21 November 2026). Edited by: Antigravity (PDF integration assembly).
 
 **CS300 - CSC13002: Introduction to Software Engineering | Group 09**<br>
-**PA3 Requirements Revision: Deliverable B (based on PA2 v1.6)**<br>
-**Version 2.2-review + BOOYAH-27 integration | Updated: 21 November 2026 | Baseline: v1.6**
+**PA3 Requirements Revision: Deliverable B (based on PA2 v1.6; PA4 Workflow 1 consistency update)**<br>
+**Version 2.2-review + BOOYAH-27 integration | PA4 update: 3 December 2026 | Baseline: v1.6**
 
 ## 1. Introduction
 Performed by: Trần Lê Hải. Reviewed by: Lý Huỳnh Minh Đăng. Edited by: Phạm Công Khánh.
@@ -145,9 +145,9 @@ Dispatchers use the reporting view to track shift progress, order completion rat
 Performed by: Lý Huỳnh Minh Đăng. Reviewed by: Trần Lê Hải. Edited by: Phạm Công Khánh.
 
 #### Workflow 1: Order Dispatch and Delivery Execution Workflow
-Performed by: Lý Huỳnh Minh Đăng. Reviewed by: Trần Lê Hải and Group 09 (21 November 2026). Edited by: Phạm Công Khánh / Antigravity.
+PA3 baseline: performed by Lý Huỳnh Minh Đăng. Reviewed by: Trần Lê Hải and Group 09 (21 November 2026). Edited by: Phạm Công Khánh / Antigravity. PA4 update: performed by Codex (AI-assisted for Yelgsef; group decision reported by requester on 3 December 2026). Reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-This workflow traces an order from intake and validation through shift assignment, field execution, attempt recording, and final shift reporting.
+This workflow traces an order from intake and validation through shift assignment, field execution, and attempt recording. A saved outcome sends the Rider directly to the remaining-stop decision; Dispatcher monitoring and eligible failed-Order resolution run separately. F08 reporting is planned/design-only and follows only the Rider's no-eligible-stops branch.
 
 ```mermaid
 flowchart TD
@@ -162,25 +162,28 @@ flowchart TD
     R1 --> S4[Show next-stop suggestion and published guide preview when available]
     S4 --> R2[Rider selects stop and initiates Delivery Attempt]
     R2 --> S5[Record Attempt start timestamp]
-    S5 --> R3[Rider arrives at stop and records attempt outcome]
-    R3 --> S6{Attempt outcome?}
-    S6 -->|Success| S7[Upload photo POD & mark Attempt Successful]
-    S6 -->|Failed| S8[Select failure reason & mark Attempt Failed]
-    S7 --> D4[Dispatcher inspects updated attempt progress]
-    S8 --> D4
-    D4 --> S10{More assigned stops remaining in shift?}
+    S5 --> S6{Attempt outcome?}
+    S6 -->|Success, after arrival| S7[Save success with valid readable JPEG or PNG POD]
+    S6 -->|Failed| S8[Save reason and comment; before arrival only incorrect or unlocatable address, or unsafe access]
+    S7 --> S10{More eligible assigned stops?}
+    S8 --> S10
+    S7 -.-> D4[Dispatcher monitors saved attempt outcomes independently]
+    S8 -.-> D4
+    S8 -.-> D6{Dispatcher's hub, Order NEW, latest attempt FAILED on an assigned stop, no saved decision or active attempt?}
+    D6 -->|No| D9([No new resolution])
+    D6 -->|Yes| S11{Dispatcher resolution choice?}
+    S11 -->|Re-dispatch: fewer than 3 FAILED attempts; another eligible same-hub destination| D7([Atomically assign the same Order to an eligible DRAFT or PUBLISHED destination Shift; Order remains NEW; preserve full attempt history])
+    S11 -->|Terminal closure with reason| D8([Close the same Order with reason; preserve full attempt history])
     S10 -->|Yes| S4
-    S10 -->|No| S9{Is any failed Order eligible for re-dispatch?}
-    S9 -->|Yes: Retry policy| D3
-    S9 -->|No: Terminal status| D5[Dispatcher reviews final Shift & Rider Performance Reports]
-    D5 --> END([End: Shift Completed])
+    S10 -->|No| D5[PLANNED / DESIGN-ONLY: F08 shift and Rider reports]
+    D5 --> END([End of current Rider work])
 ```
 
 [Rendered PNG](diagrams/workflow-1.svg)
 
-UC11 shows the available previews when the rider opens a published shift. The rider may open UC14 for the recommendation explanation or UC15 for the full guide. The shift list remains usable if either preview is unavailable.
+When the Rider opens a published shift, UC14 explains the suggested stop when a recommendation is available. In UC11, the assigned stop page can show published guidance for a matching hub and normalized address. Full guide search and direct repository access in UC15 remain planned. The Rider can use the shift list even when either preview is unavailable.
 
-After each recorded attempt the rider continues with the next assigned stop until no stops remain. Only then does the dispatcher resolve failed orders through re-dispatch or a terminal decision under FR-04-6. Successful orders do not pass through the re-dispatch decision.
+Success requires a recorded arrival and a valid, readable JPEG or PNG POD. Before arrival, failure is allowed only for an incorrect or unlocatable address or unsafe access. After either saved outcome, the Rider proceeds directly to the remaining-eligible-stops decision. A Dispatcher may resolve a `NEW` Order in their hub if its latest attempt is `FAILED`, its stop remains assigned, and there is no saved decision or active attempt on the Order. Resolution does not wait for the Rider to finish other assigned stops. Re-dispatch requires fewer than three `FAILED` attempts and an eligible destination shift in the same hub. It atomically assigns the same `NEW` Order and preserves its full attempt history. The destination may already be `PUBLISHED`. At the retry limit, terminal closure with a reason remains available. A matching replay returns the saved decision without duplication. A conflicting decision returns `409`. Successful orders bypass failed-order resolution. F08 reporting is planned/design-only and is shown only after the Rider has no eligible assigned stops.
 
 #### Workflow 2: AI-Assisted Location Knowledge Management Workflow
 Performed by: Lý Huỳnh Minh Đăng. Reviewed by: Trần Lê Hải and Group 09 (21 November 2026). Edited by: Phạm Công Khánh / Antigravity.

@@ -1,0 +1,31 @@
+✖ next-stop read eligibility, recorded reference, authorization and immutability (11142.185673ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11390.804795
+
+✖ failing tests:
+
+test at tests/next-stop.integration.mjs:34:1
+✖ next-stop read eligibility, recorded reference, authorization and immutability (11142.185673ms)
+  AssertionError [ERR_ASSERTION]: Real Better Auth sign-in must succeed
+
+  429 !== 200
+
+      at signInAt (file:///home/yelgsef/Learning/HCMUS/SEM7/Intro2SE/Veylo/src/tests/helpers/sign-in.mjs:15:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 3)
+      at async TestContext.<anonymous> (file:///home/yelgsef/Learning/HCMUS/SEM7/Intro2SE/Veylo/src/tests/next-stop.integration.mjs:51:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 429,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

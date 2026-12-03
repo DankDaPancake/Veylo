@@ -1,14 +1,16 @@
 # Veylo · F02 Order Intake
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; PR #16 corrected revision approved by Phạm Công Khánh on 20 November 2026. PA4 update: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Group 09 · PA3 Section D · BOOYAH-20 · Review corrections · 20 November 2026**
+**Group 09 · PA4 Section A · BOOYAH-34 · Revision in progress · 2 December 2026**
 
-This specification covers the Hub Dispatcher goals in Use Case Model view D2, UC05 through UC08. `Dispatcher` is the short name used in the model. An Order is a delivery request that can have several DeliveryAttempts. Each DeliveryAttempt has its own start, arrival and outcome. An unsuccessful attempt alone does not make an Order terminal.
+This specification covers the Hub Dispatcher goals in Use Case Model view D2, UC05 through UC08. `Dispatcher` is the short name used in the model. An Order is a delivery request that can have several DeliveryAttempts. Each DeliveryAttempt has its own start, arrival and outcome. An unsuccessful attempt alone does not make an Order terminal. UC05–UC06 remain the PA3 baseline; this PA4 revision updates UC07–UC08 to match current source. PA3 review history is not a PA4 review; Trần Lê Hải's PA4 review is approved, as confirmed by the requester on 3 December 2026.
+
+**Implementation status.** Order intake and maintenance are represented in the application. The embedded screenshots and prototype states remain design examples and are not evidence that each frame is a current application screen.
 
 Sources are [BOOYAH-20](https://thaikiet291006.atlassian.net/browse/BOOYAH-20) and the PA3 rubric pp. 2–4, Kiệt's BOOYAH-24 `UseCaseModel.md` sections 2, 4.2 and 5–7, and BOOYAH-26 `VisionDocument.md`/`Changes.md` sections 3.2–3.3, 5.1, 5.3 and 6. Screens use Công Khánh's original PrototypeKit with fresh synthetic states. The [prototype guide](prototypes/order-intake/README.md) describes the working copy and evidence commands.
 
 ## UC05 — Create Order Manually
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 **Actor.** Hub Dispatcher. There is no secondary actor.
 
@@ -47,7 +49,7 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 ![S07-02-created · Order created](prototypes/UC05/S07-02-created.png)
 
 ## UC06 — Import Orders from CSV
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 **Actor.** Hub Dispatcher. There is no secondary actor.
 
@@ -113,7 +115,7 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 ![S06-02-conflict · Import · confirmation conflict](prototypes/UC06/S06-02-conflict.png)
 
 ## UC07 — Search and View Orders
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; PR #16 corrected revision approved by Phạm Công Khánh on 20 November 2026. PA4 update: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 **Actor.** Hub Dispatcher. There is no secondary actor.
 
@@ -124,8 +126,8 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 **Basic flow**
 
 1. **07.1** Open Orders. The system scopes the list to the current hub and displays page 1 of the ordered list (`S07-01`).
-2. **07.2** Search by order code, recipient name or phone. Apply optional status or inclusive hub-local start-date filters, or paginate. The system combines filters, sorts by window start then displayed code ascending, and returns page 1 when filters change or the requested page exceeds the range (`S07-01-filtered`, `S07-01-page-2`).
-3. **07.3** Select an order code. The system verifies resource access and shows recipient, delivery address, delivery window, weight, optional metadata and current status, plus the cancellation reason when present (`S07-02` or `S08-03`).
+2. **07.2** Search by order code, recipient name or phone. Apply an optional status filter (`NEW`, `CANCELLED`, `DELIVERED`, or `CLOSED`), an inclusive hub-local start-date filter, or pagination. The system combines filters, sorts by window start then displayed code ascending, and returns page 1 when filters change or the requested page exceeds the range (`S07-01-filtered`, `S07-01-page-2`).
+3. **07.3** Select an order code. The system verifies resource access and shows recipient, delivery address, delivery window, weight, optional metadata, current Order status, and cancellation reason when present (`S07-02` or `S08-03`). For recorded attempts, open the Order's history in delivery monitoring to inspect the linked attempt records, including `ABORTED`; attempt outcomes remain distinct from the Order outcome.
 
 **Alternative and exception flows**
 
@@ -137,7 +139,7 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 | 07.A4 | 07.3 | A direct URL refers to another hub, or there is no permitted resource for the requested code. `S07-01-not-found` shows HTTP 404 without Order or hub details. | Return to the permitted order list. |
 | 07.A5 | 07.1, 07.2 or 07.3 | An unauthorized role or expired session attempts a list, filter or detail action. | Follow [shared access recovery](#shared-access-recovery) and restart at 07.1 when authorized. |
 
-**Postconditions.** Listing, navigation and detail have no mutation. The Dispatcher sees only the authorized hub's data. An unavailable resource discloses no recipient or order detail.
+**Postconditions.** Listing, navigation and detail have no mutation. The Dispatcher sees only the authorized hub's data and can inspect attempt history in delivery monitoring without treating an attempt outcome as the Order status. An unavailable resource discloses no recipient or order detail.
 
 **Special requirements.** D-F02-7 and -8 specify resource authorization and deterministic pagination. N01 covers list/detail runtime performance and N17 covers desktop browser compatibility. This package verifies Chromium layout and interaction, with N05, N06 and N16 represented at prototype level.
 
@@ -156,34 +158,35 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 ![S07-01-filter-error · Orders · invalid date range](prototypes/UC07/S07-01-filter-error.png)
 
 ## UC08 — Update or Cancel Order
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; PR #16 corrected revision approved by Phạm Công Khánh on 20 November 2026. PA4 update: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 **Actor.** Hub Dispatcher. There is no secondary actor.
 
 **Description and trigger.** From a permitted detail, the Dispatcher corrects a `NEW` Order or cancels it with a reason. FR-02-3 governs field validation, FR-02-5 governs conditional changes and FR-01-2 governs access.
 
-**Preconditions.** The Dispatcher is signed in, authorized in the hub and can open the Order. For a successful mutation, the Order must still be current and `NEW` at submit time.
+**Preconditions.** The Dispatcher is signed in, authorized in the hub and can open the Order. Edit and cancellation require a `NEW` Order, the version currently displayed by the form, and no DeliveryAttempt history for that Order. Any attempt state, including `ABORTED`, blocks both operations.
 
 **Basic flow**
 
 1. **08.1** Open the permitted Order detail (`S07-02`). The system displays its current state.
 2. **08.2** Select **Edit order** to change editable fields (`S08-01`). The order code is read-only and omitted from the update payload. Alternatively, select **Cancel order** and enter a reason in the confirmation (`S08-02`).
-3. **08.3** Choose **Save changes** or **Confirm cancellation**. The system rechecks scope, state and whether the record changed concurrently. It validates editable fields or the cancellation reason (D-F02-1, -5, -6 and -7).
+3. **08.3** Choose **Save changes** or **Confirm cancellation**. The system rechecks scope, `NEW` state, version, and absence of any attempt history, then validates editable fields or the cancellation reason (D-F02-1, -5, -6 and -7). If an edited order remains assigned to a shift, a weight change must fit that shift's remaining rider capacity.
 4. **08.4** A successful edit retains code and hub and shows the saved `NEW` detail (`S07-02-updated`). A successful cancellation retains the Order and shows the same order as `CANCELLED` with the saved trimmed reason (`S08-03`). The two evidence frames follow one cancellation of `F02-101` with reason “Synthetic recipient requested cancellation.”
 
 **Alternative and exception flows**
 
 | Branch | From | Condition and visible outcome | Resume or end |
 | --- | --- | --- | --- |
-| 08.A1 | 08.1, 08.2 or 08.3 | The edit is unavailable for the current state, for example `CANCELLED`. `S08-01-blocked` explains the state rule. | Return to detail. |
+| 08.A1 | 08.1, 08.2 or 08.3 | The Order is not `NEW`, or any attempt history exists, including an `ABORTED` attempt. Reject edit/cancellation and explain the eligibility rule. `S08-01-blocked` is a design example. | Return to detail. |
 | 08.A2 | 08.3 | One or more edited fields fail the shared rules. `S08-01-error` preserves entries and links to each invalid field. | Correct at 08.2. |
 | 08.A3 | 08.2 | The Dispatcher selects **Keep order** or **Back to detail** from the cancellation confirmation, or discards an edit. | Return to `S07-02` with no change from the attempted action. |
 | 08.A4 | 08.3 | The trimmed reason has fewer than 5 or more than 300 characters, or contains NUL. `S08-02-error` keeps the text and identifies the reason field. | Correct at 08.2. No state change yet. |
 | 08.A5 | 08.3 | The record was edited since opening the form. `S08-01-conflict` reports a stale update, and `S08-01-conflict-cancel` reports a stale cancellation. | **Reload order** opens the latest `S07-02`. Review it and restart at 08.1. |
-| 08.A6 | 08.3 | The requested order is already `CANCELLED`, for example a concurrent cancellation completed first. `S08-03-already-cancelled` shows the original reason. | Return to the retained detail. The original reason is preserved. |
-| 08.A7 | 08.1, 08.2 or 08.3 | Scope check fails or the session is absent/expired. | Follow [shared access recovery](#shared-access-recovery). No edit or cancellation from the failed request is recorded. |
+| 08.A6 | 08.3 | A proposed weight change on an assigned order exceeds the shift's remaining capacity. Reject the edit and keep the current Order and shift workload. | Reduce the weight or revise the assignment through UC09 for a `DRAFT` shift or UC10 for a `PUBLISHED` shift, then retry with the latest version. |
+| 08.A7 | 08.3 | A concurrent cancellation or other update completed first. Reject the stale submission, reload the latest Order, and show its saved state and cancellation reason when present. | Review the latest detail before another action. |
+| 08.A8 | 08.1, 08.2 or 08.3 | Scope check fails or the session is absent/expired. | Follow [shared access recovery](#shared-access-recovery). No edit or cancellation from the failed request is recorded. |
 
-**Postconditions.** A valid edit updates the same Order. A valid cancellation keeps it available to review with state `CANCELLED` and a reason. Failed, stale and dismissed actions preserve the current stored state. These F02 actions leave DeliveryAttempt vocabulary and behavior to the owning use cases.
+**Postconditions.** A valid edit updates the same Order with a matching version and no attempt history; an assigned-order weight change also preserves shift capacity. A valid cancellation keeps the same Order available to review with state `CANCELLED` and a reason. Any attempt history, failed validation, stale version, or dismissed action leaves the current stored state unchanged.
 
 **Special requirements.** Provide explicit confirmation, keyboard-operable controls and focused error feedback (N16). Enforce session and hub authorization on entry and submit (N05), and use synthetic examples (N06).
 
@@ -210,7 +213,7 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 ![S08-03-already-cancelled · Order already cancelled](prototypes/UC08/S08-03-already-cancelled.png)
 
 ## Shared access recovery
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 - **AUTH.1** FR-01-2 / SRC-01-02. A signed-in user with the wrong role or without an authorized Dispatcher hub receives HTTP `403` (N05). `S07-01-denied` reveals no account, hub or Order details and offers a return to the staff workspace. It ends the attempted access.
 - **AUTH.2** FR-01-2 / SRC-01-02. An absent or expired session is treated as unauthenticated (N05, `401`). `S07-01-session-expired` offers Sign In. After signing in, the Dispatcher starts again from Orders. The attempted operation is not replayed.
@@ -224,7 +227,7 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 ![S07-01-not-found · Order unavailable 404](prototypes/UC07/S07-01-not-found.png)
 
 ## Decision Log
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 The BOOYAH-13 design records Phạm Công Khánh’s local confirmation of D-F02-1–8 on 19 November 2026. His changes-requested review on [PR #16](https://github.com/DankDaPancake/Veylo/pull/16) on 20 November supplies the specific corrections below. PR #16 was subsequently approved by Cee-Ka at `f7f296a` on 20 November 2026 and merged. The approval body does not enumerate separate Kiệt/team confirmations or all AC3–AC5 walkthrough details; those details remain unavailable.
 
@@ -240,7 +243,7 @@ The BOOYAH-13 design records Phạm Công Khánh’s local confirmation of D-F02
 | **D-F02-8** | Combine status, inclusive hub-local window-start dates and a case-insensitive literal keyword in displayed code, recipient name or phone. Sort by window start then displayed code ascending. Page size is 20. Reset an out-of-range page to page 1 and retain current filters. | BOOYAH-13 and BOOYAH-19 list service. PR #16 finding 4. | PR #16 approved; separate confirmation not evidenced |
 
 ## FR, step and screen traceability
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | FR and source | UC and steps/branches | Screen evidence |
 | --- | --- | --- |
@@ -248,18 +251,18 @@ Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công K
 | FR-02-2 / SRC-02-02 · baseline | UC06 06.1–06.4, 06.A1–A8 | `S07-01`, `S06-01`, `S06-02`, `S06-03`, `S07-01-import-cancelled`, `S06-01-file-type`, `S06-01-file-empty`, `S06-01-file-empty-header`, `S06-01-file-header`, `S06-01-file-limit`, `S06-01-file-limit-bytes`, `S06-01-file-format`, `S06-01-file-format-encoding`, `S06-01-file-format-width`, `S06-02-row-errors`, `S06-02-conflict` |
 | FR-02-3 / SRC-02-03 · baseline, details pending | UC05 05.2–05.3/05.A1–A2, UC06 06.2–06.4/06.A1–A6/06.A8, UC08 08.2–08.3/08.A2/08.A4 | `S05-01-error` and `S05-01-duplicate`; UC06 file, record and conflict screens in the row above; `S08-01-error` and `S08-02-error` |
 | FR-02-4 / SRC-02-04 · T07 refinement | UC07 07.1–07.3, 07.A1–A4 | `S07-01`, `S07-01-filtered`, `S07-01-page-2`, `S07-02`, `S07-01-empty`, `S07-01-no-results`, `S07-01-filter-error`, `S07-01-not-found` |
-| FR-02-5 / SRC-02-05 · T07 refinement | UC08 08.1–08.4, 08.A1–A6 | `S07-02`, `S08-01`, `S08-02`, `S07-02-updated`, `S08-03`, `S08-01-blocked`, `S08-01-error`, `S08-02-error`, `S08-01-conflict`, `S08-01-conflict-cancel`, `S08-03-already-cancelled` |
-| FR-01-2 / SRC-01-02 · cross-cutting | UC05 05.A4, UC06 06.A9, UC07 07.A4–A5, UC08 08.A7 | `S07-01-denied`, `S07-01-session-expired`, `S07-01-not-found` (AUTH.1–AUTH.3) |
+| FR-02-5 / SRC-02-05 · T07 refinement | UC08 08.1–08.4, 08.A1–A7 | `S07-02`, `S08-01`, `S08-02`, `S07-02-updated`, `S08-03`, `S08-01-blocked`, `S08-01-error`, `S08-02-error`, `S08-01-conflict`, `S08-01-conflict-cancel`, `S08-03-already-cancelled` |
+| FR-01-2 / SRC-01-02 · cross-cutting | UC05 05.A4, UC06 06.A9, UC07 07.A4–A5, UC08 08.A8 | `S07-01-denied`, `S07-01-session-expired`, `S07-01-not-found` (AUTH.1–AUTH.3) |
 
 ## CSV contract and Section E comparison
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 - The [downloadable template](fixtures/order-intake/orders-template.csv) matches BOOYAH-19’s template byte for byte, including its synthetic example. The [valid fixture](fixtures/order-intake/orders-valid.csv) contains 20 records. The [missing](fixtures/order-intake/orders-header-missing.csv), [duplicate](fixtures/order-intake/orders-header-duplicate.csv) and [unknown](fixtures/order-intake/orders-header-unknown.csv) header fixtures each isolate one failure.
 - The [invalid fixture](fixtures/order-intake/orders-invalid.csv) reports duplicate `order_code` on records 2 and 3. Record 3 also has an invalid phone, address, end time and weight. Record 4 repeats seeded code `F02-500`. The prototype preview reports seven diagnostics across three records and imports zero. The BOOYAH-19 parser returns six diagnostics before database lookup. The prototype separately simulates the same-hub lookup and the confirmation-time race. Neither simulation writes to PostgreSQL.
 - Source comparison used the [BOOYAH-13 contract on dev](https://github.com/DankDaPancake/Veylo/blob/84bc0d813605706329d44d1ed72f24956960d5b2/openspec/changes/f02-order-intake/design.md) and the [BOOYAH-19 order modules at c0906d0](https://github.com/DankDaPancake/Veylo/tree/c0906d06704653456ec8b592e338f6abcf952e22/src/lib/orders), plus the import, detail and cancel routes at the same revision. Source inspection confirms the access codes, edit-version checks, displayed-code ordering and page fallback. The prototype displays simulated HTTP statuses. Runtime guard, transaction and reload evidence remain pending for AC4.
 
 ## Verification and reviewer handoff
-Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex for task owner Trần Lê Hải. Reviewed by: Phạm Công Khánh (Cee-Ka; PR #16 corrected revision approved on 20 November 2026 at f7f296a). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Jira AC | Local evidence | Reviewer action |
 | --- | --- | --- |
@@ -275,6 +278,6 @@ Reviewer findings 1–6 are addressed in D-F02-1, D-F02-4, D-F02-2/3, D-F02-7/8 
 
 
 ## Archive verification — 21 November 2026
-Performed by: Codex (AI). Reviewed by: Phạm Công Khánh and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Codex (AI). Reviewed by: Phạm Công Khánh and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 The requester authorized syncing after code checks and archiving with 21/21 tasks marked complete. [PR #16](https://github.com/DankDaPancake/Veylo/pull/16) was approved by Cee-Ka at `f7f296a4ea510660c15a83be27be3d8adf84785d` on 20 November 2026 at 09:18:55 UTC and merged at 09:19:14 UTC. This establishes PR approval, without inventing a detailed walkthrough transcript or separate team confirmation. See the [archive code-check evidence](../../test/booyah20-archive/README.md), [synced main spec](../../../openspec/specs/order-intake-prototype/spec.md) and [archived tasks](../../../openspec/changes/archive/2026-11-21-booyah-20-f02-order-intake-uc05-uc08/tasks.md).

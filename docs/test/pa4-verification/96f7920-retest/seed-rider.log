@@ -1,0 +1,5 @@
+
+> veylo@0.1.0 db:seed:rider
+> node --env-file-if-exists=.env prisma/seed-rider.ts
+
+T05 v0.1 ready: shift-pa4-a01, two ordered stops, two Riders and one Dispatcher.

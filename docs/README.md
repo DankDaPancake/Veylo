@@ -32,17 +32,25 @@ Original course handouts, broader research, obsolete exports, and older setup no
 
 ## PA3 detailed vision
 
-- [Vision Document (integrated BOOYAH-26 + BOOYAH-27)](requirements/VisionDocument.md) and [PDF](requirements/VisionDocument.pdf)
+- [Vision Document (PA3 baseline integrated BOOYAH-26 + BOOYAH-27; PA4 Workflow 1 consistency update)](requirements/VisionDocument.md) and [PDF](requirements/VisionDocument.pdf)
 - [Vision sections 2–4 (BOOYAH-27)](requirements/Vision-Sections-2-4.md) and [PDF](requirements/Vision-Sections-2-4.pdf)
 
-## PA3 use-case model and specifications
+## Use-case model and specifications
 
-- Use-Case Model (BOOYAH-24): [Markdown](analysis-and-design/use-cases/UseCaseModel.md), [PDF](analysis-and-design/use-cases/UseCaseModel.pdf)
+The PA3 package remains the historical baseline. The Use-Case Model, F02, F03/F05, and F04/F08 Markdown/PDF pairs below contain the BOOYAH-34 PA4 Section A revision; F01 and F06/F07 retain their PA3 scope. The requester confirmed Hải's approval of the PA4 documentation review on 3 December 2026.
+
+- Use-Case Model (BOOYAH-24; PA4 revision BOOYAH-34): [Markdown](analysis-and-design/use-cases/UseCaseModel.md), [PDF](analysis-and-design/use-cases/UseCaseModel.pdf)
 - F01 Access and Administration (UC01–UC04): [Markdown](analysis-and-design/use-cases/UC-F01-Access.md), [PDF](analysis-and-design/use-cases/UC-F01-Access.pdf), [source and verification](test/f01-deliverables/README.md). Includes 18 original screens and one authorized supplementary result screen; reviewed by Group 09 (21 November 2026).
 - F02 Order Intake (UC05–UC08): [Markdown](analysis-and-design/use-cases/UC-F02-Orders.md), [PDF](analysis-and-design/use-cases/UC-F02-Orders.pdf)
 - F03 & F05 Shift Planning and Next-Order Recommendation (UC09–UC10, UC14): [Markdown](analysis-and-design/use-cases/UC-F03-F05-Shifts.md), [PDF](analysis-and-design/use-cases/UC-F03-F05-Shifts.pdf)
 - F04 & F08 Delivery Execution and Reporting (UC11–UC13, UC19): [Markdown](analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.md), [PDF](analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.pdf)
 - F06 & F07 Location Guides and AI Normalization (UC15–UC16, UC18): [Markdown](analysis-and-design/use-cases/UC-F06-F07-Guides.md), [PDF](analysis-and-design/use-cases/UC-F06-F07-Guides.pdf)
+
+### PA4 Section A — BOOYAH-34
+
+- Single PA4 change ledger: [Markdown](pa4/Changes.md), [PDF](pa4/Changes.pdf)
+- [Use-case source and QA handoff](test/booyah-34/README.md)
+- The PA3 [shared change ledger](Changes.md) and [PDF](Changes.pdf) remain unchanged; include `docs/pa4/Changes.md` as the one PA4 change ledger.
 
 ## PA4 technology and system context
 
