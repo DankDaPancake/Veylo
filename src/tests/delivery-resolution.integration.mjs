@@ -86,6 +86,10 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
     "arrival, invalid and oversized proof, accepted photo, guarded bytes and immutable intake",
     async () => {
       const a = await start(stopIds[0]);
+      const proof = "/api/dispatch/proof/" + a;
+      const pendingProof = await response(proof, dispatcher);
+      assert.equal(pendingProof.status, 404);
+      assert.deepEqual(await pendingProof.json(), { code: "NOT_FOUND" });
       assert.equal((await event(a, "arrive", {}, other)).status, 403);
       assert.equal((await event(a, "arrive", {}, dispatcher)).status, 403);
       assert.equal(
@@ -130,10 +134,14 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
         [200, 200],
       );
       assert.equal((await event(a, "failure", { reason: "REFUSED" })).status, 409);
-      const proof = "/api/dispatch/proof/" + a;
       assert.deepEqual(Buffer.from(await (await response(proof, dispatcher)).arrayBuffer()), bytes);
       assert.equal((await response(proof, rider)).status, 403);
-      assert.equal((await response(proof, outside)).status, 404);
+      const outsideProof = await response(proof, outside);
+      assert.equal(outsideProof.status, 403, "A Dispatcher outside the proof's hub is forbidden under N05");
+      assert.deepEqual(await outsideProof.json(), { code: "FORBIDDEN" });
+      const unknownAttempt = await response("/api/dispatch/proof/" + id + "-missing", outside);
+      assert.equal(unknownAttempt.status, 403);
+      assert.deepEqual(await unknownAttempt.json(), { code: "FORBIDDEN" });
       assert.equal(
         (await db.order.findUniqueOrThrow({ where: { id: orderIds[0] } })).status,
         "DELIVERED",
