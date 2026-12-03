@@ -1,0 +1,116 @@
+{
+  "candidateSha": "f8110b0cbcdf6dd0f72e3cb2c40f0bff08ba5d31",
+  "srcIdenticalTo": "96f7920ac29cfd4702afd402334a5479b9556616",
+  "executedAt": "2026-12-03T09:48:56.202Z",
+  "database": {
+    "name": "veylo_demo",
+    "tz": "UTC",
+    "pg_version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+  },
+  "q12Transfer": {
+    "sourceShiftId": "cmx7dhe8y0000njyuujnd4htk",
+    "destinationShiftId": "cmx7dhe9z0003njyu30c3cfi2",
+    "transferredOrderId": "cmx3ihhzy000bcxyu562i4433",
+    "sourceVersionBefore": 1,
+    "sourceVersionAfter": 2,
+    "destinationVersionBefore": 1,
+    "destinationVersionAfter": 2,
+    "transferHttpStatus": 200,
+    "dispatcherReload": {
+      "sourceStops": [
+        {
+          "id": "cmx7dhe910001njyue684iy1i",
+          "sequence": 1,
+          "orderId": "cmx3ihhzy0008cxyurln4azvv"
+        }
+      ],
+      "destinationStops": [
+        {
+          "id": "cmx7dhea00004njyuarfns3oh",
+          "sequence": 1,
+          "orderId": "cmx3ihhzy0009cxyu7tty0t97"
+        },
+        {
+          "id": "cmx7dheb80005njyuig1anelx",
+          "sequence": 2,
+          "orderId": "cmx3ihhzy000bcxyu562i4433"
+        }
+      ]
+    },
+    "riderReload": {
+      "sourceStops": [
+        {
+          "id": "cmx7dhe910001njyue684iy1i",
+          "sequence": 1,
+          "orderId": "cmx3ihhzy0008cxyurln4azvv"
+        }
+      ],
+      "destinationStops": [
+        {
+          "id": "cmx7dhea00004njyuarfns3oh",
+          "sequence": 1,
+          "orderId": "cmx3ihhzy0009cxyu7tty0t97"
+        },
+        {
+          "id": "cmx7dheb80005njyuig1anelx",
+          "sequence": 2,
+          "orderId": "cmx3ihhzy000bcxyu562i4433"
+        }
+      ]
+    },
+    "dbReadback": {
+      "ord4StopRows": [
+        {
+          "id": "cmx7dhe930002njyubs38r5lc",
+          "shiftId": "cmx7dhe8y0000njyuujnd4htk",
+          "orderId": "cmx3ihhzy000bcxyu562i4433",
+          "sequence": 2,
+          "version": 2,
+          "releasedAt": "2026-12-03T09:48:57.134Z"
+        },
+        {
+          "id": "cmx7dheb80005njyuig1anelx",
+          "shiftId": "cmx7dhe9z0003njyu30c3cfi2",
+          "orderId": "cmx3ihhzy000bcxyu562i4433",
+          "sequence": 2,
+          "version": 1,
+          "releasedAt": null
+        }
+      ],
+      "liveOwnershipCount": 1
+    }
+  },
+  "q09StatusChecks": {
+    "revokedAssignmentStart": {
+      "status": 403,
+      "code": "FORBIDDEN",
+      "attemptCountAfter": 0
+    },
+    "stillAuthorizedStaleVersionStart": {
+      "status": 409,
+      "code": "STALE_ASSIGNMENT",
+      "observedShiftVersion": 1,
+      "currentDbShiftVersion": 2,
+      "attemptCountAfter": 0
+    }
+  },
+  "replaceRiderOverlap": {
+    "orderingA_startFirst": {
+      "startStatus": 201,
+      "replaceRiderStatus": 409,
+      "replaceRiderCode": "ACTIVE_ATTEMPT_LOCK",
+      "dbRiderId": "cmx3ihhzc0000cxyuiymehcb8",
+      "startedAttemptCount": 1,
+      "deadlocksDelta": 0
+    },
+    "orderingB_replaceFirst": {
+      "replaceRiderStatus": 200,
+      "newRiderId": "cmx3ihhzj0002cxyu4lppwkhw",
+      "newShiftVersion": 2,
+      "startStatus": 403,
+      "startCode": "FORBIDDEN",
+      "attemptCount": 0,
+      "deadlocksDelta": 0
+    }
+  }
+}
