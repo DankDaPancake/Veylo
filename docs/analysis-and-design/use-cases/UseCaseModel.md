@@ -1,9 +1,9 @@
 # Veylo - Use-Case Model
 PA3 baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Group 09 | PA4 Section A | BOOYAH-34 | Revision in progress | 3 December 2026**
+**Group 09 | PA4 Section A | BOOYAH-34 | Documentation revision complete | 3 December 2026**
 
-This document retains the PA3 model's 18 active user-goal use cases, five Mermaid views, and FR-to-UC traceability while reconciling implementation status and state vocabulary for PA4. Use-case IDs, actors, relationships, and the one-hub scope remain unchanged. Prior November reviews apply to the PA3 baseline; this PA4 revision has not been reviewed by Trần Lê Hải.
+This document retains the PA3 model's 18 active user-goal use cases, five Mermaid views, and FR-to-UC traceability while reconciling implementation status and state vocabulary for PA4. Use-case IDs, actors, relationships, and the one-hub scope remain unchanged. Prior November reviews apply to the PA3 baseline; the requester confirmed on 3 December 2026 that Trần Lê Hải approved this PA4 documentation revision. This does not certify the remaining BOOYAH-45 integrated QA coverage.
 
 ## 1. Scope and evidence
 PA3 baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 revision by Codex for Yelgsef; review by Trần Lê Hải approved (requester-confirmed on 3 December 2026); edited by Codex.

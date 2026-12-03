@@ -1,7 +1,7 @@
 # Shift planning and next-order recommendation
 PA3 baseline: performed by Phạm Công Khánh / Codex and reviewed by Trần Lê Hải and Group 09 on 21 November 2026. PA4 update: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Group 09 · PA4 Section A · BOOYAH-34 · Revision in progress · 2 December 2026**
+**Group 09 · PA4 Section A · BOOYAH-34 · Documentation revision complete · 3 December 2026**
 
 This PA4 revision aligns UC09, UC10, and UC14 with the current source snapshot. PA3 review history applies only to the baseline; Trần Lê Hải's PA4 documentation review is approved, as confirmed by the requester on 3 December 2026. The Light-theme screens in `prototypes/kit/` are synthetic design examples, not captures of the current application UI.
 

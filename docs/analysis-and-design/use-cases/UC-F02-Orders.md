@@ -1,7 +1,7 @@
 # Veylo · F02 Order Intake
 PA3 baseline: performed by Codex for Trần Lê Hải; PR #16 corrected revision approved by Phạm Công Khánh on 20 November 2026. PA4 update: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Group 09 · PA4 Section A · BOOYAH-34 · Revision in progress · 2 December 2026**
+**Group 09 · PA4 Section A · BOOYAH-34 · Documentation revision complete · 3 December 2026**
 
 This specification covers the Hub Dispatcher goals in Use Case Model view D2, UC05 through UC08. `Dispatcher` is the short name used in the model. An Order is a delivery request that can have several DeliveryAttempts. Each DeliveryAttempt has its own start, arrival and outcome. An unsuccessful attempt alone does not make an Order terminal. UC05–UC06 remain the PA3 baseline; this PA4 revision updates UC07–UC08 to match current source. PA3 review history is not a PA4 review; Trần Lê Hải's PA4 review is approved, as confirmed by the requester on 3 December 2026.
 

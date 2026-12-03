@@ -80,6 +80,9 @@ for relative in FILES:
         continue
     if raw.startswith(b"\xef\xbb\xbf") or not raw.endswith(b"\n") or b"\r" in raw:
         errors.append(f"{relative}: expected UTF-8 without BOM, LF endings, and final newline")
+    if relative.startswith("docs/analysis-and-design/use-cases/") or relative == "docs/pa4/Changes.md":
+        if "Revision in progress" in content or "has not been reviewed by Trần Lê Hải" in content:
+            errors.append(f"{relative}: stale PA4 documentation status")
     folded = content.casefold()
     contents[relative] = content
     for required in REQUIRED.get(relative, ()):

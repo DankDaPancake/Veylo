@@ -1,7 +1,7 @@
 # Delivery Execution and Reporting
 PA3 baseline: performed by Codex for Trần Lê Hải; reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. PA4 update: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-Group 09 · PA4 Section A · BOOYAH-34 · Revision in progress · 3 December 2026
+Group 09 · PA4 Section A · BOOYAH-34 · Documentation revision complete · 3 December 2026
 
 This specification preserves the PA3 flow and screen IDs while documenting current implementation behavior and gaps. `Order` is the delivery request and its overall outcome. `DeliveryAttempt` is one execution record with its own ID, rider, shift, timestamps, and result. Assignment is the order's work placement in a shift. An unsuccessful attempt can leave the order open. Re-dispatch keeps prior attempts and their attribution. November review statements below describe PA3 history; they are not PA4 review evidence.
 
@@ -619,7 +619,7 @@ PA3 baseline: performed by Codex for Trần Lê Hải; reviewed by Nguyễn Thà
 ## Decision Log
 PA3 baseline attribution: Performed by: Codex (AI-assisted work for Trần Lê Hải). Reviewed by: Nguyễn Thành Trung and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-The entries below record PA3 design decisions reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. This PA4 revision records how current source handles those rules; it is not a new human acceptance of the design or source behavior. Synthetic scenario examples are not production evidence.
+The entries below record PA3 design decisions reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. This PA4 revision records how current source handles those rules. The requester confirmed Hải's approval of the documentation on 3 December 2026; this approval does not certify complete application QA or planned F08 implementation. Synthetic scenario examples are not production evidence.
 
 | ID | Draft decision and rationale | Synthetic example | Affected flows / screens |
 | --- | --- | --- | --- |

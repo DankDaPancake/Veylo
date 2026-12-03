@@ -8,7 +8,7 @@ Performed by: Codex (AI-assisted for task owner Yelgsef). Reviewed by: Trần L�
 - Owned files: four use-case Markdown/PDF pairs, the Vision Markdown/PDF and its native SVG, `docs/pa4/Changes.md` and PDF, `docs/README.md`, this verification record, `check_documents.py`, and the append-only Yelgsef PA4 AI-log entry. Existing Astra audit content is preserved.
 - Completed: reconciled and revised UC13, Workflow 1, the use-case model and the single PA4 ledger; exported six PDFs using `docs/management/pa3/export-pdf.py` in `/tmp/veylo-pa4-export-venv`. No application source or schema changed.
 - Completed checks: the updated checker, local-link checks, scoped text encoding/line-ending/whitespace inspection and `git diff --check` pass; the PA3 `docs/Changes.md` and `docs/Changes.pdf` remain unchanged; the PA4 log entry was read back and its existing index link verified.
-- Approved decision: on 3 December 2026, the requester reported that the group decided to align Vision Workflow 1 with current code. The approved behavior lets the Dispatcher resolve an eligible failed Order while the Rider continues other eligible stops. This is requester-reported; no meeting evidence or new human review is claimed.
+- Approved decision: on 3 December 2026, the requester reported that the group decided to align Vision Workflow 1 with current code. The approved behavior lets the Dispatcher resolve an eligible failed Order while the Rider continues other eligible stops. The group decision is requester-reported; the requester separately confirmed Hải's approval of the documentation on 3 December 2026. No meeting evidence is claimed.
 
 ## Source and QA evidence boundary
 
@@ -16,7 +16,7 @@ Performed by: Codex (AI-assisted for task owner Yelgsef). Reviewed by: Trần L�
 - The existing integrated QA packet tested `951c996ccf0c6ebfec40658bbc664908d5510385`: Q01–Q05, Q07, Q08, and Q10 (Start replay after a lost response) passed; PERM-02 was partial; Q06 and Q09 failed. These are historical results for that SHA.
 - `src/` differs across those SHAs in nine files, including Rider touch-target CSS/layout and delivery/rider concurrency code plus tests. Therefore, the packet is not represented as a full pass for the current source SHA. See the [source QA record](../PA4-F03-F04-verification.md).
 - The active delivery-execution OpenSpec describes eligible failed-order resolution and return to remaining Rider work but contains no all-stops-first gate. It was not changed.
-- The separate replacement-SHA retest ran the production build, F02–F05 HTTP/PostgreSQL suites, Rider mobile Chrome measurements and real Q09 lock overlap. The exercised paths passed. The run records partial Q12 and permission coverage, including a cross-hub shift 404 that still needs status-policy alignment. Full integrated acceptance and Hải sign-off remain pending. [Retest evidence](../pa4-verification/96f7920-retest/README.md)
+- The separate replacement-SHA retest ran the production build, F02–F05 HTTP/PostgreSQL suites, Rider mobile Chrome measurements and real Q09 lock overlap. The exercised paths passed. The run records partial Q12 and permission coverage, including a cross-hub shift 404 that still needs status-policy alignment. Full integrated application acceptance remains pending; Hải's documentation approval is separately requester-confirmed. [Retest evidence](../pa4-verification/96f7920-retest/README.md)
 
 ## PA3 baseline and revision
 
@@ -41,7 +41,7 @@ python3 docs/test/booyah-34/check_documents.py
 
 The check validates local Markdown file links and required scope statements in the Vision, four revised use-case documents, PA4 ledger, index, verification record, and AI log. It also checks that saved outcomes branch directly to Rider progress, only the no-eligible-stops branch reaches planned F08 reports, and the re-dispatch branch has its retry limit, eligible other-shift state, atomic same-Order assignment, resulting `NEW` status, and no forced publication in Mermaid and the SVG. Order closure remains terminal. It does not verify application behavior.
 
-PDFs were exported with the reusable [PA3 exporter](../../management/pa3/export-pdf.py) using an isolated temporary Python environment. The six exported PDFs are the Vision, four revised use-case documents, and [the PA4 ledger](../../pa4/Changes.md). `pdfinfo` reports A4 page counts of 16, 21, 30, 26, 71, and 4 in that order (168 total). The command was:
+PDFs were exported with the reusable [PA3 exporter](../../management/pa3/export-pdf.py) using an isolated temporary Python environment. The six exported PDFs are the Vision, four revised use-case documents, and [the PA4 ledger](../../pa4/Changes.md). `pdfinfo` reports A4 page counts in the final export table below; earlier counts in chronological notes describe their corresponding revisions. The command was:
 
 ```sh
 /tmp/veylo-pa4-export-venv/bin/python docs/management/pa3/export-pdf.py \
@@ -70,7 +70,7 @@ The final independent AI review passed for the prior document state. Five PDFs m
 
 ## 2026-12-03 — Approved Vision Workflow 1 consistency follow-up
 
-The requester reported the group's decision to align Vision with current code. The Mermaid flow and native SVG show the Rider continuing eligible stops while the Dispatcher separately monitors outcomes and may resolve an eligible failed Order without waiting. Success requires arrival and valid readable JPEG/PNG proof; only incorrect/unlocatable address or unsafe access can fail before arrival. Re-dispatch ends with atomic same-Order assignment to an eligible destination that may already be published; closure ends at the Order. Only the Rider's no-eligible-stops branch leads to planned/design-only F08 reporting. The requester reported the decision; meeting evidence and human review of this edit are unavailable.
+The requester reported the group's decision to align Vision with current code. The Mermaid flow and native SVG show the Rider continuing eligible stops while the Dispatcher separately monitors outcomes and may resolve an eligible failed Order without waiting. Success requires arrival and valid readable JPEG/PNG proof; only incorrect/unlocatable address or unsafe access can fail before arrival. Re-dispatch ends with atomic same-Order assignment to an eligible destination that may already be published; closure ends at the Order. Only the Rider's no-eligible-stops branch leads to planned/design-only F08 reporting. The requester reported the decision and subsequently confirmed Hải's documentation approval on 3 December 2026; meeting evidence is not supplied.
 
 ## 2026-12-03 — Source-backed review finding corrections
 
@@ -100,10 +100,24 @@ Sol confirmed that the two A continuation symbols and short Dispatcher monitorin
 
 Sol regenerated the Vision and ledger PDFs and inspected the GdkPixbuf SVG render and `pdftoppm` renders of Vision page 7 and ledger page 4. The revised diagram and table were readable, with no clipped text or obscured connectors. Temporary exports of all six PDFs matched the checked-in paths in the worktree byte for byte using `cmp`. `pdfinfo` confirmed 16/21/30/26/71/4 A4 pages (168 total).
 
-The document checker, local links and Markdown fragments, SVG XML and references, UTF-8/LF/final-newline/whitespace checks including untracked files, and `git diff HEAD --check` passed. The historical PA3 ledger pair and five baseline Markdown files matched the official PA3 submission. This pass includes Sol's verification of its own final edits. Hải's human review and integrated QA for `96f7920` remain pending. See the [PA4 AI log](../../ai-log/PA4/Yelgsef.md#2026-12-03--booyah-34-final-sol-documentation-verification).
+The document checker, local links and Markdown fragments, SVG XML and references, UTF-8/LF/final-newline/whitespace checks including untracked files, and `git diff HEAD --check` passed. The historical PA3 ledger pair and five baseline Markdown files matched the official PA3 submission. This pass includes Sol's verification of its own final edits. At that stage, Hải's human review and integrated QA for `96f7920` were pending; the later requester confirmation below applies to documentation approval only. See the [PA4 AI log](../../ai-log/PA4/Yelgsef.md#2026-12-03--booyah-34-final-sol-documentation-verification).
 
 ## 2026-12-03 — Human documentation review confirmed
 
 The requester confirmed that Trần Lê Hải reviewed and approved the BOOYAH-34 documentation, including the revised use cases, Vision update and PA4 ledger. Earlier pending-review statements in the chronological verification notes describe the status at those earlier stages. Automated QA remains partial as documented in the retest record; this confirmation does not supply unexecuted test results or a GitHub approving review.
 
 The six PDFs were regenerated after recording the requester-confirmed human documentation review. Final A4 page counts (Vision, Model, F02, F03/F05, F04/F08, ledger): 16/21/30/26/71/5 (169 total). PDF text extraction confirms the updated review attribution in each export.
+
+## Final export counts — PR #37 comment follow-up
+
+| Document | A4 pages |
+| --- | ---: |
+| VisionDocument | 16 |
+| UseCaseModel | 21 |
+| UC-F02-Orders | 30 |
+| UC-F03-F05-Shifts | 26 |
+| UC-F04-F08-Delivery-Reporting | 71 |
+| Changes | 5 |
+| **Total** | **169** |
+
+These counts supersede the historical export counts above. All six PDFs were regenerated after the PR comment corrections. Documentation completion and requester-confirmed Hải approval are distinct from the still-partial BOOYAH-45 application QA and the required GitHub human approval.

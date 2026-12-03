@@ -1,5 +1,5 @@
 # Veylo: Vision Document
-Performed by: Trần Lê Hải (v1.6), Thái Kiệt / Codex (BOOYAH-26 v2.2-review), Lý Huỳnh Minh Đăng / Codex (BOOYAH-27 sections 2-4). Reviewed by: Phạm Công Khánh, Trần Lê Hải, and Group 09 (21 November 2026). Edited by: Antigravity (PDF integration assembly).
+Performed by: Trần Lê Hải (v1.6), Thái Kiệt / Codex (BOOYAH-26 v2.2-review), Lý Huỳnh Minh Đăng / Codex (BOOYAH-27 sections 2-4). Reviewed by: Phạm Công Khánh, Trần Lê Hải, and Group 09 (21 November 2026). Edited by: Antigravity (PDF integration assembly). PA4 Workflow 1 update: performed and edited by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (documentation approval confirmed by requester on 3 December 2026).
 
 **CS300 - CSC13002: Introduction to Software Engineering | Group 09**<br>
 **PA3 Requirements Revision: Deliverable B (based on PA2 v1.6; PA4 Workflow 1 consistency update)**<br>
