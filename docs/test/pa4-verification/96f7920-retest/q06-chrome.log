@@ -1,0 +1,30 @@
+✖ Rider stop links and disclosures meet N04 at 360 × 800 (454.360106ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 679.663096
+
+✖ failing tests:
+
+test at tests/rider-touch-targets.browser.mjs:7:1
+✖ Rider stop links and disclosures meet N04 at 360 × 800 (454.360106ms)
+  AssertionError [ERR_ASSERTION]: Rider fixture sign-in
+
+  429 !== 200
+
+      at TestContext.<anonymous> (file:///home/yelgsef/Learning/HCMUS/SEM7/Intro2SE/Veylo/src/tests/rider-touch-targets.browser.mjs:23:10)
+      at runNextTicks (node:internal/process/task_queues:65:5)
+      at process.processImmediate (node:internal/timers:541:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 429,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,19 +1,19 @@
 # Veylo - Use-Case Model
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Group 09 | PA3 Section C | BOOYAH-24 | Version 0.4 (reconciled) | 21 November 2026**
+**Group 09 | PA4 Section A | BOOYAH-34 | Documentation revision complete | 3 December 2026**
 
-This document defines the Veylo Use-Case Model for PA3 Section C: 18 active user-goal use cases across five Mermaid views, FR-to-UC traceability coverage, shared terminology, and state vocabulary.
+This document retains the PA3 model's 18 active user-goal use cases, five Mermaid views, and FR-to-UC traceability while reconciling implementation status and state vocabulary for PA4. Use-case IDs, actors, relationships, and the one-hub scope remain unchanged. Prior November reviews apply to the PA3 baseline; the requester confirmed on 3 December 2026 that Trần Lê Hải approved this PA4 documentation revision. This does not certify the remaining BOOYAH-45 integrated QA coverage.
 
 ## 1. Scope and evidence
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 revision by Codex for Yelgsef; review by Trần Lê Hải approved (requester-confirmed on 3 December 2026); edited by Codex.
 
-Veylo is a responsive web application for delivery-hub staff. This model covers all eight Vision functional groups at specification and prototype level. The PA3 implementation slice covers F02 order intake plus minimum sign-in and Dispatcher/hub authorization; modeling F03-F08 covers analysis and design only.
+Veylo is a responsive web application for delivery-hub staff. The model covers all eight Vision functional groups, but implementation coverage is narrower: sign-in/access support is partial; source paths cover F02 order intake and F03–F05 shift planning, delivery execution, and next-order recommendation. A published guide preview is available only for an assigned stop matching the rider's hub and address. F06 search and guide editing/publication, AI normalization (F07), and reporting metrics (F08) remain planned; UC19 screens are design examples only. These labels describe the source snapshot recorded in the [BOOYAH-34 verification record](../../test/booyah-34/README.md), not a fresh QA result.
 
 Sources: [VisionDocument.md](../../requirements/VisionDocument.md) (PA3 integrated revision of v1.6 + BOOYAH-26/27), PA3 handout Sections C/D, and owner specifications in [UC-F01-Access.md](UC-F01-Access.md), [UC-F02-Orders.md](UC-F02-Orders.md), [UC-F03-F05-Shifts.md](UC-F03-F05-Shifts.md), [UC-F04-F08-Delivery-Reporting.md](UC-F04-F08-Delivery-Reporting.md), and [UC-F06-F07-Guides.md](UC-F06-F07-Guides.md).
 
 ## 2. Actors and system boundary
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Actor | Participation / boundary |
 | --- | --- |
@@ -28,12 +28,12 @@ Recipients and hub management are stakeholders, not additional actors without a 
 <!-- pagebreak -->
 
 ## 3. Use-case catalog and ownership
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 revision: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 IDs remain stable for cross-team handoff. UC17 is reserved as a retired draft ID, not reused. Its AI preparation behavior is covered by UC18 and the resilient note handoff from UC16. This is a modeling proposal for review, not removal of F07.
 
 ### Access and order intake
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | ID / goal | Primary actor | Group / owner task |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh 
 | **UC08** Update or Cancel Order | Dispatcher | F02 / [BOOYAH-20](https://thaikiet291006.atlassian.net/browse/BOOYAH-20) |
 
 ### Planning, delivery and knowledge
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | ID / goal | Primary actor | Group / owner task |
 | --- | --- | --- |
@@ -67,25 +67,25 @@ Ownership and specifications: Đăng (`BOOYAH-22`, [UC-F01-Access.md](UC-F01-Acc
 <!-- pagebreak -->
 
 ## 4. Diagram notation and relationship decisions
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 revision: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-The five views depict one Veylo system. Repeated UC IDs identify the same goal, not duplicate use cases. Ovals are use cases; stick figures are actors; a rectangle is the system boundary. Solid markerless lines show participation, not execution order. A hollow triangle points from a specialized actor to Staff User. A dashed «extend» arrow points from optional behavior to its independently complete base goal.
+The five views depict one Veylo system. Repeated UC IDs identify the same goal, not duplicate use cases. Ovals are use cases; stick figures are actors; a rectangle is the system boundary. Solid markerless lines show participation, not execution order. A hollow triangle points from a specialized actor to Staff User. A dashed «extend» arrow points from optional behavior to its independently complete base goal. The diagram remains a model of the full Vision scope and does not imply that every modeled flow is implemented.
 
 These sources use native `usecase-beta` syntax with pinned Mermaid 12.3.0. Contrary to the older task note, current Mermaid supports use-case diagrams; the syntax is still beta. The exported PNG/SVG and PDF support readers whose Markdown renderer is older. See the [official syntax reference](https://mermaid.js.org/syntax/usecase.html). No UML meaning is inferred from layout position.
 
 | Relationship | One-line reason / condition |
 | --- | --- |
 | Administrator -> Staff User; Dispatcher -> Staff User; Rider -> Staff User (generalization) | Each role can sign in through UC01; only the shared authentication participation is inherited. |
-| UC14 extends UC11 | UC11 shows an available next-stop suggestion when opening a published shift; at EP11-A, the rider may open its explanation via UC14, and the list stays usable without a suggestion. |
-| UC15 extends UC11 | UC11 shows a published same-hub guide preview for an assigned stop when available; at EP11-B, the rider may open the full guide via UC15, and delivery actions stay usable without a guide. |
+| UC14 extends UC11 | The current rider shift view can show a rule-based suggestion; at EP11-A, the rider may open its explanation via UC14, and the list stays usable without a suggestion. |
+| UC15 extends UC11 | The current rider stop view can preview a published guide matched by the rider's hub and the stop address; full guide search and direct access remain planned UC15 behavior. Delivery actions stay usable without a preview. |
 | UC15 also has a direct Rider association | Vision F06 includes a searchable guide repository, so guide lookup remains an independent goal beyond the delivery-list entry point. |
 | No include relationships selected | No mandatory reusable actor-goal subroutine is needed at this abstraction level. Sign-in is a precondition, validation/logging are internal steps, and AI success is optional. |
 | No UC16 include UC17 | Raw-note persistence is the successful end of UC16; an AI timeout, invalid output or exhausted quota must not undo it or prevent manual work. |
 
-The extend entry points describe a proposed model decomposition, not a new minimum-stop rule: no requirement for two remaining stops is introduced. The detailed owner confirms the entry points while reconciling its specification.
+The extend entry points describe model decomposition, not a new minimum-stop rule: no requirement for two remaining stops is introduced. The limited guide preview is implemented; the wider UC15 repository goal remains planned.
 
 ### Model changes from the initial catalog
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Item | Change / reason |
 | --- | --- |
@@ -97,7 +97,7 @@ Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh 
 <!-- pagebreak -->
 
 ### 4.1 Access and administration
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 View D1 | UC01, UC02, UC03, UC04
 
@@ -134,7 +134,7 @@ Rider --|> Staff
 <!-- pagebreak -->
 
 ### 4.2 Order intake and shift planning
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 View D2 | UC05, UC06, UC07, UC08, UC09, UC10
 
@@ -171,7 +171,7 @@ Dispatcher -- UC10
 <!-- pagebreak -->
 
 ### 4.3 Rider delivery work
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 View D3 | UC11, UC12, UC14, UC15, UC16
 
@@ -212,7 +212,7 @@ Extension guards: EP11-A = the rider selects **View reason** for the suggestion 
 <!-- pagebreak -->
 
 ### 4.4 Monitoring and reporting
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 View D4 | UC13, UC19
 
@@ -239,7 +239,7 @@ Dispatcher -- UC19
 <!-- pagebreak -->
 
 ### 4.5 Location knowledge
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 View D5 | UC15, UC16, UC18
 
@@ -274,14 +274,14 @@ UC16 saves the note first. AI preparation may then run asynchronously as interna
 <!-- pagebreak -->
 
 ## 5. Traceability to functional requirements
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 **Functional requirements traceability:** [VisionDocument.md](../../requirements/VisionDocument.md) defines 32 numbered FRs (`FR-01-1` through `FR-08-3`). Each row below maps its FR and original source identifier (`SRC-*`) to active use cases. Detailed revision notes appear in [Changes.md](../../Changes.md).
 
 The matrix includes all eight functional groups, explicit administrative capabilities in Vision sections 3-4, and identified catalog refinements from the owner tasks. "Task proposal" rows are not silently promoted to approved Vision requirements. ALL means the 18 active catalog UCs; UC01 authenticates, while subsequent goals enforce session/role/resource access.
 
 ### F01 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
@@ -292,58 +292,58 @@ Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh 
 | FR-01-5 / SRC-01-05; V1 §3.2, §4.1; T06 | Inspect administrative/operational audit logs. **Baseline.** | UC04 |
 
 ### F02 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
 | FR-02-1 / SRC-02-01; V1 §5.1 F02 | Create one delivery order manually. **Baseline.** | UC05 |
 | FR-02-2 / SRC-02-02; V1 §5.1 F02 | Import multiple orders from structured CSV. **Baseline.** | UC06 |
-| FR-02-3 / SRC-02-03; V1 §5.1 F02 | Validate destination, delivery window, weight and recipient contact data and show errors. **Baseline; limits pending.** | UC05, UC06, UC08 |
-| FR-02-4 / SRC-02-04; T07; V1 workflow 1 | Search/list orders and view details. **Task proposal / refinement.** | UC07 |
-| FR-02-5 / SRC-02-05; T07 | Update or cancel orders under agreed rules. **Task proposal / refinement.** | UC08 |
+| FR-02-3 / SRC-02-03; V1 §5.1 F02 | Validate destination, delivery window, weight and recipient contact data and show errors. **Baseline; intake validation implemented.** | UC05, UC06, UC08 |
+| FR-02-4 / SRC-02-04; T07; V1 workflow 1 | Search/filter orders, view details, and reach attempt history through delivery monitoring. **Task refinement implemented.** | UC07 |
+| FR-02-5 / SRC-02-05; T07 | Update or cancel under `NEW` + matching-version + no-attempt-history rules; assigned-order weight edits must preserve shift capacity. **Task refinement implemented.** | UC08 |
 
 ### F03 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
-| FR-03-1 / SRC-03-01; V1 §5.1 F03 | Organize validated orders into shifts and assign active riders using capacity/zone context. **Baseline.** | UC09 |
-| FR-03-2 / SRC-03-02; V1 §5.1 F03 | Inspect an interactive list/route overview and rebalance workload or stop order before publication. **Baseline.** | UC09 |
-| FR-03-3 / SRC-03-03; V1 §5.1 F03; workflow 1 | Publish a shift so the rider can see the assigned work. **Baseline.** | UC09, UC11 |
-| FR-03-4 / SRC-03-04; T08 | Adjust assignments after publication. **Task proposal / refinement.** | UC10 |
+| FR-03-1 / SRC-03-01; V1 §5.1 F03 | Organize eligible validated orders into same-hub shifts and assign active riders against capacity. **Implemented.** | UC09 |
+| FR-03-2 / SRC-03-02; V1 §5.1 F03 | Inspect ordered stops and a route/map overview before publication; keep the list usable when map data is unavailable. **Implemented.** | UC09 |
+| FR-03-3 / SRC-03-03; V1 §5.1 F03; workflow 1 | Publish a versioned shift so its assigned rider can see the ordered work. **Implemented.** | UC09, UC11 |
+| FR-03-4 / SRC-03-04; T08 | Replace a rider, transfer a stop, or remove a stop with version and attempt guards. **Task refinement implemented.** | UC10 |
 
 ### F04 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
-| FR-04-1 / SRC-04-01; V1 §4.1; workflow 1 | View the assigned shift, delivery list and stop details. **Baseline.** | UC11 |
-| FR-04-2 / SRC-04-02; V1 §5.1 F04 | Record attempt initiation and arrival. **Baseline.** | UC12 |
-| FR-04-3 / SRC-04-03; V1 §5.1 F04 | Record successful delivery with photo POD. **Baseline.** | UC12 |
-| FR-04-4 / SRC-04-04; V1 §5.1 F04 | Record a failed attempt with structured reason and comments. **Baseline.** | UC12 |
-| FR-04-5 / SRC-04-05; V1 §5.1 F04 | Preserve each attempt separately from its parent order and retain traceability. **Baseline.** | UC12, UC13, UC19 |
-| FR-04-6 / SRC-04-06; V1 workflow 1; T09 | Monitor attempts and resolve failed orders through re-dispatch or an agreed terminal decision. **Baseline; transition rules pending.** | UC13 |
+| FR-04-1 / SRC-04-01; V1 §4.1; workflow 1 | View the assigned published shift, ordered stops, and stop details. **Implemented.** | UC11 |
+| FR-04-2 / SRC-04-02; V1 §5.1 F04 | Start/resume an attempt and record arrival. **Implemented.** | UC12 |
+| FR-04-3 / SRC-04-03; V1 §5.1 F04 | Record successful delivery with validated JPEG/PNG photo proof up to 5,000,000 bytes. **Implemented.** | UC12 |
+| FR-04-4 / SRC-04-04; V1 §5.1 F04 | Record a failed attempt with a structured reason and the required comment. **Implemented.** | UC12 |
+| FR-04-5 / SRC-04-05; V1 §5.1 F04 | Preserve each attempt separately from its Order and retain traceable history. **Implemented.** | UC12, UC13, UC19 |
+| FR-04-6 / SRC-04-06; V1 workflow 1; T09 | Resolve an eligible latest failed attempt without waiting for the rider's remaining shift stops; preserve current retry, assignment, hub, active-attempt and replay guards. | UC13 |
 
 ### F05 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
-| FR-05-1 / SRC-05-01; V1 §5.1 F05 | Suggest an assigned, unfulfilled stop using time-window urgency, priority and proximity. **Baseline; ranking rules pending.** | UC11, UC14 |
-| FR-05-2 / SRC-05-02; V1 §5.1 F05; T08 | Show an understandable reason for the suggestion and preserve rider choice. **Baseline / task refinement.** | UC14 |
+| FR-05-1 / SRC-05-01; V1 §5.1 F05 | Suggest an eligible assigned stop using window urgency, priority, available distance, and stable sequence/ID tie-breaks. **Implemented.** | UC11, UC14 |
+| FR-05-2 / SRC-05-02; V1 §5.1 F05; T08 | Explain the deciding comparison and preserve rider choice. **Implemented.** | UC14 |
 
 ### F06 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
 | FR-06-1 / SRC-06-01; V1 §5.1 F06 | Search and read published guides covering entrances, parking and security procedures. **Baseline.** | UC15 |
 | FR-06-2 / SRC-06-02; V1 §5.1 F06; workflow 2 | Submit and persist a raw field observation linked to a location. **Baseline.** | UC16 |
 | FR-06-3 / SRC-06-03; V1 §5.1 F06; workflow 2 | Review source content, edit a draft and explicitly approve or reject it. **Baseline.** | UC18 |
-| FR-06-4 / SRC-06-04; V1 §5.1 F06; workflow 2 | Make only approved, published location guidance from the rider's own hub available to authorized riders. **Baseline; hub audience clarified 19 November.** | UC11, UC15, UC18 |
+| FR-06-4 / SRC-06-04; V1 §5.1 F06; workflow 2 | Make approved same-hub published guidance available. UC11 currently has only the assigned-stop hub/address preview; repository search and guide publishing remain planned. | UC11, UC15, UC18 |
 
 ### F07 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
@@ -352,18 +352,20 @@ Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh 
 | FR-07-3 / SRC-07-03; V1 §5.1 F07; workflow 2 | Preserve the raw note and allow manual drafting if AI fails or times out. **Baseline.** | UC16, UC18 |
 
 ### F08 coverage
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Source ID / reference | Capability / source status | Use cases |
 | --- | --- | --- |
-| FR-08-1 / SRC-08-01; V1 §5.1 F08 | View shift progress and rider performance information. **Baseline.** | UC13, UC19 |
-| FR-08-2 / SRC-08-02; V1 §5.1 F08 | Distinguish order completion/success rates from delivery-attempt counts and rates. **Baseline; formulas pending.** | UC19 |
-| FR-08-3 / SRC-08-03; V1 §5.1 F08 | Report average attempt durations and frequent failure causes. **Baseline; event rules pending.** | UC19 |
+| FR-08-1 / SRC-08-01; V1 §5.1 F08 | View shift progress and rider performance information. **Monitoring exists; reporting is planned.** | UC13, UC19 |
+| FR-08-2 / SRC-08-02; V1 §5.1 F08 | Distinguish Order outcomes from DeliveryAttempt counts/rates. **UC19 design only.** | UC19 |
+| FR-08-3 / SRC-08-03; V1 §5.1 F08 | Report average attempt durations and frequent failure causes. **UC19 design only.** | UC19 |
 
 ### Reverse coverage and owner reconciliation
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-| Use case | Source clauses (plus FR-01-2 / SRC-01-02 authorization) | Final owner check |
+All dates in the final column below are PA3 owner-review records dated 21 November 2026; they do not review this PA4 revision. The requester confirmed on 3 December 2026 that Trần Lê Hải approved the PA4 documentation review.
+
+| Use case | Source clauses (plus FR-01-2 / SRC-01-02 authorization) | PA3 owner review recorded (historical) |
 | --- | --- | --- |
 | UC01 | FR-01-1 / SRC-01-01 | Reviewed (21 Nov 2026) |
 | UC02 | FR-01-3 / SRC-01-03 | Reviewed (21 Nov 2026) |
@@ -386,15 +388,15 @@ Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh 
 
 All 32 numbered FRs and their source clauses map to an active use case, and every active use case maps back to at least one FR and source clause.
 
-### Scope exclusions and deferred implementation
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+### Scope exclusions and implementation boundary
+PA3 baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 revision: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-F03-F08 remain modeled for PA3 C/D even though their implementation is later. Current scope excludes continuous GPS, fleet-wide VRP, live carrier APIs, native mobile apps and payment/COD banking. BOOYAH-26 reconciles broad task mentions to CSV/photo POD and human planning. Excel/JSON import, signature POD, automatic clustering/map override and multi-hub expansion are not added FRs. No numbered FR is excluded from the model; later implementation is distinct from exclusion.
+All Vision use cases remain modeled, but F03–F05 are now represented in source alongside F02. UC11 includes only an implemented published-guide preview for an assigned stop; full F06 guide search and edit/publication, F07 AI drafting, and F08 reporting metrics remain outside the current implementation. Continuous GPS, fleet-wide VRP, live carrier APIs, native mobile apps, payment/COD banking, Excel/JSON import, signature POD, automatic clustering/map override, and multi-hub product scope remain excluded. Modeling or showing a prototype does not claim implementation.
 
 <!-- pagebreak -->
 
 ## 6. Shared glossary and state vocabulary
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 glossary baseline: performed by Thái Kiệt / Codex and reviewed by Lý Huỳnh Minh Đăng and Group 09 on 21 November 2026. PA4 state update: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 | Term | Meaning and boundary |
 | --- | --- |
@@ -402,36 +404,35 @@ Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh 
 | DeliveryAttempt | A particular execution record linked to one order, with responsible rider, event times and outcome. Starting, arriving and finishing belong to this record. |
 | Shift | A bounded set of work planned and published for a rider; publication makes assigned work available according to the agreed access rules. |
 | Assignment | The relationship between an order, a shift and its rider. It is distinct from executing an attempt; reassignment rules must account for active attempts. |
-| Hub | The operational context for staff and delivery work. One operating hub is the current scope proposal; authorization isolation fixtures do not expand product scope. |
+| Hub | The operational context for staff and delivery work. Product scope is one operating hub; other hubs appear only as authorization fixtures. |
 | Location | The place to which raw observations and published access instructions relate; not a recipient identity or an individual delivery attempt. |
 | Raw Note | The original rider observation retained with its source/location reference, including uncertainty. It is not automatically public guidance. |
 | AI Draft | An unapproved structured interpretation of a raw note. It can be incomplete or uncertain and may be rejected or replaced by manual drafting. |
 | Manual Draft | A draft prepared by the dispatcher from retained source content, including when AI is unavailable. It follows the same review/publication boundary. |
 | Published Guide | Location guidance explicitly approved for publication by a dispatcher. Rejected/unapproved drafts are not rider-visible published guides. |
-| POD | Proof of delivery; Vision F04 specifies a photo for success. Allowed file types, limits and completion rules belong to BOOYAH-14. |
-| Re-dispatch | A dispatcher decision to arrange another delivery opportunity while preserving earlier attempt records; exact eligibility is not defined here. |
-| Next-order recommendation | An explainable rule-based suggestion for assigned unfulfilled work; not the AI note-normalization feature. |
+| POD | Proof of delivery; the implemented success path accepts readable JPEG/PNG up to 5,000,000 bytes after arrival. |
+| Re-dispatch | A dispatcher decision to arrange another delivery opportunity for the same Order while preserving prior attempt records. The current source requires a `NEW` Order, its latest `FAILED` attempt on an assigned stop, no prior resolution or active attempt, fewer than three failed attempts, and an eligible destination in the same hub. Resolution does not wait for the rider's other shift stops. |
+| Next-order recommendation | An explainable rule-based suggestion for eligible assigned work; its distance anchor is the latest successful or failed attempt with valid coordinates in the same rider's shift. If no such attempt exists, distance is unavailable. It is not the AI note-normalization feature. |
 | Source clause / FR / UC | A SRC ID locates a coverage clause; an FR ID belongs to the authoritative Vision; a UC ID identifies an actor goal. These identifiers are not interchangeable. |
 
-### State reconciliation register
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+### Current implementation state vocabulary
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-This table distinguishes source labels and conceptual states from approved implementation enums. It is not a transition specification. Do not implement it as a database enum or infer timing/limits from it.
+The following are the current Prisma enums in `src/prisma/schema.prisma`. They describe persisted vocabulary, not a complete transition policy. Order, DeliveryAttempt, and Shift lifecycles remain distinct.
 
-| Entity | Vocabulary to reconcile | Authority / unresolved point |
+| Entity | Current states | Boundary / observed behavior |
 | --- | --- | --- |
-| Order | NEW, CANCELLED are proposed in F02 tasks; terminal outcomes and other labels are not fixed here. | BOOYAH-20 with BOOYAH-13; BOOYAH-14 for failed-order resolution. Final shared set pending. |
-| DeliveryAttempt | Started, arrived, successful, failed are observable milestones/outcomes from Vision; cancellation and in-progress naming remain open. | BOOYAH-14; retain per-attempt outcome and event times separately from Order. |
-| Shift | Draft, published, completed are conceptual lifecycle terms in the catalog/tasks. | BOOYAH-21; exact transitions and editability pending. |
-| Note / AI processing | Note persisted; processing; AI unavailable/failed; manual drafting available. | BOOYAH-15; a job failure does not mark the saved note as lost or rejected. |
-| Guide draft | Unapproved, rejected, approved/published occur in Vision workflow 2; exact approval/publication transaction and version labels need alignment. | BOOYAH-15; never equate a completed AI response with publication. |
+| Order | `NEW`, `CANCELLED`, `DELIVERED`, `CLOSED` | A failed or aborted attempt does not itself change the Order. Successful delivery sets `DELIVERED`; dispatcher terminal resolution sets `CLOSED`; intake cancellation sets `CANCELLED`. |
+| DeliveryAttempt | `STARTED`, `ARRIVED`, `SUCCESSFUL`, `FAILED`, `ABORTED` | Each attempt retains its own events and outcome. `ABORTED` remains history and does not count as a successful/failed completion for next-stop eligibility. |
+| Shift | `DRAFT`, `PUBLISHED`, `COMPLETED` | Draft work is dispatcher-only; publication exposes the assignment to its rider. Completed shifts are read-only for the documented assignment changes. |
+| Note / guide | No raw-note or draft lifecycle is implemented. The current source has an already published guide lookup keyed by hub and normalized address. | Raw note capture, AI draft processing, review/rejection, and guide search/publication remain planned. UC11's limited preview is implemented. |
 
-A generic "failed" field shared by orders, attempts and AI jobs is prohibited by the glossary distinction. Final status spelling follows the F02 OpenSpec contract (`NEW`, `CANCELLED` in `openspec/specs/order-intake/spec.md`) and owner specifications.
+The state sets come from the current schema; use-case rules and implementation status are summarized in the [PA4 ledger](../../pa4/Changes.md). This documentation does not add database structure or a new transition requirement.
 
 <!-- pagebreak -->
 
 ## 7. Shared use-case specification template
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 Use this structure for every active catalog ID across the Section D specifications. Shared screens may be reused through explicit references.
 
@@ -470,7 +471,7 @@ Review record: <reviewer/date; walked flows; findings>
 ```
 
 ### Flow and prototype completeness checklist
-Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex.
+PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 - Every basic and relevant alternative flow identifies its entry/branch step, observable outcome and resume/termination point.
 - Every UI step/state maps to an embedded screenshot; service-only steps reference the relevant visible processing/error state instead of inventing a screen for an internal job.

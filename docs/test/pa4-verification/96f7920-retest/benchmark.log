@@ -1,0 +1,15 @@
+{
+  "command": "node scripts/benchmark-next-stop.mjs",
+  "fixture": "100 synthetic candidates; reference 2026-12-01T10:00:00+07:00",
+  "warmups": 100,
+  "samples": 1000,
+  "p50Ms": 0.012453000000000713,
+  "p95Ms": 0.024324000000000012,
+  "maxMs": 0.13838300000000459,
+  "node": "v24.22.2",
+  "platform": "linux 7.0.0-44-generic",
+  "arch": "x64",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX",
+  "logicalCpus": 20,
+  "totalMemoryBytes": 24902696960
+}

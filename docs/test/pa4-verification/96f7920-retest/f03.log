@@ -1,0 +1,16 @@
+▶ F03 shift planning, post-publication revisions, and AC3 concurrency verification
+  ✔ RBAC and cross-hub isolation deny unauthorized callers (57.01656ms)
+  ✔ AC1 (UC09): plan, swap stops, reject invalid/over-capacity/stale, publish, and reload as Rider (239.431549ms)
+  ✔ AC2 (UC10): rider replacement, atomic stop transfer, stop removal, and completed read-only (192.132932ms)
+  ✔ AC3: both concurrent orderings of Start vs reassignment (93.011799ms)
+  ✔ PR #25 review regressions: invalid bodies, tiny weights, FAILED vs ABORTED eligibility, multi-shift rider query, and transactional PATCH snapshot (115.509467ms)
+  ✔ BOOYAH-45 Q08 & Q09: real concurrent Rider Start vs removeShiftStop without deadlocks (189.526483ms)
+✔ F03 shift planning, post-publication revisions, and AC3 concurrency verification (23926.619693ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24031.640173

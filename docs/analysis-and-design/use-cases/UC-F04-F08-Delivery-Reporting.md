@@ -1,14 +1,14 @@
 # Delivery Execution and Reporting
-**Performed by:** Codex (AI-assisted work for Trần Lê Hải). **Reviewed by:** Nguyễn Thành Trung and Group 09 (21 November 2026). **Edited by:** Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. PA4 update: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-PA3 Section D · [BOOYAH-14](https://thaikiet291006.atlassian.net/browse/BOOYAH-14) · Review draft
+Group 09 · PA4 Section A · BOOYAH-34 · Documentation revision complete · 3 December 2026
 
-This English specification documents synthetic rider and dispatcher flows. `Order` means the delivery request and its overall outcome. `DeliveryAttempt` means one execution record with its own ID, rider, shift, timestamps and result. Assignment means the order's work placement in a shift. An unsuccessful attempt can leave the order open. Re-dispatch keeps prior attempts and their attribution.
+This specification preserves the PA3 flow and screen IDs while documenting current implementation behavior and gaps. `Order` is the delivery request and its overall outcome. `DeliveryAttempt` is one execution record with its own ID, rider, shift, timestamps, and result. Assignment is the order's work placement in a shift. An unsuccessful attempt can leave the order open. Re-dispatch keeps prior attempts and their attribution. November review statements below describe PA3 history; they are not PA4 review evidence.
 
-**Sources.** [BOOYAH-24 use-case model](https://thaikiet291006.atlassian.net/browse/BOOYAH-24) and [BOOYAH-26 Vision](https://thaikiet291006.atlassian.net/browse/BOOYAH-26) supplied local editions 0.2 and 2.0-review. The Jira-linked review editions 0.4 and 2.2-review were unavailable for comparison. [BOOYAH-14](https://thaikiet291006.atlassian.net/browse/BOOYAH-14) and [BOOYAH-21](https://thaikiet291006.atlassian.net/browse/BOOYAH-21) clarify EP11-A: show a returned suggestion automatically, and open its explanation on selection. [BOOYAH-15](https://thaikiet291006.atlassian.net/browse/BOOYAH-15) owns UC15 guide publication and access. [F02 contract](../../../openspec/changes/archive/2026-11-21-f02-order-intake/specs/order-intake/spec.md) owns Order intake, scoped access and NEW/CANCELLED behavior. [F03 contract](UC-F03-F05-Shifts.md) owns published assignments, sequence and changes subject to active-attempt locks. The [working kit and capture instructions](prototypes/delivery-execution-reporting/README.md) derive from Phạm Công Khánh's BOOYAH-25 PrototypeKit.
+**Implementation status and sources.** UC11–UC13 are represented by current source paths. UC19 is not implemented: its report screens and metric definitions remain design examples. The source checks are summarized in the [BOOYAH-34 verification record](../../test/booyah-34/README.md), including the distinction between the tested QA candidate and current source SHA. Vision 2.2 and the archived F02, F03/F05, and F04/F08 contracts are used as requirements references; the current application guide is not evidence that prototype images are live UI.
 
 ## UC11 — View Assigned Shift and Deliveries
-**Performed by:** Codex (AI-assisted work for Trần Lê Hải). **Reviewed by:** Nguyễn Thành Trung and Group 09 (21 November 2026). **Edited by:** Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. PA4 update: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 **Primary actor:** Rider. **Description:** View current assigned work and choose an eligible stop. **Trigger:** The rider opens assigned work. **Preconditions:** A valid rider session and hub scope are needed to view assigned work. Any visible shift is published and assigned to this rider.
 
@@ -18,7 +18,7 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 | --- | --- | --- | --- |
 | 1 | FR-03-3, FR-04-1 | The rider opens assigned work. The system verifies session, hub and ownership and shows their published shift. | [S11-01-assigned-work](#s11-01-assigned-work) |
 | 2 | FR-04-1, EP11-A | The system shows the published sequence and automatically shows a suggestion when available. The rider can open the suggested stop or select another eligible stop. Open Why this stop? to view the UC14 explanation. | [S11-01-assigned-work](#s11-01-assigned-work), [S11-01-suggestion-only](#s11-01-suggestion-only) |
-| 3 | FR-04-1, EP11-B | The system shows selected stop details and automatically previews an available published same-hub guide. The rider may open its full guidance via UC15. | [S11-02-stop-details](#s11-02-stop-details) |
+| 3 | FR-04-1, EP11-B | The system shows selected stop details and previews an available published guide when its hub and normalized address match. Full guide search and direct repository access remain planned UC15 behavior. | [S11-02-stop-details](#s11-02-stop-details) |
 | 4 | FR-04-1, FR-04-2 | The rider chooses Start delivery. The system opens UC12 for this stop. UC11 itself creates no attempt. | [S11-02-stop-details](#s11-02-stop-details), [S12-01-start-attempt](#s12-01-start-attempt) |
 
 **Alternative flows**
@@ -34,7 +34,7 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 | A7 | FR-04-1, EP11-B | 3 | No available or authorized guide. Hide guide content and retain delivery details and actions regardless of suggestion availability. | 4 or return to 2. | [S11-01-suggestion-only](#s11-01-suggestion-only), [S11-02-guide-unavailable](#s11-02-guide-unavailable), [S11-02-neither-context](#s11-02-neither-context) |
 | A8 | FR-04-1, FR-04-2 | 3 or 4 | A selected stop was removed or transferred. Show it as unavailable and reload assignments. | 1 after refresh. | [S11-06-stop-unavailable](#s11-06-stop-unavailable), [S12-08-stale-assignment](#s12-08-stale-assignment) |
 
-**Postconditions:** The rider knows the currently assigned work or why it is unavailable. Viewing or selecting a stop does not modify order, assignment or attempt. **Special requirements:** 360×800 rider layout, touch controls, no draft or cross-hub data. UC14 and UC15 evidence represents handoff and a synthetic explanation/guide only.
+**Postconditions:** The rider sees only their assigned published work or why it is unavailable. Viewing or selecting a stop does not modify the Order, assignment, or attempt. The current stop page can preview a published guide only for a matching hub and address. **Special requirements:** Scope every read to the assigned rider and hub; no drafts or cross-hub data are disclosed. Embedded S11 states remain design examples.
 
 **Prototype evidence.** State links open the interactive preview at the corresponding frame. Captures, when available, appear alongside this use case.
 
@@ -117,7 +117,7 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 ![S11-07-no-eligible-stops — no eligible stops](prototypes/delivery-execution-reporting/UC11/S11-07-no-eligible-stops.png)
 
 ## UC12 — Record Delivery Attempt
-**Performed by:** Codex (AI-assisted work for Trần Lê Hải). **Reviewed by:** Nguyễn Thành Trung and Group 09 (21 November 2026). **Edited by:** Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. PA4 update: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
 **Primary actor:** Rider. **Description:** Record one assigned delivery attempt and continue through the shift. **Trigger:** The rider selects an eligible stop from UC11. **Preconditions:** Valid rider session and current published assignment. Start must recheck eligibility. Under P01, an existing active attempt can be resumed but not duplicated.
 
@@ -127,10 +127,10 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 | --- | --- | --- | --- |
 | 1 | FR-04-2, FR-04-5 | The rider confirms Start. Recheck the assignment and record a distinct attempt ID and Start timestamp. | [S12-01-start-attempt](#s12-01-start-attempt), [S12-02-started](#s12-02-started) |
 | 2 | FR-04-2 | The rider confirms arrival. Record Arrived with its own timestamp and show the outcome choices. | [S12-03-arrived](#s12-03-arrived) |
-| 3S | FR-04-3 | For success select a photo, inspect the preview and submit a successful outcome with accepted photo evidence. | [S12-04-photo-proof](#s12-04-photo-proof) |
-| 3F | FR-04-4 | For failure choose a structured reason and enter the applicable comment, then submit the attempt outcome. | [S12-05-failure-form](#s12-05-failure-form) |
+| 3S | FR-04-3 | For success, confirm arrival, select a JPEG or PNG photo no larger than 5,000,000 bytes, and submit it. The server checks the media type against the decoded image and performs a full decode before recording success. | [S12-04-photo-proof](#s12-04-photo-proof) |
+| 3F | FR-04-4 | For failure choose a structured reason. Before arrival only an incorrect/unlocatable address or unsafe-access reason is allowed and requires a comment; after arrival, Other also requires a comment. Submit the attempt outcome. | [S12-05-failure-form](#s12-05-failure-form) |
 | 4 | FR-04-3/4/5, AC3 | Confirm the saved attempt outcome. A success marks the order delivered and bypasses failed-order resolution. A failure leaves it open for UC13 and preserves the attempt reason and comment. | [S12-06-success-saved](#s12-06-success-saved), [S12-06-failure-saved](#s12-06-failure-saved) |
-| 5 | FR-04-1, AC3 | Continue to the next eligible assigned stop via UC11, and repeat until none remain. A failed stop does not auto-retry. | [S11-01-assigned-work](#s11-01-assigned-work), [S11-02-neither-context](#s11-02-neither-context), [S11-07-no-eligible-stops](#s11-07-no-eligible-stops) |
+| 5 | FR-04-1 | After saving the outcome, return to UC11. The rider can continue to another eligible assigned stop; a failed stop is not retried automatically. When no eligible stops remain, the rider sees the end-of-work state. | [S11-01-assigned-work](#s11-01-assigned-work), [S11-07-no-eligible-stops](#s11-07-no-eligible-stops) |
 
 **Alternative flows**
 
@@ -138,17 +138,17 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 | --- | --- | --- | --- | --- | --- |
 | A1 | FR-04-2, P04 | 1 | The stop was removed, transferred or cancelled before Start, or a competing change lost to an accepted Start. Reject the stale action or resume the existing attempt, respectively. | UC11 on refresh or resume at 2. | [S12-08-stale-assignment](#s12-08-stale-assignment), [S12-08-active-attempt-conflict](#s12-08-active-attempt-conflict) |
 | A2 | FR-04-2/5, P01/P04 | 1 | A repeat Start or revisit finds an active attempt. Show the same ID and Start time. | 2. | [S12-02-resume-active](#s12-02-resume-active), [S12-10-duplicate-action](#s12-10-duplicate-action) |
-| A3 | FR-04-2/4, P02 | 2 | Cannot confirm arrival due to incorrect or unlocatable address or unsafe access. Allow a reason and required comment; record no Arrived event. Other pre-arrival outcomes are blocked. | 3F, then 4; otherwise stay at 2. | [S12-02-pre-arrival-failure](#s12-02-pre-arrival-failure) |
+| A3 | FR-04-2/4 | 1 or 2 | Before arrival, failure is allowed only for incorrect/unlocatable address or unsafe access and requires a comment. No Arrived event is recorded. Other pre-arrival reasons are rejected. | Submit the allowed failure or stay in the active attempt. | [S12-02-pre-arrival-failure](#s12-02-pre-arrival-failure) |
 | A4 | FR-04-3 | 3S | Photo absent or upload fails. Keep the attempt open and offer replacement or retry. | 3S. | [S12-04-photo-missing](#s12-04-photo-missing), [S12-09-upload-failed](#s12-09-upload-failed) |
 | A5 | FR-04-3, P03 | 3S | Photo is oversized, unsupported or unreadable. Show the specific error before accepting outcome. | 3S after replacement. | [S12-09-photo-too-large](#s12-09-photo-too-large), [S12-09-photo-unsupported](#s12-09-photo-unsupported), [S12-09-photo-unreadable](#s12-09-photo-unreadable) |
 | A6 | FR-04-4, P02 | 3F | Reason missing or required comment missing. Show the associated field error; preserve other entered data. | 3F. | [S12-05-reason-required](#s12-05-reason-required), [S12-05-comment-required](#s12-05-comment-required) |
-| A7 | FR-04-5, P01/P02 | 2, 3S or 3F | Dismiss an outcome form to keep the attempt active, or explicitly confirm abort to preserve an Aborted record and re-enable a still-assigned stop. Dismissing abort confirmation keeps the attempt active. | 2 or UC11. | [S12-05-form-dismissed](#s12-05-form-dismissed), [S12-07-abort-confirmation](#s12-07-abort-confirmation), [S12-07-attempt-aborted](#s12-07-attempt-aborted), [S11-01-assigned-work](#s11-01-assigned-work) |
+| A7 | FR-04-5 | 2, 3S or 3F | Dismissing the outcome form keeps the attempt active. To abort, explicitly confirm; the system retains an `ABORTED` attempt record. A stop with only an `ABORTED` attempt can become eligible again if it remains assigned and its Order is `NEW`. | Resume the active attempt or return to UC11. | [S12-05-form-dismissed](#s12-05-form-dismissed), [S12-07-abort-confirmation](#s12-07-abort-confirmation), [S12-07-attempt-aborted](#s12-07-attempt-aborted), [S11-01-assigned-work](#s11-01-assigned-work) |
 | A8 | FR-04-1, AC3 | 4 | The result is saved but there are no remaining eligible stops. | 5 then end. | [S11-07-no-eligible-stops](#s11-07-no-eligible-stops) |
-| A9 | FR-04-2/5, P04 | 1, 2 or 4 | A duplicate action returns the same recorded start, arrival or outcome. No duplicate attempt or event is created. | Resume the corresponding step from the returned state. | [S12-10-duplicate-action](#s12-10-duplicate-action), [S12-02-resume-active](#s12-02-resume-active), [S12-03-arrived](#s12-03-arrived) |
+| A9 | FR-04-2/5, P04 | 1, 2 or 4 | A matching replay returns the recorded state without creating a duplicate attempt or event. Start recovery reuses the same client request ID; success must supply a valid photo matching the saved digest, and failure must match the saved reason and trimmed comment. Conflicting outcomes are rejected. | Resume the corresponding step from the returned state. | [S12-10-duplicate-action](#s12-10-duplicate-action), [S12-02-resume-active](#s12-02-resume-active), [S12-03-arrived](#s12-03-arrived) |
 | A10 | FR-04-2/5, P04 | 1, 2 or 4 | Before send, report unsent and allow retry. After send without acknowledgement, report unknown and recover the saved state before trying again. | Matching step after refresh/retry. | [S12-10-action-unsent](#s12-10-action-unsent), [S12-10-result-unknown](#s12-10-result-unknown), [S12-10-result-recovered](#s12-10-result-recovered) |
 | A11 | FR-04-2/5 | 1–4 | Session expired or assignment access revoked. Hide work details and require sign-in or a return to authorized assignments. | End or return to UC11. | [S12-11-sign-in](#s12-11-sign-in), [S12-11-access-denied](#s12-11-access-denied) |
 
-**Postconditions:** One confirmed attempt retains the accepted outcome and timestamps. Failed and Aborted remain separate from Order closure. Validation, cancellation of a form and uncertain acknowledgements do not imply success. **Special requirements:** Synthetic photo proof only. P01–P04 are draft review choices, including 5 MB JPEG/PNG, structured reasons, abort and result recovery.
+**Postconditions:** One confirmed attempt retains its outcome and timestamps. Success changes the Order to `DELIVERED`; failure leaves it `NEW` for dispatcher resolution; abort records `ABORTED` without changing Order status. Validation errors and a dismissed form do not imply success. Matching replay requests return the recorded state under the action-specific checks in A9. **Special requirements:** JPEG/PNG only, at most 5,000,000 bytes, readable and matching the declared media type. Require arrival and accepted proof for success. Preserve the source note/reason and enforce the pre-arrival rules above.
 
 **Prototype evidence.** State links open the interactive preview at the corresponding frame. Captures, when available, appear alongside this use case.
 
@@ -315,20 +315,19 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 ![S12-11-access-denied — access denied](prototypes/delivery-execution-reporting/UC12/S12-11-access-denied.png)
 
 ## UC13 — Monitor Attempts and Resolve Failed Orders
-**Performed by:** Codex (AI-assisted work for Trần Lê Hải). **Reviewed by:** Nguyễn Thành Trung and Group 09 (21 November 2026). **Edited by:** Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. PA4 update: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Primary actor:** Hub Dispatcher. **Description:** Inspect a shift and decide what to do with an unresolved failed order. **Trigger:** Dispatcher opens shift monitoring or an unresolved-failure row. **Preconditions:** Valid dispatcher session and authorized hub. Resolution requires an unresolved failure; P01 and F03 lock actions while an attempt is active.
+**Primary actor:** Hub Dispatcher. **Description:** Inspect a shift and decide what to do with an unresolved failed order. **Trigger:** Dispatcher opens delivery monitoring or an order's attempt history. **Preconditions:** Valid dispatcher session and authorized hub. A resolution requires the latest attempt for a `NEW` Order to be `FAILED`, to be the selected attempt, to remain assigned to its stop, to have no prior resolution, and to have no active attempt for that Order.
 
 **Basic flow**
 
 | Step | FR / source | User action and system response | Screen evidence |
 | --- | --- | --- | --- |
-| 1 | FR-08-1, FR-04-6 | Open permitted shift monitoring and display progress, latest attempt and separate order outcome. | [S13-01-monitoring](#s13-01-monitoring), [S13-01-monitoring-min](#s13-01-monitoring-min) |
-| 2 | FR-04-5/6, AC3 | Open an Order with a failed attempt and inspect the chronological attempt history. Delivered orders are visible in monitoring without a resolution action. | [S13-01-monitoring](#s13-01-monitoring), [S13-02-failed-order-history](#s13-02-failed-order-history) |
-| 3R | FR-04-6, P05 | Choose re-dispatch; present destination shift, rider and F03 eligibility. Inspect and confirm the proposed handoff. | [S13-03-redispatch-confirmation](#s13-03-redispatch-confirmation) |
-| 3T | FR-04-6, P05 | Choose terminal closure, enter a reason and explicitly confirm the decision. | [S13-05-terminal-confirmation](#s13-05-terminal-confirmation) |
-| 4R | FR-04-5/6 | Revalidate and record one re-dispatch decision for the same Order. Keep prior attempts. F03 handles the new assignment and publication. The new rider's UC12 Start creates the next attempt. | [S13-04-redispatch-confirmed](#s13-04-redispatch-confirmed) |
-| 4T | FR-04-5/6, AC3 | Revalidate and record one terminal decision and reason. Close the order while keeping every attempt. | [S13-04-terminal-confirmed](#s13-04-terminal-confirmed) |
+| 1 | FR-08-1, FR-04-6 | Open permitted delivery monitoring and inspect progress, latest attempts, and the separate Order outcome. | [S13-01-monitoring](#s13-01-monitoring), [S13-01-monitoring-min](#s13-01-monitoring-min) |
+| 2 | FR-04-5/6 | Open an Order with a failed attempt and inspect its chronological attempt history, including attempt state, rider, shift, event times, failure reason/comment, proof or resolution when present. | [S13-02-failed-order-history](#s13-02-failed-order-history) |
+| 3 | FR-04-6, Vision Workflow 1 | Offer resolution when the Order is `NEW`, this is its latest `FAILED` attempt on an assigned stop, no decision is saved, and no attempt on the Order is active. The dispatcher may act without waiting for the rider's other assigned stops. Delivered Orders bypass this decision. | [S13-01-monitoring](#s13-01-monitoring), [S13-02-failed-order-history](#s13-02-failed-order-history) |
+| 4R | FR-04-6 | Choose re-dispatch to another eligible same-hub shift, inspect the destination, and explicitly confirm. The transaction requires fewer than three `FAILED` attempts, releases the old stop, and assigns the same Order to a new stop atomically while preserving history. The rider sees the new assignment only after that shift is published. | [S13-03-redispatch-confirmation](#s13-03-redispatch-confirmation), [S13-04-redispatch-confirmed](#s13-04-redispatch-confirmed) |
+| 4T | FR-04-6 | Choose terminal closure, enter the required reason, and explicitly confirm. The system sets the same Order to `CLOSED` and retains every attempt. | [S13-05-terminal-confirmation](#s13-05-terminal-confirmation), [S13-04-terminal-confirmed](#s13-04-terminal-confirmed) |
 
 **Alternative flows**
 
@@ -337,13 +336,17 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 | A1 | FR-04-6, FR-08-1 | 1 or 2 | Empty shift or no unresolved failures. Explain which list is empty. Delivered orders do not need resolution. | 1 when selecting another shift, or end. | [S13-06-empty-shift](#s13-06-empty-shift), [S13-06-empty-failure-queue](#s13-06-empty-failure-queue) |
 | A2 | FR-08-1 | 1 | Monitoring fails to load. Show retry without recording an action. | 1. | [S13-07-load-failed](#s13-07-load-failed) |
 | A3 | FR-04-6 | 1–4 | Expired session or out-of-scope hub/role. Show sign-in or access denied and withhold attempt details. | End or 1 after sign-in. | [S13-08-sign-in](#s13-08-sign-in), [S13-08-access-denied](#s13-08-access-denied) |
-| A4 | FR-04-5/6, P01/P05 | 2 or 3R | Already resolved, active attempt or three distinct Failed attempts. Show recorded decision or lock. At the retry limit, leave the order open and make 3T available. | 1, 2 or 3T as applicable. | [S13-02-already-resolved](#s13-02-already-resolved), [S13-09-active-attempt-lock](#s13-09-active-attempt-lock), [S13-09-retry-limit](#s13-09-retry-limit) |
-| A5 | FR-04-6, P05 | 3R or 3T | No F03-eligible rider/shift, or closure reason is missing. Show the constraint and retain current decision options. | 2 or correct 3T. | [S13-09-no-eligible-destination](#s13-09-no-eligible-destination), [S13-05-terminal-reason-required](#s13-05-terminal-reason-required) |
-| A6 | FR-04-6 | 3R or 3T | Dismiss confirmation. No decision, assignment or history changes. | 2. | [S13-09-confirmation-dismissed](#s13-09-confirmation-dismissed) |
-| A7 | FR-04-6, P04 | 4R or 4T | Another dispatcher resolved the failure or the rider started an active attempt before save. Reject the stale action and show the current decision or active lock. | 1 or 2. | [S13-10-concurrent-decision](#s13-10-concurrent-decision), [S13-09-active-attempt-lock](#s13-09-active-attempt-lock) |
+| A4 | FR-04-5/6, P01/P05 | 2 or 4R | Already resolved, an active attempt exists, or three distinct attempts have failed. Show the saved decision or active lock. At the retry limit, keep the Order `NEW` and disable another re-dispatch; make closure available. | 1, 2 or 4T as applicable. | [S13-02-already-resolved](#s13-02-already-resolved), [S13-09-active-attempt-lock](#s13-09-active-attempt-lock), [S13-09-retry-limit](#s13-09-retry-limit) |
+| A5 | FR-04-6, P05 | 4R or 4T | No eligible destination shift exists, or the closure reason is missing. Show the constraint and preserve the current decision options. | 2 or correct 4T. | [S13-09-no-eligible-destination](#s13-09-no-eligible-destination), [S13-05-terminal-reason-required](#s13-05-terminal-reason-required) |
+| A6 | FR-04-6 | 4R or 4T | Dismiss confirmation. No decision, assignment or history changes. | 2. | [S13-09-confirmation-dismissed](#s13-09-confirmation-dismissed) |
+| A7 | FR-04-6, P04 | 4R or 4T | Another dispatcher resolved the failure or the rider started an active attempt before save. Return the saved resolution when the decision and destination shift (re-dispatch) or trimmed reason (closure) match. A conflicting decision returns `409`; otherwise reject a stale action or active-attempt conflict and show the current state. | 1 or 2. | [S13-10-concurrent-decision](#s13-10-concurrent-decision), [S13-09-active-attempt-lock](#s13-09-active-attempt-lock) |
 | A8 | FR-04-5/6, P04 | 4R or 4T | An acknowledgement was lost. Refresh the current decision and recover an already saved result without duplicating it. | Matching 4R/4T result or 2 for another review. | [S13-10-result-unknown](#s13-10-result-unknown), [S13-10-result-recovered](#s13-10-result-recovered) |
 
-**Postconditions:** A confirmed action updates the order decision while retaining attempt history. If re-dispatched, the next assignment must satisfy F03. A blocked/dismissed action does not close or reassign the order. **Special requirements:** 1440×900 dispatcher baseline with 1280×720 comparison. Keep F02 terminal vocabulary and F03 readmission for PR review.
+**Source-aligned resolution behavior:** `src/lib/delivery/dispatch.ts` validates Order=`NEW`, the selected attempt is the latest `FAILED` attempt, its stop is still assigned, no resolution exists, and no attempt on the Order is active. Resolution is available without waiting for the rider's other assigned stops. Re-dispatch additionally requires fewer than three failed attempts and an eligible destination in the same hub; the transaction retains the same Order and all attempt history. A matching saved decision is returned without duplication; a conflicting decision returns `409`.
+
+**Postconditions:** Until a decision commits, the failed Order remains open with its current assignment and attempt history. A confirmed re-dispatch updates the same Order to `NEW`, releases the prior stop, creates a destination stop on another eligible same-hub shift, and retains all attempt history. Rider access follows destination publication. A confirmed closure sets the Order to `CLOSED` with a reason. At three distinct `FAILED` attempts, further re-dispatch is disabled; terminal closure still requires a reason. `ABORTED` attempts do not count toward that limit. A blocked or dismissed action does not close or reassign the Order.
+
+**Special requirements:** Enforce dispatcher and hub authorization; return matching saved decisions without duplication and reject conflicting decisions with `409`; reject stale actions; revalidate destination version and remaining capacity; prevent a decision while an active attempt exists. Screens are design examples, including 1440×900 and 1280×720 layouts.
 
 **Prototype evidence.** State links open the interactive preview at the corresponding frame. Captures, when available, appear alongside this use case.
 
@@ -474,9 +477,11 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 ![S13-10-result-recovered — result recovered](prototypes/delivery-execution-reporting/UC13/S13-10-result-recovered.png)
 
 ## UC19 — View Shift and Rider Reports
-**Performed by:** Codex (AI-assisted work for Trần Lê Hải). **Reviewed by:** Nguyễn Thành Trung and Group 09 (21 November 2026). **Edited by:** Codex.
+PA3 baseline: performed by Codex for Trần Lê Hải; reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. PA4 update: performed by Codex for Yelgsef; reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Primary actor:** Hub Dispatcher. **Description:** Review recorded performance and progress with separate Order and DeliveryAttempt calculations. **Trigger:** Dispatcher opens Reports or follows the link from monitoring. **Preconditions:** Valid dispatcher session and authorized reporting hub. Results depend on the availability and completeness of recorded events.
+**Implementation status:** Planned. The current source has no F08 report query or report route. The metrics, screens, and example values below are design examples, not application output or verified measurement results.
+
+**Primary actor:** Hub Dispatcher. **Description:** Review recorded performance and progress with separate Order and DeliveryAttempt calculations. **Trigger:** In the modeled flow, the dispatcher opens Reports or follows a link from monitoring. **Preconditions:** The proposed report requires an authorized hub and complete event data; this goal is not available in the current application.
 
 **Basic flow**
 
@@ -500,7 +505,7 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 | A8 | FR-08-3, P06 | 3 | No failures or no coded reasons. Explain the empty ranking and count missing reasons separately. | 3. | [S19-08-no-failures](#s19-08-no-failures), [S19-08-missing-reasons](#s19-08-missing-reasons) |
 | A9 | FR-08-3, P06 | 3 | Known reasons tie. Keep both with the same numeric count. | 3. | [S19-08-tied-reasons](#s19-08-tied-reasons) |
 
-**Postconditions:** Report results update for the validated scope. Shift, assignment, Order and attempt records are unchanged. **Special requirements:** Display date/time zone and metric definitions without hover; make missing data distinguishable from measured zero. P06 was reviewed by Group 09 on 21 November 2026.
+**Postconditions (modeled):** Report results update for the selected scope without changing shift, assignment, Order, or attempt records. **Special requirements (design):** Display date/time zone and metric definitions without hover; distinguish missing data from measured zero. P06 and these prototype screens belong to the PA3-reviewed design baseline and do not establish implemented reporting.
 
 **P06 metric definitions.** Range starts at local midnight on the first day and excludes midnight after the last day. Order attribution uses first valid Start and outcome at cutoff. Attempt attribution uses valid outcome time and actual executing shift/rider.
 
@@ -612,9 +617,9 @@ This English specification documents synthetic rider and dispatcher flows. `Orde
 ![S19-08-tied-reasons — tied reasons](prototypes/delivery-execution-reporting/UC19/S19-08-tied-reasons.png)
 
 ## Decision Log
-**Performed by:** Codex (AI-assisted work for Trần Lê Hải). **Reviewed by:** Nguyễn Thành Trung and Group 09 (21 November 2026). **Edited by:** Codex.
+PA3 baseline attribution: Performed by: Codex (AI-assisted work for Trần Lê Hải). Reviewed by: Nguyễn Thành Trung and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-Each entry was reviewed and accepted by Nguyễn Thành Trung and Group 09 on 21 November 2026. Scenario results demonstrate the rules.
+The entries below record PA3 design decisions reviewed by Nguyễn Thành Trung and Group 09 on 21 November 2026. This PA4 revision records how current source handles those rules. The requester confirmed Hải's approval of the documentation on 3 December 2026; this approval does not certify complete application QA or planned F08 implementation. Synthetic scenario examples are not production evidence.
 
 | ID | Draft decision and rationale | Synthetic example | Affected flows / screens |
 | --- | --- | --- | --- |
@@ -622,20 +627,20 @@ Each entry was reviewed and accepted by Nguyễn Thành Trung and Group 09 on 21
 | P02 | Use unreachable, refused, wrong/unlocatable address, unsafe access and Other. Require comment for Other and pre-arrival failure. Permit pre-arrival failure only for address or unsafe access. Preserve active state after form dismissal; explicit abort retains history. | Unsafe access can be saved with a comment and no Arrived event. Exit alone keeps Started/Arrived. | UC12 3F, A3/A6/A7. S12-02, S12-05/07. |
 | P03 | One readable JPEG or PNG up to 5 MB. Preview, replace and retry. Require accepted photo and outcome before success confirmation. | A 1.4 MB synthetic photo is accepted; an oversized file leaves the attempt open. | UC12 3S, A4/A5. S12-04/09. |
 | P04 | Recover lost acknowledgement distinctly from unsent work. Retries converge on one result; revalidate against assignment and concurrent decisions. | If Start was accepted before removal, return an active-attempt lock. If removal happened first, reject the stale Start. | UC12 A1/A2/A9/A10 and UC13 A7/A8. S12-08/10, S13-09/10. |
-| P05 | At most three distinct Failed attempts, excluding Aborted, active and duplicates. A dispatcher may close earlier with reason; at the limit explicit closure is still needed. Keep order identity across re-dispatch. | Three failures disable Re-dispatch while keeping the Order open pending the terminal confirmation. | UC13 3R/3T, A4/A5. S13-03/05/09. |
+| P05 | At most three distinct Failed attempts, excluding Aborted, active and duplicates. A dispatcher may close earlier with reason; at the limit explicit closure is still needed. Keep order identity across re-dispatch. | Three failures disable Re-dispatch while keeping the Order open pending the terminal confirmation. | UC13 4R/4T, A4/A5. S13-03/05/09. |
 | P06 | Scope order cohorts by first valid Start; scope final attempts by executing rider and outcome time. Use a half-open hub-local window and explicit data quality rules. | One delivery across two Order IDs and three final attempts yields 50% order success and 33.3% attempt success. | UC19 1–3 and A3–A9. S19-01/02/05/06/08. |
 
-**Cross-owner decisions:** Reconcile whether F02 can edit or cancel a NEW order after attempt activity, exact future terminal labels, and how F03 admits re-dispatched orders and releases the prior assignment. These questions stay open during this review. After confirmation, update this log, glossary terminology, affected flows, examples and screenshots together.
+**Current source behavior:** F02 edit and cancellation require `NEW`, a matching version, and no attempt history; F03 admits re-dispatch only after the latest failed attempt is eligible, and the transaction preserves the Order ID and prior attempts. Per the requester-reported group decision on 3 December 2026, Vision Workflow 1 now permits the Dispatcher to resolve an eligible failed Order while the Rider continues other eligible stops; see UC13 and the [PA4 ledger](../../pa4/Changes.md). Hải's PA4 documentation review is approved, as confirmed by the requester on 3 December 2026.
 
 ## Verification and handoff
-**Performed by:** Codex (AI-assisted work for Trần Lê Hải). **Reviewed by:** Nguyễn Thành Trung and Group 09 (21 November 2026). **Edited by:** Codex.
+PA3 baseline attribution: Performed by: Codex (AI-assisted work for Trần Lê Hải). Reviewed by: Nguyễn Thành Trung and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-[Synthetic metric checks and reproduction](prototypes/delivery-execution-reporting/README.md#verification) · [OpenSpec task status](../../../openspec/changes/archive/2026-11-21-booyah-14-delivery-execution-reporting/tasks.md)
+[PA3 synthetic metric prototype checks](prototypes/delivery-execution-reporting/README.md#verification) · [OpenSpec task status](../../../openspec/changes/archive/2026-11-21-booyah-14-delivery-execution-reporting/tasks.md)
 
 | Jira criterion | Available evidence and limit |
 | --- | --- |
-| AC1 | Each of the four UCs specifies actors, description, trigger, preconditions, main and alternate branches with resume/end points, postconditions and special requirements. Reviewed by Nguyễn Thành Trung and Group 09 (21 November 2026). |
-| AC2 | Every documented step or branch points to named screen variants. 77/77 PNGs embedded. Reviewed by Nguyễn Thành Trung and Group 09 (21 November 2026). |
+| AC1 | Each of the four PA3 UCs specified actors, description, trigger, preconditions, main and alternate branches with resume/end points, postconditions and special requirements. PA3 review: Nguyễn Thành Trung and Group 09, 21 November 2026. PA4 review: Trần Lê Hải approved (requester-confirmed on 3 December 2026). |
+| AC2 | Each PA3 step/branch pointed to a named screen variant and 77/77 PNGs were embedded in the baseline. These are prototype/design artifacts, not claims that current UI renders every screen. PA4 review: Trần Lê Hải approved (requester-confirmed on 3 December 2026). |
 | AC3 | UC12 steps 4–5 and UC13 alternatives keep failed attempts separate from Order closure. Successful orders bypass resolution and the rider has an explicit continuation or end. |
-| AC4 | UC19 defines units, formulas and event inclusion. The interactive report reads synthetic events, and independent arithmetic checks are recorded with the reproduction instructions. |
-| AC5 | Reviewed and accepted by Nguyễn Thành Trung and Group 09 on 21 November 2026. |
+| AC4 | UC19 defines proposed units, formulas and event inclusion. A standalone prototype reads synthetic events; independent arithmetic checks validate those examples only. The current application has no F08 report route or query. |
+| AC5 | PA3 design review/acceptance was recorded by Nguyễn Thành Trung and Group 09 on 21 November 2026. The requester confirmed on 3 December 2026 that Trần Lê Hải approved the PA4 review. |

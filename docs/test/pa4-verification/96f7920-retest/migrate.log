@@ -1,0 +1,39 @@
+
+> veylo@0.1.0 db:migrate
+> node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "veylo_demo", schema "public" at "127.0.0.1:54446"
+
+4 migrations found in prisma/migrations
+
+Applying migration `20261120000100_f02_shared`
+Applying migration `20261130000100_rider_start`
+Applying migration `20261130000200_delivery_resolution`
+Applying migration `20261130000300_f03_shift_planning`
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.10.1 -> 8.0.0-rc.36                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261120000100_f02_shared/
+    └─ migration.sql
+  └─ 20261130000100_rider_start/
+    └─ migration.sql
+  └─ 20261130000200_delivery_resolution/
+    └─ migration.sql
+  └─ 20261130000300_f03_shift_planning/
+    └─ migration.sql
+
+All migrations have been successfully applied.
