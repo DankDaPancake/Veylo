@@ -205,7 +205,9 @@ export function summarizeReport(input: {
     attempts: attemptMetrics(scoped, window),
     riders: [...byRider].map(([id, attempts]) => ({
       id, name: attempts[0].riderName, attempts: attemptMetrics(attempts, window),
-    })).sort((a, b) => a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id)),
+    })).filter(({ attempts }) =>
+      attempts.successful || attempts.failed || attempts.active || attempts.aborted || attempts.missingOutcome,
+    ).sort((a, b) => a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id)),
     shifts: shifts.filter(shift => shift.startsAt < window.end && shift.endsAt > window.start)
       .map(shift => shiftProgress(shift, window.end.getTime(), historical)),
     historical,

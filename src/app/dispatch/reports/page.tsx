@@ -16,11 +16,13 @@ const reasonName = (code: string) => Object.hasOwn(failureReasons, code)
   ? failureReasons[code as keyof typeof failureReasons]
   : code;
 
+function shiftLabel(shift: { id: string; startsAt: Date; rider: { name: string } }) {
+  return [localInput(shift.startsAt), shift.rider.name, shift.id].join(" · ");
+}
+
 function ReportResults({ data }: { data: ShiftRiderReport }) {
   const { orders, attempts, riders, shifts } = data;
-  const workedAttempts = attempts.successful + attempts.failed;
-  const empty = !orders.total && !workedAttempts && !attempts.active && !attempts.aborted &&
-    !attempts.missingOutcome && !shifts.length;
+  const empty = !orders.total && !riders.length && !shifts.length;
   return (
     <>
       {empty && <p className={s.notice} role="status">No matching activity or published shifts in this scope.</p>}
@@ -88,12 +90,13 @@ function ReportResults({ data }: { data: ShiftRiderReport }) {
         {riders.length ? (
           <div className={s.scroll} tabIndex={0} role="region" aria-label="Rider performance table">
             <table className={s.table}>
-              <thead><tr><th scope="col">Rider</th><th scope="col">Successful</th><th scope="col">Failed</th><th scope="col">Active</th><th scope="col">Aborted</th><th scope="col">Success rate</th><th scope="col">Avg. duration</th></tr></thead>
+              <thead><tr><th scope="col">Rider</th><th scope="col">Successful</th><th scope="col">Failed</th><th scope="col">Active</th><th scope="col">Aborted</th><th scope="col">Missing finish</th><th scope="col">Success rate</th><th scope="col">Avg. duration</th></tr></thead>
               <tbody>{riders.map(rider => (
                 <tr key={rider.id}>
                   <th scope="row">{rider.name}</th>
                   <td>{rider.attempts.successful}</td><td>{rider.attempts.failed}</td>
                   <td>{rider.attempts.active}</td><td>{rider.attempts.aborted}</td>
+                  <td>{rider.attempts.missingOutcome}</td>
                   <td>{percent(rider.attempts.successRate)}</td><td>{minutes(rider.attempts.averageMinutes)}</td>
                 </tr>
               ))}</tbody>
@@ -125,6 +128,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   const values = parsed.values;
   const options = result?.options;
+  const selectedShift = options?.shifts.find(shift => shift.id === values.shift);
+  const selectedRider = options?.riders.find(rider => rider.id === values.rider);
   const retry = new URLSearchParams(Object.entries(values).filter(([, value]) => value));
   return (
     <div className={s.report}>
@@ -136,12 +141,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <label>Through<input type="date" name="to" defaultValue={values.to} required /></label>
         <label>Shift<select name="shift" defaultValue={values.shift}>
           <option value="">All shifts</option>
+          {!options && values.shift && <option value={values.shift}>Shift {values.shift}</option>}
           {options?.shifts.map(shift => (
-            <option key={shift.id} value={shift.id}>{localInput(shift.startsAt)} · {shift.rider.name} · {shift.id}</option>
+            <option key={shift.id} value={shift.id}>{shiftLabel(shift)}</option>
           ))}
         </select></label>
         <label>Rider<select name="rider" defaultValue={values.rider}>
           <option value="">All riders</option>
+          {!options && values.rider && <option value={values.rider}>Rider {values.rider}</option>}
           {options?.riders.map(rider => <option key={rider.id} value={rider.id}>{rider.name}</option>)}
         </select></label>
         <button>Apply filters</button>
@@ -149,12 +156,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       {!parsed.ok && <p className={s.notice} role="alert">{parsed.message}</p>}
       {!result && (
         <p className={s.notice} role="alert">
-          The report could not load. <Link href={route + "?" + retry.toString()}>Retry using the same filters</Link>.
+          The report could not load. <a href={route + "?" + retry.toString()}>Retry using the same filters</a>.
         </p>
       )}
       {result?.report && (
         <>
-          <p className={s.scope}>Scope: {values.from} through {values.to} · {values.shift ? "Selected shift" : "All shifts"} · {options?.riders.find(rider => rider.id === values.rider)?.name ?? "All riders"}</p>
+          <p className={s.scope}>Scope: {values.from} through {values.to} · {selectedShift ? shiftLabel(selectedShift) : "All shifts"} · {selectedRider?.name ?? "All riders"}</p>
           <ReportResults data={result.report} />
         </>
       )}
