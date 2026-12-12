@@ -1,0 +1,464 @@
+{
+  "contractVersion": "0.1.1",
+  "baselineSha": "00556691af0f452676cb9c3e1e127d00807b80d1",
+  "hubs": [
+    {
+      "id": "pa5-hub-a",
+      "purpose": "operating-hub"
+    },
+    {
+      "id": "pa5-hub-b",
+      "purpose": "authorization-test-only"
+    }
+  ],
+  "users": [
+    {
+      "id": "pa5-admin",
+      "role": "ADMIN",
+      "hubId": null,
+      "isActive": true
+    },
+    {
+      "id": "pa5-admin-inactive",
+      "role": "ADMIN",
+      "hubId": null,
+      "isActive": false
+    },
+    {
+      "id": "pa5-dispatcher-a",
+      "role": "DISPATCHER",
+      "hubId": "pa5-hub-a",
+      "isActive": true
+    },
+    {
+      "id": "pa5-rider-a",
+      "role": "RIDER",
+      "hubId": "pa5-hub-a",
+      "isActive": true
+    },
+    {
+      "id": "pa5-rider-b",
+      "role": "RIDER",
+      "hubId": "pa5-hub-a",
+      "isActive": true
+    },
+    {
+      "id": "pa5-rider-inactive",
+      "role": "RIDER",
+      "hubId": "pa5-hub-a",
+      "isActive": false
+    },
+    {
+      "id": "pa5-rider-other-hub",
+      "role": "RIDER",
+      "hubId": "pa5-hub-b",
+      "isActive": true
+    }
+  ],
+  "staffAdministration": [
+    {
+      "case": "active administrator for the operating hub",
+      "actorId": "pa5-admin",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "allow"
+    },
+    {
+      "case": "dispatcher attempts staff administration",
+      "actorId": "pa5-dispatcher-a",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "inactive rider attempts staff administration",
+      "actorId": "pa5-rider-inactive",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "inactive administrator attempts staff administration",
+      "actorId": "pa5-admin-inactive",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "deny"
+    }
+  ],
+  "dispatcherOperations": [
+    {
+      "case": "administrator attempts to open the dispatcher order list",
+      "actorId": "pa5-admin",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "same-hub dispatcher opens the dispatcher order list",
+      "actorId": "pa5-dispatcher-a",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "allow"
+    }
+  ],
+  "guideReads": [
+    {
+      "case": "published same-hub guide",
+      "actorId": "pa5-rider-a",
+      "hubId": "pa5-hub-a",
+      "publication": "published",
+      "expectedAccess": "allow"
+    },
+    {
+      "case": "inactive rider",
+      "actorId": "pa5-rider-inactive",
+      "hubId": "pa5-hub-a",
+      "publication": "published",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "different hub",
+      "actorId": "pa5-rider-other-hub",
+      "hubId": "pa5-hub-a",
+      "publication": "published",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "private draft",
+      "actorId": "pa5-rider-a",
+      "hubId": "pa5-hub-a",
+      "publication": "draft",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "same-hub rider requests a rejected draft",
+      "actorId": "pa5-rider-a",
+      "hubId": "pa5-hub-a",
+      "draftId": "pa5-draft-rejected",
+      "publication": "rejected",
+      "expectedAccess": "deny"
+    }
+  ],
+  "notes": [
+    {
+      "id": "pa5-note-full",
+      "hubId": "pa5-hub-a",
+      "addressKey": "synthetic-atrium-a",
+      "authorId": "pa5-rider-a",
+      "rawText": "Vào cổng phía đông. Gửi xe ở bãi dành cho khách."
+    },
+    {
+      "id": "pa5-note-partial",
+      "hubId": "pa5-hub-a",
+      "addressKey": "synthetic-atrium-b",
+      "authorId": "pa5-rider-a",
+      "rawText": "Vào cổng phía tây."
+    },
+    {
+      "id": "pa5-note-timeout",
+      "hubId": "pa5-hub-a",
+      "addressKey": "synthetic-atrium-c",
+      "authorId": "pa5-rider-a",
+      "rawText": "Gặp lễ tân ở sảnh tầng trệt."
+    }
+  ],
+  "preparations": [
+    {
+      "id": "pa5-prep-success",
+      "noteId": "pa5-note-full",
+      "outcome": "success",
+      "draft": {
+        "visibility": "dispatcher-review",
+        "facts": [
+          {
+            "field": "entrance",
+            "sourceExcerpt": "cổng phía đông"
+          },
+          {
+            "field": "parking",
+            "sourceExcerpt": "bãi dành cho khách"
+          }
+        ],
+        "uncertainty": []
+      },
+      "expected": {
+        "rawNoteRetained": true,
+        "manualFallback": false,
+        "publicationChanged": false
+      }
+    },
+    {
+      "id": "pa5-prep-missing",
+      "noteId": "pa5-note-partial",
+      "outcome": "missing-fact",
+      "draft": {
+        "visibility": "dispatcher-review",
+        "facts": [
+          {
+            "field": "entrance",
+            "sourceExcerpt": "cổng phía tây"
+          }
+        ],
+        "uncertainty": [
+          "parking"
+        ]
+      },
+      "expected": {
+        "rawNoteRetained": true,
+        "manualFallback": false,
+        "publicationChanged": false
+      }
+    },
+    {
+      "id": "pa5-prep-timeout",
+      "noteId": "pa5-note-timeout",
+      "outcome": "timeout",
+      "draft": null,
+      "expected": {
+        "rawNoteRetained": true,
+        "manualFallback": true,
+        "publicationChanged": false
+      }
+    }
+  ],
+  "publishedGuides": [
+    {
+      "id": "pa5-guide-full",
+      "hubId": "pa5-hub-a",
+      "addressKey": "synthetic-atrium-a",
+      "sourceNoteId": "pa5-note-full",
+      "version": 1
+    }
+  ],
+  "rejectedDraft": {
+    "draft": {
+      "id": "pa5-draft-rejected",
+      "hubId": "pa5-hub-a",
+      "noteId": "pa5-note-full",
+      "revision": 2
+    },
+    "decision": {
+      "draftId": "pa5-draft-rejected",
+      "draftRevision": 2,
+      "reviewerId": "pa5-dispatcher-a",
+      "outcome": "rejected",
+      "reason": "The proposed revision omitted the visitor parking instruction.",
+      "decidedAt": "2026-12-21T01:15:00.000Z"
+    },
+    "before": {
+      "rawNoteId": "pa5-note-full",
+      "rawText": "Vào cổng phía đông. Gửi xe ở bãi dành cho khách.",
+      "publishedGuideId": "pa5-guide-full",
+      "publishedGuideVersion": 1
+    },
+    "expected": {
+      "retained": {
+        "rawNoteId": "pa5-note-full",
+        "rawText": "Vào cổng phía đông. Gửi xe ở bãi dành cho khách.",
+        "publishedGuideId": "pa5-guide-full",
+        "publishedGuideVersion": 1
+      },
+      "draftVisibility": "dispatcher-review"
+    }
+  },
+  "stopTransfer": {
+    "order": {
+      "id": "pa5-order-transfer",
+      "hubId": "pa5-hub-a",
+      "status": "NEW"
+    },
+    "stops": [
+      {
+        "id": "pa5-stop-transfer-source",
+        "shiftId": "pa5-shift-first",
+        "orderId": "pa5-order-transfer",
+        "releasedAt": "2026-12-21T01:30:00.000Z"
+      },
+      {
+        "id": "pa5-stop-transfer-destination",
+        "shiftId": "pa5-shift-retry",
+        "orderId": "pa5-order-transfer",
+        "releasedAt": null
+      }
+    ]
+  },
+  "auditEvents": [
+    {
+      "id": "pa5-audit-publish",
+      "action": "guide-publication",
+      "actorId": "pa5-dispatcher-a",
+      "hubId": "pa5-hub-a",
+      "resourceId": "pa5-guide-full",
+      "occurredAt": "2026-12-21T01:00:00.000Z"
+    },
+    {
+      "id": "pa5-audit-reassign",
+      "action": "shift-reassignment",
+      "actorId": "pa5-dispatcher-a",
+      "hubId": "pa5-hub-a",
+      "resourceId": "pa5-stop-transfer-destination",
+      "occurredAt": "2026-12-21T01:30:00.000Z"
+    },
+    {
+      "id": "pa5-audit-attempt",
+      "action": "attempt-recorded",
+      "actorId": "pa5-rider-b",
+      "hubId": "pa5-hub-a",
+      "resourceId": "pa5-attempt-success",
+      "occurredAt": "2026-12-22T07:10:00.000Z"
+    }
+  ],
+  "reporting": {
+    "fullWindow": {
+      "fromInclusive": "2026-12-20T17:00:00.000Z",
+      "toExclusive": "2026-12-22T17:00:00.000Z"
+    },
+    "beforeRetryWindow": {
+      "fromInclusive": "2026-12-20T17:00:00.000Z",
+      "toExclusive": "2026-12-21T17:00:00.000Z"
+    },
+    "emptyWindow": {
+      "fromInclusive": "2026-12-22T17:00:00.000Z",
+      "toExclusive": "2026-12-23T17:00:00.000Z"
+    },
+    "orders": [
+      {
+        "id": "pa5-order-retry",
+        "hubId": "pa5-hub-a",
+        "status": "DELIVERED"
+      }
+    ],
+    "shifts": [
+      {
+        "id": "pa5-shift-first",
+        "hubId": "pa5-hub-a",
+        "riderId": "pa5-rider-a",
+        "state": "PUBLISHED",
+        "startsAt": "2026-12-21T01:00:00.000Z",
+        "endsAt": "2026-12-21T04:00:00.000Z"
+      },
+      {
+        "id": "pa5-shift-retry",
+        "hubId": "pa5-hub-a",
+        "riderId": "pa5-rider-b",
+        "state": "PUBLISHED",
+        "startsAt": "2026-12-22T06:00:00.000Z",
+        "endsAt": "2026-12-22T09:00:00.000Z"
+      }
+    ],
+    "stops": [
+      {
+        "id": "pa5-stop-first",
+        "shiftId": "pa5-shift-first",
+        "orderId": "pa5-order-retry",
+        "releasedAt": "2026-12-21T03:00:00.000Z"
+      },
+      {
+        "id": "pa5-stop-retry",
+        "shiftId": "pa5-shift-retry",
+        "orderId": "pa5-order-retry",
+        "releasedAt": null
+      }
+    ],
+    "attempts": [
+      {
+        "id": "pa5-attempt-failed",
+        "orderId": "pa5-order-retry",
+        "shiftId": "pa5-shift-first",
+        "stopId": "pa5-stop-first",
+        "riderId": "pa5-rider-a",
+        "state": "FAILED",
+        "failureReason": "UNREACHABLE",
+        "startedAt": "2026-12-21T02:00:00.000Z",
+        "arrivedAt": "2026-12-21T02:05:00.000Z",
+        "finishedAt": "2026-12-21T02:20:00.000Z",
+        "proofId": null
+      },
+      {
+        "id": "pa5-attempt-success",
+        "orderId": "pa5-order-retry",
+        "shiftId": "pa5-shift-retry",
+        "stopId": "pa5-stop-retry",
+        "riderId": "pa5-rider-b",
+        "state": "SUCCESSFUL",
+        "failureReason": null,
+        "startedAt": "2026-12-22T07:00:00.000Z",
+        "arrivedAt": "2026-12-22T07:04:00.000Z",
+        "finishedAt": "2026-12-22T07:10:00.000Z",
+        "proofId": "pa5-proof-success"
+      }
+    ],
+    "proofs": [
+      {
+        "id": "pa5-proof-success",
+        "attemptId": "pa5-attempt-success",
+        "mediaType": "image/png"
+      }
+    ],
+    "redispatch": {
+      "attemptId": "pa5-attempt-failed",
+      "destinationStopId": "pa5-stop-retry",
+      "decision": "REDISPATCH",
+      "decidedAt": "2026-12-21T03:00:00.000Z"
+    },
+    "legacyProjection": [
+      {
+        "id": "pa5-legacy-missing-outcome",
+        "state": "FAILED",
+        "startedAt": "2026-12-21T02:00:00.000Z",
+        "finishedAt": null,
+        "seedable": false,
+        "expected": {
+          "includedInOutcomeWindow": false,
+          "includedInDurationAverage": false
+        }
+      }
+    ],
+    "expected": {
+      "fullWindow": {
+        "orders": 1,
+        "deliveredOrders": 1,
+        "orderSuccessRate": 1,
+        "attempts": 2,
+        "successful": 1,
+        "failed": 1,
+        "attemptSuccessRate": 0.5,
+        "averageDurationMinutes": 15
+      },
+      "beforeRetryWindow": {
+        "orders": 1,
+        "deliveredOrders": 0,
+        "orderSuccessRate": 0,
+        "attempts": 1,
+        "successful": 0,
+        "failed": 1,
+        "attemptSuccessRate": 0,
+        "averageDurationMinutes": 20
+      },
+      "firstShiftOnly": {
+        "orders": 1,
+        "deliveredOrders": 1,
+        "orderSuccessRate": 1,
+        "attempts": 1,
+        "successful": 0,
+        "failed": 1,
+        "attemptSuccessRate": 0,
+        "averageDurationMinutes": 20
+      },
+      "retryShiftOnly": {
+        "orders": 0,
+        "deliveredOrders": 0,
+        "orderSuccessRate": null,
+        "attempts": 1,
+        "successful": 1,
+        "failed": 0,
+        "attemptSuccessRate": 1,
+        "averageDurationMinutes": 10
+      },
+      "emptyWindow": {
+        "orders": 0,
+        "deliveredOrders": 0,
+        "orderSuccessRate": null,
+        "attempts": 0,
+        "successful": 0,
+        "failed": 0,
+        "attemptSuccessRate": null,
+        "averageDurationMinutes": null
+      }
+    }
+  }
+}
