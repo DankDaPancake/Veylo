@@ -61,7 +61,7 @@ Thirty warm HTTP requests included authorization, the report read and aggregatio
 
 Performed by Codex for Thái Kiệt. Reviewer: pending (Lý Huỳnh Minh Đăng). Edited by Codex.
 
-Đăng reviews the code and can reproduce the metric definitions and isolated checks using the instructions above. Trung cross-tests the [18 UC19 cases](PA5-UC19-cases.md) under BOOYAH-52. Hải coordinates verification on the combined PA5 build under BOOYAH-53. Shared navigation and any newer historical assignment data are tracked by BOOYAH-47. See the [OpenSpec change](../../openspec/changes/booyah-51-shift-rider-reporting/proposal.md).
+Đăng reviews the code and can reproduce the metric definitions and isolated checks using the instructions above. Kiệt contributes the [18 UC19 cases](PA5-UC19-cases.md) to BOOYAH-52 for Hải to review and consolidate. Hải executes the cases on the combined PA5 build and records the results under BOOYAH-53. Shared navigation and any newer historical assignment data are tracked by BOOYAH-47. See the [OpenSpec change](../../openspec/changes/booyah-51-shift-rider-reporting/proposal.md).
 
 ## Historical reporting retest on 11 December 2026
 

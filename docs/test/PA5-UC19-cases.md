@@ -37,7 +37,7 @@ Performed by Codex for Thái Kiệt. Reviewer: pending. Edited by Codex.
 
 Performed by Codex for Thái Kiệt. Reviewer: pending. Edited by Codex.
 
-Trung cross-tests UC19 under BOOYAH-52. Hải coordinates integrated QA and records the results under BOOYAH-53.
+Kiệt contributes the UC19 cases to BOOYAH-52. Hải reviews and consolidates them there, then executes the cases and records the results under BOOYAH-53.
 
 For BOOYAH-52 consolidation, copy the case ID, name, preconditions, steps and expected result into the course test-case template. Enter the observed result, tester, date and status in the execution record. Export the consolidated Markdown and PDF with the BOOYAH-56 and BOOYAH-57 deliverables.
 
