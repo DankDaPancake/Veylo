@@ -18,6 +18,10 @@ The contract SHALL represent Administrator, Dispatcher, Rider, inactive-account 
 - **WHEN** a consumer uses an inactive rider or a rider from the authorization-test hub to read the operating hub's guide
 - **THEN** the example expects denial and no disclosure of guide content
 
+#### Scenario: An account lacks authority for the requested workspace
+- **WHEN** an inactive Administrator requests staff administration or an active Administrator requests the Dispatcher order list
+- **THEN** the example expects denial in each case
+
 #### Scenario: An operational event is checked
 - **WHEN** QA checks a guide publication, shift reassignment or delivery-attempt event in the synthetic example
 - **THEN** the expected audit record includes the actor ID, event type, affected resource ID and UTC timestamp
@@ -43,7 +47,7 @@ The contract SHALL retain the raw note and its hub and location key throughout p
 
 #### Scenario: A Dispatcher rejects a draft
 - **WHEN** the Dispatcher rejects a draft revision with a reason
-- **THEN** the review records the revision, Dispatcher, decision time and reason, preserves the raw note and current publication, and keeps the rejected draft private
+- **THEN** the review records the revision, Dispatcher, decision time and reason, preserves the raw note and current publication, and denies access to the rejected draft when a Rider from the same hub requests it
 
 ### Requirement: Retry and historical reporting examples
 The reporting fixture SHALL preserve Order, ShiftStop and DeliveryAttempt identities separately. The contract SHALL identify missing historical timestamps explicitly and preserve separate Order and Attempt counts.
@@ -53,8 +57,8 @@ The reporting fixture SHALL preserve Order, ShiftStop and DeliveryAttempt identi
 - **THEN** the counts are one Order, two attempts, one failure and one success, with each attempt attributed to its original shift
 
 #### Scenario: The scope includes only the retry shift
-- **WHEN** the consumer selects the shift on which the Order was retried and excludes the shift on which it first started
-- **THEN** the first-Start Order cohort is empty and the retry remains in that shift's attempt outcomes
+- **WHEN** the consumer selects the retry shift or its Rider, excluding the shift and Rider of the first Start
+- **THEN** the first-Start Order cohort is empty and the retry remains in the selected scope's attempt outcomes
 
 #### Scenario: The cutoff precedes the successful retry
 - **WHEN** the cutoff falls after the failed attempt and before the successful retry

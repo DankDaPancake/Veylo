@@ -1,5 +1,5 @@
 {
-  "contractVersion": "0.1.0",
+  "contractVersion": "0.1.1",
   "baselineSha": "00556691af0f452676cb9c3e1e127d00807b80d1",
   "hubs": [
     {
@@ -19,6 +19,12 @@
       "isActive": true
     },
     {
+      "id": "pa5-admin-inactive",
+      "role": "ADMIN",
+      "hubId": null,
+      "isActive": false
+    },
+    {
       "id": "pa5-dispatcher-a",
       "role": "DISPATCHER",
       "hubId": "pa5-hub-a",
@@ -26,6 +32,12 @@
     },
     {
       "id": "pa5-rider-a",
+      "role": "RIDER",
+      "hubId": "pa5-hub-a",
+      "isActive": true
+    },
+    {
+      "id": "pa5-rider-b",
       "role": "RIDER",
       "hubId": "pa5-hub-a",
       "isActive": true
@@ -61,6 +73,26 @@
       "actorId": "pa5-rider-inactive",
       "targetHubId": "pa5-hub-a",
       "expectedAccess": "deny"
+    },
+    {
+      "case": "inactive administrator attempts staff administration",
+      "actorId": "pa5-admin-inactive",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "deny"
+    }
+  ],
+  "dispatcherOperations": [
+    {
+      "case": "administrator attempts to open the dispatcher order list",
+      "actorId": "pa5-admin",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "same-hub dispatcher opens the dispatcher order list",
+      "actorId": "pa5-dispatcher-a",
+      "targetHubId": "pa5-hub-a",
+      "expectedAccess": "allow"
     }
   ],
   "guideReads": [
@@ -90,6 +122,14 @@
       "actorId": "pa5-rider-a",
       "hubId": "pa5-hub-a",
       "publication": "draft",
+      "expectedAccess": "deny"
+    },
+    {
+      "case": "same-hub rider requests a rejected draft",
+      "actorId": "pa5-rider-a",
+      "hubId": "pa5-hub-a",
+      "draftId": "pa5-draft-rejected",
+      "publication": "rejected",
       "expectedAccess": "deny"
     }
   ],
@@ -180,9 +220,41 @@
       "id": "pa5-guide-full",
       "hubId": "pa5-hub-a",
       "addressKey": "synthetic-atrium-a",
-      "sourceNoteId": "pa5-note-full"
+      "sourceNoteId": "pa5-note-full",
+      "version": 1
     }
   ],
+  "rejectedDraft": {
+    "draft": {
+      "id": "pa5-draft-rejected",
+      "hubId": "pa5-hub-a",
+      "noteId": "pa5-note-full",
+      "revision": 2
+    },
+    "decision": {
+      "draftId": "pa5-draft-rejected",
+      "draftRevision": 2,
+      "reviewerId": "pa5-dispatcher-a",
+      "outcome": "rejected",
+      "reason": "The proposed revision omitted the visitor parking instruction.",
+      "decidedAt": "2026-12-21T01:15:00.000Z"
+    },
+    "before": {
+      "rawNoteId": "pa5-note-full",
+      "rawText": "Vào cổng phía đông. Gửi xe ở bãi dành cho khách.",
+      "publishedGuideId": "pa5-guide-full",
+      "publishedGuideVersion": 1
+    },
+    "expected": {
+      "retained": {
+        "rawNoteId": "pa5-note-full",
+        "rawText": "Vào cổng phía đông. Gửi xe ở bãi dành cho khách.",
+        "publishedGuideId": "pa5-guide-full",
+        "publishedGuideVersion": 1
+      },
+      "draftVisibility": "dispatcher-review"
+    }
+  },
   "stopTransfer": {
     "order": {
       "id": "pa5-order-transfer",
@@ -224,7 +296,7 @@
     {
       "id": "pa5-audit-attempt",
       "action": "attempt-recorded",
-      "actorId": "pa5-rider-a",
+      "actorId": "pa5-rider-b",
       "hubId": "pa5-hub-a",
       "resourceId": "pa5-attempt-success",
       "occurredAt": "2026-12-22T07:10:00.000Z"
@@ -262,7 +334,7 @@
       {
         "id": "pa5-shift-retry",
         "hubId": "pa5-hub-a",
-        "riderId": "pa5-rider-a",
+        "riderId": "pa5-rider-b",
         "state": "PUBLISHED",
         "startsAt": "2026-12-22T06:00:00.000Z",
         "endsAt": "2026-12-22T09:00:00.000Z"
@@ -301,7 +373,7 @@
         "orderId": "pa5-order-retry",
         "shiftId": "pa5-shift-retry",
         "stopId": "pa5-stop-retry",
-        "riderId": "pa5-rider-a",
+        "riderId": "pa5-rider-b",
         "state": "SUCCESSFUL",
         "failureReason": null,
         "startedAt": "2026-12-22T07:00:00.000Z",

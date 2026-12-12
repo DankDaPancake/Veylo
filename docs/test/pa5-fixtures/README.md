@@ -1,20 +1,22 @@
 # BOOYAH-47 — Shared Fixture Handoff
-Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pending (Phạm Công Khánh). Edited by: Codex.
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
-This handoff uses PA4 baseline `00556691af0f452676cb9c3e1e127d00807b80d1` and the versioned [contract examples](pa5-shared-data-contract-v0.1.json). All identities and notes are synthetic. The JSON is suitable for isolated in-memory tests. Integration code should map each relevant scenario to its actual DTOs and approved schema. The identifiers in the examples are fixture keys, not application credentials.
+This handoff uses PA4 baseline `00556691af0f452676cb9c3e1e127d00807b80d1` and the [v0.1.1 contract examples](pa5-shared-data-contract-v0.1.json). All identities and notes are synthetic. The JSON is suitable for isolated in-memory tests. Integration code should map each relevant scenario to its actual DTOs and approved schema. The identifiers in the examples are fixture keys, not application credentials.
 
 ## Consumers and expected outcomes
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 | Consumer | Input | Expected outcome |
 | --- | --- | --- |
-| BOOYAH-48 (F01) | Administrator, in-hub Dispatcher and Rider, inactive Rider, other-hub Rider | Verify role and resource policies separately. The audit examples identify the actor, time, action and resource. The stop-transfer event points to the destination stop of a separate `NEW` Order with no attempt history. |
-| BOOYAH-49 (F06) | Full note, partial note and timeout | Private draft on success, a private draft with a missing-parking flag for partial input, and manual fallback with the raw note retained on timeout. A preparation result never publishes a guide. |
-| BOOYAH-51 (F08) | One Order with a failed attempt on 21 Dec and a successful retry on 22 Dec | At the first local midnight cutoff, the Order remains in the cohort and the delivered count is zero. Across both dates, count one delivered Order and two attempt outcomes with 50% attempt success and a 15-minute average. Filtering to the first shift keeps the delivered Order and shows only the failed outcome. Filtering to the retry shift gives zero Orders in the first-Start cohort, one successful attempt and a 10-minute average. Replaying attempt IDs preserves these totals. |
+| BOOYAH-48 (F01) | Active and inactive Administrators, active Dispatcher, and Riders with varying hub and activity | Deny staff administration for the inactive Administrator. Deny the Dispatcher order list to the active Administrator and allow the same-hub Dispatcher. Audit examples identify the actor, time, action and resource. The stop-transfer event points to the destination stop of a separate `NEW` Order with no attempt history. |
+| BOOYAH-49 (F06) | Full note, partial note, timeout and a Dispatcher rejection | Expect a private draft on success, a missing-parking flag on the partial note, and manual fallback on timeout. On rejection, retain the raw note and published guide version and deny Rider access to the rejected draft. |
+| BOOYAH-51 (F08) | One Order with a failed attempt by Rider A on 21 Dec and a successful retry by Rider B on 22 Dec | At the first local midnight cutoff, the Order remains in the cohort and the delivered count is zero. Across both dates, count one delivered Order and two attempt outcomes with 50% attempt success and a 15-minute average. Filtering by the first shift or Rider A keeps the delivered Order and shows only the failed attempt. Filtering by the retry shift or Rider B gives zero first-Start Orders, one successful attempt and a 10-minute average. Replaying attempt IDs preserves these totals. |
 | BOOYAH-53 (QA) | All fixtures, an empty date window and an incomplete historical projection | Empty scope has zero counts and unavailable rates and duration. The null legacy outcome time cannot enter the outcome window or duration average. The legacy projection is a read-model test input. |
 
-Treat IDs and expected results as one versioned set. The hub-local reporting examples use UTC+07:00 and express midnight boundaries in UTC. The PA5 integration must compare the F06 preparation mapping with the input/output contract supplied by BOOYAH-50. The outcome and audit action names in JSON are example labels. The corresponding production DTOs and database action names have their own review.
+Check the JSON's `contractVersion` when importing cases. Version 0.1.1 keeps the existing file path and fixture IDs and assigns the retry to the second Rider. The reporting examples use UTC+07:00 and express midnight boundaries in UTC. Compare the F06 preparation mapping with the typed contract supplied by Nguyễn Thành Trung in BOOYAH-50 during integration. The outcome and audit action names in JSON are example labels. Production DTOs and action names have their own review.
 
 ## Run the fixture checks
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 From the repository root:
 
@@ -26,8 +28,10 @@ node --test tests/pa5-data-contract.test.mjs
 The test exercises the fixtures and computes deterministic reporting counts. Delivery proof is represented by metadata; the integrated QA run needs a valid synthetic image. Runtime authorization, actual AI inference, migrations and browser flows have their own integration evidence.
 
 ## Database verification procedure
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 ### Observed PA4 baseline
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 On 11 December 2026, a disposable local PostgreSQL 18.6 cluster applied all four PA4 migrations from `00556691af0f452676cb9c3e1e127d00807b80d1`. Prisma generation, schema validation, connection check and all three seed commands succeeded. Re-deployment had zero pending migrations. Clean seed and replay returned the same selected row counts and the same digest of selected identifiers and relationships.
 
@@ -38,10 +42,12 @@ On 11 December 2026, a disposable local PostgreSQL 18.6 cluster applied all four
 The seeded baseline contained zero attempts. The upgrade lane needs a retained synthetic attempt and an approved PA5 migration.
 
 ### Setup
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 Use two separate disposable local PostgreSQL clusters or ports, each with a fresh `veylo_demo` database and UTC timezone. Keep a private `DATABASE_URL` and synthetic Rider password in the process environment. Set `VEYLO_ENABLE_DEMO_SEED=1` and use a non-production environment. Before each lane, run `SELECT current_database(), current_setting('TimeZone')` and confirm it returns the intended local test database and UTC.
 
 ### Clean lane
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 1. Prepare the repository revision under test and install its locked dependencies with `npm ci` in `src`.
 2. Set the private test environment and run `node node_modules/prisma/build/index.js generate`, `node node_modules/prisma/build/index.js validate`, `npm run db:migrate` and `npm run db:check`.
@@ -49,6 +55,7 @@ Use two separate disposable local PostgreSQL clusters or ports, each with a fres
 4. Record the migration history and expected identity and business-row counts. Replay the migrations and seed sequence and compare stable IDs, relationships and counts. Any change to prior rows requires an explanation and a matching requirement.
 
 ### PA4 upgrade lane
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 1. On the separate cluster, run the clean preparation steps at PA4 `0055669` through the existing PA4 seeds. Add a known retained delivery attempt using the accepted PA4 API or integration fixture if the seed itself creates none.
 2. Snapshot the PA4 Order IDs and hub/status mapping, Shift IDs with rider and hub, Stop IDs with Order and Shift, and Attempt IDs with Order, Shift and Stop. For a nonempty attempt fixture, preserve attempt state and recorded timestamps as well.
@@ -56,5 +63,6 @@ Use two separate disposable local PostgreSQL clusters or ports, each with a fres
 4. Record both exact SHAs, migration names, observed results and any gaps. PA4 baseline evidence covers the current migrations and seed only. PA5 clean and upgrade acceptance requires the approved PA5 change.
 
 ## Handoff and approval
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
-See the [OpenSpec design](../../../openspec/changes/pa5-shared-data-contract/design.md) for the concrete schema proposal and the [plan](../../superpowers/plans/2026-12-11-booyah-47-data-contract.md) for milestones. Reviewer: Phạm Công Khánh. T02 hands off examples on 15 December. Schema and seed target 17 December after approval. F07 mapping and shared navigation close out with the owning routes during the 20–22 December integration.
+See the [OpenSpec design](../../../openspec/changes/pa5-shared-data-contract/design.md) for the schema proposal and the [plan](../../management/pa5/BOOYAH-47-Implementation-Plan.md) for milestones. T02 hands off examples on 12 December. The schema and seed target is 13 December, subject to approval. Integration runs on 14–15 December, with shared navigation and T02 due on 15 December. The final ZIP is due on 17 December.

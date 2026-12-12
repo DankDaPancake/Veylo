@@ -11,7 +11,7 @@ const inWindow = (time, { fromInclusive, toExclusive }) =>
   hasValidUtcTime(time) && Date.parse(time) >= Date.parse(fromInclusive)
     && Date.parse(time) < Date.parse(toExclusive);
 
-function summarizeWindow(observations, window, shiftId) {
+function summarizeWindow(observations, window, { shiftId, riderId } = {}) {
   const distinct = [...byId(observations).values()];
   const firstStarts = new Map();
   for (const attempt of distinct) {
@@ -21,15 +21,17 @@ function summarizeWindow(observations, window, shiftId) {
       firstStarts.set(attempt.orderId, attempt);
     }
   }
-  const matchesShift = (attempt) => shiftId === undefined || attempt.shiftId === shiftId;
+  const matchesScope = (attempt) =>
+    (shiftId === undefined || attempt.shiftId === shiftId)
+    && (riderId === undefined || attempt.riderId === riderId);
   const cohort = [...firstStarts.values()].filter((attempt) =>
-    matchesShift(attempt) && inWindow(attempt.startedAt, window));
+    matchesScope(attempt) && inWindow(attempt.startedAt, window));
   const deliveredByCutoff = new Set(distinct.filter(({ state, finishedAt }) =>
     state === "SUCCESSFUL" && hasValidUtcTime(finishedAt)
       && Date.parse(finishedAt) < Date.parse(window.toExclusive)).map(({ orderId }) => orderId));
   const deliveredOrders = cohort.filter(({ orderId }) => deliveredByCutoff.has(orderId)).length;
   const outcomes = distinct.filter((attempt) =>
-    matchesShift(attempt) && inWindow(attempt.finishedAt, window)
+    matchesScope(attempt) && inWindow(attempt.finishedAt, window)
       && ["SUCCESSFUL", "FAILED"].includes(attempt.state));
   const successful = outcomes.filter(({ state }) => state === "SUCCESSFUL").length;
   const failed = outcomes.length - successful;
@@ -51,7 +53,7 @@ function summarizeWindow(observations, window, shiftId) {
 }
 
 test("BOOYAH-47 fixture keys are versioned, unique and synthetic", () => {
-  assert.equal(data.contractVersion, "0.1.0");
+  assert.equal(data.contractVersion, "0.1.1");
   assert.equal(data.baselineSha, "00556691af0f452676cb9c3e1e127d00807b80d1");
   const collections = [
     data.hubs, data.users, data.notes, data.preparations, data.publishedGuides, data.auditEvents,
@@ -74,7 +76,7 @@ test("BOOYAH-47 fixture keys are versioned, unique and synthetic", () => {
 test("BOOYAH-47 guide policy examples preserve hub, activity and publication boundaries", () => {
   const users = byId(data.users);
   const hubs = byId(data.hubs);
-  assert.equal(data.guideReads.length, 4);
+  assert.equal(data.guideReads.length, 5);
   for (const example of data.guideReads) {
     const actor = users.get(example.actorId);
     assert.ok(actor && hubs.has(example.hubId));
@@ -89,6 +91,20 @@ test("BOOYAH-47 guide policy examples preserve hub, activity and publication bou
     assert.equal(example.expectedAccess, canManage ? "allow" : "deny", example.case);
   }
   assert.deepEqual(new Set(data.staffAdministration.map(({ expectedAccess }) => expectedAccess)), new Set(["allow", "deny"]));
+  const inactiveAdminCase = data.staffAdministration.find(({ actorId }) =>
+    users.get(actorId)?.role === "ADMIN" && !users.get(actorId).isActive);
+  assert.equal(inactiveAdminCase?.expectedAccess, "deny");
+  for (const example of data.dispatcherOperations) {
+    const actor = users.get(example.actorId);
+    assert.ok(actor && hubs.has(example.targetHubId));
+    const canDispatch = actor.isActive && actor.role === "DISPATCHER" && actor.hubId === example.targetHubId;
+    assert.equal(example.expectedAccess, canDispatch ? "allow" : "deny", example.case);
+  }
+  for (const [role, outcome] of [["ADMIN", "deny"], ["DISPATCHER", "allow"]]) {
+    const example = data.dispatcherOperations.find(({ actorId }) =>
+      users.get(actorId)?.role === role && users.get(actorId).isActive);
+    assert.equal(example?.expectedAccess, outcome);
+  }
 });
 
 test("BOOYAH-47 preparation outcomes retain source facts and keep publication separate", () => {
@@ -119,6 +135,39 @@ test("BOOYAH-47 preparation outcomes retain source facts and keep publication se
     }
     assert.equal(example.draft.uncertainty.length > 0, example.outcome === "missing-fact");
   }
+
+  const { draft, decision, before, expected } = data.rejectedDraft;
+  const source = notes.get(draft.noteId);
+  const reviewer = users.get(decision.reviewerId);
+  const published = byId(data.publishedGuides).get(before.publishedGuideId);
+  assert.match(draft.id, /^pa5-[a-z0-9-]+$/);
+  assert.ok(Number.isInteger(draft.revision) && draft.revision > 0);
+  assert.equal(draft.hubId, source.hubId);
+  assert.equal(draft.hubId, reviewer.hubId);
+  assert.equal(reviewer.role, "DISPATCHER");
+  assert.equal(reviewer.isActive, true);
+  assert.equal(decision.draftId, draft.id);
+  assert.equal(decision.draftRevision, draft.revision);
+  assert.equal(decision.outcome, "rejected");
+  assert.ok(decision.reason.trim() && hasValidUtcTime(decision.decidedAt));
+  assert.equal(published.hubId, source.hubId);
+  assert.equal(published.addressKey, source.addressKey);
+  assert.deepEqual(before, {
+    rawNoteId: source.id,
+    rawText: source.rawText,
+    publishedGuideId: published.id,
+    publishedGuideVersion: published.version,
+  });
+  assert.deepEqual(expected.retained, before);
+  assert.equal(expected.draftVisibility, "dispatcher-review");
+  const riderRead = data.guideReads.find(({ draftId }) => draftId === draft.id);
+  assert.equal(riderRead?.publication, "rejected");
+  const rider = users.get(riderRead.actorId);
+  assert.equal(rider.role, "RIDER");
+  assert.equal(rider.isActive, true);
+  assert.equal(rider.hubId, draft.hubId);
+  assert.equal(riderRead.hubId, draft.hubId);
+  assert.equal(riderRead.expectedAccess, "deny");
 });
 
 test("BOOYAH-47 audit examples identify the actor, action, resource and UTC instant", () => {
@@ -141,6 +190,10 @@ test("BOOYAH-47 audit examples identify the actor, action, resource and UTC inst
   assert.equal(guide.hubId, publication.hubId);
   assert.equal(guide.hubId, note.hubId);
   assert.equal(guide.addressKey, note.addressKey);
+  const attemptEvent = data.auditEvents[2];
+  const recordedAttempt = attempts.get(attemptEvent.resourceId);
+  assert.equal(attemptEvent.actorId, recordedAttempt.riderId);
+  assert.equal(attemptEvent.occurredAt, recordedAttempt.finishedAt);
 
   const transfer = data.auditEvents[1];
   const [source, destination] = stops;
@@ -173,6 +226,7 @@ test("BOOYAH-47 counts one Order and two distinct attempts across shifts, includ
   assert.equal(orders[0].status, "DELIVERED");
   assert.equal(attempts.length, 2);
   assert.equal(new Set(attempts.map(({ shiftId }) => shiftId)).size, 2);
+  assert.equal(new Set(attempts.map(({ riderId }) => riderId)).size, 2);
 
   for (const attempt of attempts) {
     const stop = stopsById.get(attempt.stopId);
@@ -182,7 +236,10 @@ test("BOOYAH-47 counts one Order and two distinct attempts across shifts, includ
     assert.equal(stop.orderId, attempt.orderId);
     assert.equal(shift.hubId, order.hubId);
     assert.equal(shift.riderId, attempt.riderId);
-    assert.equal(users.get(shift.riderId).hubId, shift.hubId);
+    const rider = users.get(shift.riderId);
+    assert.equal(rider.hubId, shift.hubId);
+    assert.equal(rider.role, "RIDER");
+    assert.equal(rider.isActive, true);
     assert.ok(hasValidUtcTime(attempt.startedAt) && hasValidUtcTime(attempt.arrivedAt) && hasValidUtcTime(attempt.finishedAt));
     assert.ok(Date.parse(attempt.startedAt) >= Date.parse(shift.startsAt));
     assert.ok(Date.parse(attempt.finishedAt) <= Date.parse(shift.endsAt));
@@ -212,9 +269,10 @@ test("BOOYAH-47 counts one Order and two distinct attempts across shifts, includ
   assert.deepEqual(summarizeWindow(attempts, fullWindow), expected.fullWindow);
   assert.deepEqual(summarizeWindow([...attempts, ...attempts], fullWindow), expected.fullWindow);
   assert.deepEqual(summarizeWindow(attempts, beforeRetryWindow), expected.beforeRetryWindow);
-  assert.deepEqual(summarizeWindow(attempts, fullWindow, attempts[0].shiftId), expected.firstShiftOnly);
-  const retryShift = attempts[1].shiftId;
-  assert.deepEqual(summarizeWindow(attempts, fullWindow, retryShift), expected.retryShiftOnly);
+  assert.deepEqual(summarizeWindow(attempts, fullWindow, { shiftId: attempts[0].shiftId }), expected.firstShiftOnly);
+  assert.deepEqual(summarizeWindow(attempts, fullWindow, { shiftId: attempts[1].shiftId }), expected.retryShiftOnly);
+  assert.deepEqual(summarizeWindow(attempts, fullWindow, { riderId: attempts[0].riderId }), expected.firstShiftOnly);
+  assert.deepEqual(summarizeWindow(attempts, fullWindow, { riderId: attempts[1].riderId }), expected.retryShiftOnly);
 });
 
 test("BOOYAH-47 empty scope and incomplete legacy observations retain unavailable values", () => {

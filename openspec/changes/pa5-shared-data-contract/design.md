@@ -1,20 +1,24 @@
 # Shared Data Contract Design
-Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted for BOOYAH-47). Reviewed by: Pending (Phạm Công Khánh). Edited by: Codex.
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
 ## Context
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 PA4 revision `00556691af0f452676cb9c3e1e127d00807b80d1` defines `User.role`, `User.hubId`, `User.isActive`, and stable relations from an Order to its ShiftStops and DeliveryAttempts. `PublishedGuide` is keyed by hub and normalized address. PA5 needs shared examples ahead of model and integration decisions.
 
 ## Goals and non-goals
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 - Give F01, F06, F08 and QA reproducible examples with explainable expected results.
 - Keep source note text, private drafts and published guidance as separate records. Keep Order and DeliveryAttempt aggregation separate.
 - This change defines the shared interfaces and integration checks. Each feature owner implements their own routes, UI, adapter or reports.
 
 ## Decision 1 — Fixture envelope
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 Use a checked-in JSON document with a `contractVersion`, the exact PA4 `baselineSha`, and fictional logical IDs prefixed with `pa5-`. It lives with test data and can be loaded with standard JSON tooling. Release a new contract version when an incompatible key or scenario meaning changes. The fixture is an example and test oracle. It is neither an endpoint payload nor an executable database seed.
 
-The adapter scenarios use semantic labels `success`, `missing-fact` and `timeout`. Kiệt's typed F07 input/output and enum names will govern the integration. The fixture records the expected facts, uncertainty, fallback and visibility rather than proposing a wire protocol.
+The adapter scenarios use semantic labels `success`, `missing-fact` and `timeout`. Nguyễn Thành Trung owns the typed F07 input/output for BOOYAH-50. The fixture records expected facts, uncertainty, fallback and visibility for comparison with that interface.
 
 ## Decision 2 — Proposed storage changes for review
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 These proposed additions describe the approval scope. Exact column names and constraints are candidates for the reviewed migration.
 
 | Area | Proposed change | Compatibility and verification |
@@ -29,12 +33,14 @@ These proposed additions describe the approval scope. Exact column names and con
 **Approval requested after review** — Confirm the staff/hub field scope, note and draft relations, preparation replay identity, review history, published version compatibility, and the allowed audit action mapping. Reviewers should check existing-row compatibility and the effect of account deactivation before approving schema changes. F07 names, audit event names and route names remain pending their owning changes.
 
 ## Decision 3 — Reporting and migration evidence
-Use the existing Order → ShiftStop → DeliveryAttempt relationships. Apply the UC19/P06 first-valid-Start cohort and cutoff rules to Orders. Attribute Attempt outcomes by finished time and executing shift or rider. The fixture includes a retry-shift-only view that has an outcome but no Orders in the first-Start cohort. It also marks unavailable historical outcome time explicitly. The proposal uses the existing reporting data relationships.
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
+Use the existing Order → ShiftStop → DeliveryAttempt relationships. Apply the UC19/P06 first-valid-Start cohort and cutoff rules to Orders. Attribute Attempt outcomes by finished time and executing shift or Rider. Filtering to the retry shift or its Rider yields an outcome and an empty first-Start Order cohort. The fixture also marks unavailable historical outcome time explicitly.
 
 Run the evidence procedure in [the fixture handoff](../../../docs/test/pa5-fixtures/README.md). The clean and upgrade lanes use distinct disposable clusters or ports. The upgrade starts with PA4 seeds and snapshots existing data before applying an approved delta. The seed must be repeatable, leave existing rows intact and use the existing opt-in guards. The integration work compares readbacks before and after migration. Release acceptance requires both lanes on the approved change.
 
 ## Risks and sequencing
-- Merging a guessed adapter shape could strand F06. Use semantic examples now and check against Kiệt's typed interface at the 20–22 December integration.
+Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
+- Compare the semantic examples with Trung's typed interface at the 14–15 December integration. The adapter handoff and approved schema/seed target are 13 December, with shared navigation due 15 December.
 - Counting retries as new Orders skews F08. Retain Stop and Attempt IDs and check both cohorts against the hand calculation.
 - Reusing an active database could touch other work. Verify the dedicated cluster, loopback URL and database identity before migrations or seeds.
 - Open navigation routes only when their owning routes and role checks are available. Preserve current navigation during parallel feature work.
