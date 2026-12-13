@@ -155,10 +155,10 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). R
 | Member | Jira | Case & QA Responsibilities | Fix, Evidence & Review Responsibilities |
 | :--- | :--- | :--- | :--- |
 | **Trần Lê Hải** (thepenguinguy123) | BOOYAH-46, BOOYAH-52, BOOYAH-53 | Author Test Plan (T01) and UC06 cases (`>= 10`); review and consolidate all functional/regression cases (T07); execute full suite, report defects, run replacement-SHA retests, and issue verified Release SHA (T08). | Handoff Release SHA to BOOYAH-54, BOOYAH-56, BOOYAH-57. |
-| **Lý Huỳnh Minh Đăng** (DankDaPancake) | BOOYAH-47, BOOYAH-48 | Provide shared fixtures, approved schema/seed, build checks, and commit SHA; contribute `>= 10` UC02 cases (F01). | Fix F01/shared-data defects and automation; review BOOYAH-46, BOOYAH-51, BOOYAH-53. |
-| **Phạm Công Khánh** (Cee-Ka) | BOOYAH-49 | Contribute `>= 10` UC09 cases (F03). | Fix F06/guide/navigation defects and automation; review BOOYAH-47, BOOYAH-50, BOOYAH-52. |
-| **Nguyễn Thành Trung** (Yelgsef) | BOOYAH-50 | Contribute `>= 10` UC18 cases (F07/AI) and traceable standalone F07 evaluation/benchmark evidence. | Fix F07 AI adapter defects and automation; review BOOYAH-49. |
-| **Thái Kiệt** (kiettheis0702) | BOOYAH-51 | Contribute `>= 10` UC19 cases (F08) and applicable specialized verification evidence. | Fix F08/F04 defects and automation; review BOOYAH-48. |
+| **Lý Huỳnh Minh Đăng** (DankDaPancake) | BOOYAH-47, BOOYAH-48 | Provide shared fixtures, approved schema/seed, shared navigation, build checks, and commit SHA; contribute `>= 10` UC02 cases (F01). | Fix F01, F02 UI, shared data, and shared navigation defects and automation; review BOOYAH-46, BOOYAH-51, BOOYAH-53. |
+| **Phạm Công Khánh** (Cee-Ka) | BOOYAH-49 | Contribute `>= 10` UC09 cases (F03). | Fix F02 API/CSV, F03, and F06 defects and automation; review BOOYAH-47, BOOYAH-50, BOOYAH-52. |
+| **Nguyễn Thành Trung** (Yelgsef) | BOOYAH-50 | Contribute `>= 10` UC18 cases (F07/AI) and traceable standalone F07 evaluation/benchmark evidence. | Fix F05 and F07 AI adapter defects and automation; review BOOYAH-49. |
+| **Thái Kiệt** (kiettheis0702) | BOOYAH-51 | Contribute `>= 10` UC19 cases (F08) and applicable specialized verification evidence. | Fix F04 and F08 defects and automation; review BOOYAH-48. |
 
 ## 5. Entry and Exit Criteria
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: Pending (Lý Huỳnh Minh Đăng). Edited by: Antigravity (AI-assisted).

@@ -4,7 +4,7 @@ All tasks are assigned to **Trần Lê Hải (`thepenguinguy123`)** and reviewed
 
 ## 1. Author PA5 Test Plan (`docs/test/TestPlan.md`)
 
-- [x] 1.1 (1.5h, Assignee: Trần Lê Hải) Author `docs/test/TestPlan.md` using the compact 6-section structure (`1. Test Objectives and Scope`, `2. Features to Be Tested`, `3. Test Environment and Tools`, `4. Test Schedule and Responsibilities`, `5. Entry and Exit Criteria`, `6. Test Conventions`), covering `UC02`/`UC06`/`UC09`/`UC18`/`UC19` (≥10 allocated cases each, ≥50 total), feature-level `F01`–`F08` regression, `F07`/`UC18` AI functional correctness, concise `BOOYAH-47` environment/fixture references, Jira-aligned responsibility table, Entry/Exit criteria, and Section 6 conventions reconciled with `docs/draft/5/test-cases template-v1.1.xlsx` and `docs/draft/5/test-report template-v1.1.xlsx`, with immediate `Performed by / Reviewed by / Edited by` attribution below every section heading.
+- [x] 1.1 (1.5h, Assignee: Trần Lê Hải) Author `docs/test/TestPlan.md` using the compact 6-section structure (`1. Test Objectives and Scope`, `2. Features to Be Tested`, `3. Test Environment and Tools`, `4. Test Schedule and Responsibilities`, `5. Entry and Exit Criteria`, `6. Test Conventions`), covering `UC02`/`UC06`/`UC09`/`UC18`/`UC19` (≥10 allocated cases each, ≥50 total), feature-level `F01`–`F08` regression, `F07`/`UC18` AI functional correctness, concise `BOOYAH-47` environment/fixture references, Jira-aligned responsibility table, Entry/Exit criteria, and Section 6 conventions reconciled with `test-cases template-v1.1.xlsx` and `test-report template-v1.1.xlsx`, with immediate `Performed by / Reviewed by / Edited by` attribution below every section heading.
   - *Verification:* Verify all 6 sections match `specs/pa5-test-plan/spec.md` and `BOOYAH-46` AC1–AC3; confirm status-independent academic tone across the five core UCs, zero unrequested sections/diagrams/scripts, zero fabricated evidence, valid UTF-8/LF encoding and relative links, and `git diff --check` exits `0`.
 
 ## 2. Export PDF, Validate & Log
@@ -21,4 +21,4 @@ All tasks are assigned to **Trần Lê Hải (`thepenguinguy123`)** and reviewed
 
 ## Workflow follow-up
 
-- Obtain user and peer review (`Lý Huỳnh Minh Đăng`) on `docs/test/TestPlan.md` and `docs/test/TestPlan.pdf`, then archive `booyah-46-pa5-test-plan` and sync `pa5-test-plan` into `openspec/specs/pa5-test-plan/spec.md` once approved.
+- Delta spec synced to `openspec/specs/pa5-test-plan/spec.md` and change archived to `openspec/changes/archive/2026-12-12-booyah-46-pa5-test-plan/` on 12 December 2026 prior to PR submission. Actual workflow: Sync & Archive → PR (`#46`) → Peer Review (Lý Huỳnh Minh Đăng / team review) → Approval → Merge into `dev`.

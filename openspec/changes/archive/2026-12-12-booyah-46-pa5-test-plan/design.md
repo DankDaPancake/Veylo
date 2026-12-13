@@ -6,13 +6,13 @@ See [proposal.md](proposal.md) for the `BOOYAH-46` (`PA5-T01`) motivation and sc
 
 Authoritative inputs inspected on branch `docs/booyah-46-test-plan` (aligned with `origin/dev` at `6ce809ca95dcbfaa543290c638757b2d91ccc829`):
 - **Assignment & Jira:** Local `PA5-2026.pdf` (Sections A–D, Submission Guidelines, Grading Criteria) and live Jira `BOOYAH-46`–`BOOYAH-57` (confirming `BOOYAH-46` AC1–AC3 and team dependencies).
-- **Requirements & Use Cases:** [VisionDocument.md](../../../docs/requirements/VisionDocument.md) (`FR-01`–`FR-08`, `N01`–`N18`), [UseCaseModel.md](../../../docs/analysis-and-design/use-cases/UseCaseModel.md) (18 active UCs; `UC17` retired), and `UC-F01` through `UC-F06-F07`.
-- **Testing Baselines & Contracts:** [PA3-F02-verification.md](../../../docs/test/PA3-F02-verification.md), [PA4-F03-F04-verification.md](../../../docs/test/PA4-F03-F04-verification.md), [96f7920-retest/README.md](../../../docs/test/pa4-verification/96f7920-retest/README.md), [pa5-fixtures/README.md](../../../docs/test/pa5-fixtures/README.md), [pa5-data-contract.test.mjs](../../../src/tests/pa5-data-contract.test.mjs), `src/tests/*`, and open PR #45 (`PA5-UC19-cases.md`, `PA5-F08-verification.md`).
+- **Requirements & Use Cases:** [VisionDocument.md](../../../../docs/requirements/VisionDocument.md) (`FR-01`–`FR-08`, `N01`–`N18`), [UseCaseModel.md](../../../../docs/analysis-and-design/use-cases/UseCaseModel.md) (18 active UCs; `UC17` retired), and `UC-F01` through `UC-F06-F07`.
+- **Testing Baselines & Contracts:** [PA3-F02-verification.md](../../../../docs/test/PA3-F02-verification.md), [PA4-F03-F04-verification.md](../../../../docs/test/PA4-F03-F04-verification.md), [96f7920-retest/README.md](../../../../docs/test/pa4-verification/96f7920-retest/README.md), [pa5-fixtures/README.md](../../../../docs/test/pa5-fixtures/README.md), [pa5-data-contract.test.mjs](../../../../src/tests/pa5-data-contract.test.mjs), `src/tests/*`, and open PR #45 (`PA5-UC19-cases.md`, `PA5-F08-verification.md`).
 - **Course Excel Templates (inspected locally):**
-  - [test-cases template-v1.1.xlsx](../../../docs/draft/5/test-cases%20template-v1.1.xlsx):
+  - `test-cases template-v1.1.xlsx`:
     - `Features` sheet (`A5:D7`): `ID`, `Feature Name`, `Description`, `Remark` (examples `UC01`, `UC02`).
     - `Test cases` sheet (`A1:J10`): `Function/Feature ID`, `Case ID` (examples `UI01`–`UI04`, grouped by UC rows), `Test case name`, `Test step`, `Expected Result (ER)`, `Actual Result`, `Status` (`Pass`/`Fail`), `Tester`, `Tested Date`, `Remark`.
-  - [test-report template-v1.1.xlsx](../../../docs/draft/5/test-report%20template-v1.1.xlsx):
+  - `test-report template-v1.1.xlsx`:
     - `Test summary report` sheet (`A1:B2`): `Tester`, `Date` header rows only (summary body left blank for team completion).
     - `Bug report` sheet (`A1:I3`, cell comments by author): `Defect ID` (`B001`, `B002`), `Defect Title`, `Defect Description`, `Function ID`, `Severity` (comment `E1`: `High, Medium, or Low`), `Reported By`, `Date Reported`, `Status` (comment `H1`: `Open or Closed`), `Comment`.
 - **Inaccessible source:** Kiệt's unmerged local F07 reference branch `feat/booyah-50-ai-note-normalization` (`98f5527`, `docs/test/PA5-F07-evaluation.md`) remains unavailable in this workspace.
