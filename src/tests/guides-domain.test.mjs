@@ -1,0 +1,409 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadPa5ContractFixture } from "../lib/guides/adapters/contract-fixture.ts";
+import { createFixtureNormalizationAdapter } from "../lib/guides/adapters/fixture-normalizer.ts";
+import { createFixtureGuideRepository } from "../lib/guides/adapters/fixture-repository.ts";
+import { createInMemoryGuideAuditLogger } from "../lib/guides/adapters/memory-audit.ts";
+import { canRiderReadGuide } from "../lib/guides/policy.ts";
+import { createGuideService } from "../lib/guides/service.ts";
+import { GuideError, normalizeAddressKey, sanitizeRiderReturnTo } from "../lib/guides/validation.ts";
+
+const contract = loadPa5ContractFixture();
+
+function actorFromContract(id) {
+  const user = contract.users.find((item) => item.id === id);
+  assert.ok(user, `Missing contract user ${id}`);
+  return {
+    userId: user.id,
+    name: user.id,
+    role: user.role,
+    hubId: user.hubId,
+    isActive: user.isActive,
+  };
+}
+
+function createHarness(options) {
+  const repository = createFixtureGuideRepository({ contract, seedDefaultHub: true });
+  const normalizer = options?.normalizer ?? createFixtureNormalizationAdapter({ contract });
+  const auditLogger = createInMemoryGuideAuditLogger({ contract, seedFromContract: true });
+  let tick = 0;
+  const service = createGuideService({
+    repository,
+    normalizer,
+    auditLogger,
+    clock: () => new Date(Date.UTC(2026, 11, 21, 2, 0, tick++)),
+  });
+  return { repository, normalizer, auditLogger, service };
+}
+
+test("PA5 contract fixtures align for success, missing-fact, timeout, rejection, and audit", async () => {
+  const { service, repository, auditLogger } = createHarness();
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+  const rider = actorFromContract("pa5-rider-a");
+
+  // 1. Success preparation on pa5-note-full preserves existing v1 publication and raw note.
+  const prepSuccess = await service.prepareDraftFromNote(dispatcher, "pa5-note-full", {});
+  assert.equal(prepSuccess.preparation.outcome, "success");
+  assert.equal(prepSuccess.manualFallbackRequired, false);
+  assert.ok(prepSuccess.draft);
+  assert.equal(prepSuccess.draft.visibility, "dispatcher-review");
+  assert.deepEqual(prepSuccess.draft.uncertainty, []);
+  assert.equal(prepSuccess.draft.facts.length, 2);
+  assert.equal(prepSuccess.note.rawText, contract.notes[0].rawText);
+
+  // 2. Missing-fact preparation on pa5-note-partial flags parking uncertainty.
+  const prepMissing = await service.prepareDraftFromNote(dispatcher, "pa5-note-partial", {});
+  assert.equal(prepMissing.preparation.outcome, "missing-fact");
+  assert.equal(prepMissing.manualFallbackRequired, false);
+  assert.ok(prepMissing.draft);
+  assert.deepEqual(prepMissing.draft.uncertainty, ["parking"]);
+  assert.equal(prepMissing.draft.facts[0].field, "entrance");
+  assert.equal(prepMissing.draft.facts[0].sourceExcerpt, "cổng phía tây");
+
+  // 3. Timeout preparation on pa5-note-timeout emits null draft, preserves raw note, leaves published guides unchanged.
+  const beforePublished = await repository.listPublishedGuides("pa5-hub-a");
+  const prepTimeout = await service.prepareDraftFromNote(dispatcher, "pa5-note-timeout", {});
+  assert.equal(prepTimeout.preparation.outcome, "timeout");
+  assert.equal(prepTimeout.draft, null);
+  assert.equal(prepTimeout.manualFallbackRequired, true);
+  assert.equal((await repository.getRawNoteById("pa5-hub-a", "pa5-note-timeout"))?.rawText, contract.notes[2].rawText);
+  assert.deepEqual(await repository.listPublishedGuides("pa5-hub-a"), beforePublished);
+
+  // Manual fallback succeeds after timeout and publishes cleanly.
+  const manual = await service.createManualDraft(dispatcher, "pa5-note-timeout", {
+    title: "Atrium C Access Guide",
+    guidance: "Gặp lễ tân ở sảnh tầng trệt.",
+    uncertainty: [],
+  });
+  const published = await service.approveDraft(dispatcher, manual.draft.id, {
+    expectedDraftRevision: manual.draft.revision,
+    expectedPublishedVersion: 0,
+  });
+  assert.equal(published.publishedGuide.version, 1);
+  assert.equal(published.auditEvent.action, "guide-publication");
+  assert.equal(published.auditEvent.actorId, dispatcher.userId);
+  assert.equal((await auditLogger.listByHub("pa5-hub-a")).length, 2);
+
+  // 4. Contract rejected draft remains invisible to same-hub active rider.
+  await assert.rejects(
+    () => service.getPublishedGuide(rider, "pa5-draft-rejected"),
+    (err) => err instanceof GuideError && err.status === 404 && err.code === "GUIDE_UNAVAILABLE",
+  );
+  const fullGuide = await service.getPublishedGuide(rider, "pa5-guide-full");
+  assert.equal(fullGuide.version, 1);
+});
+
+test("UC16 raw note validation, persistence before AI, idempotent retry, and N07 concurrency", async () => {
+  let normalizerCalls = 0;
+  const { service, repository } = createHarness({
+    normalizer: {
+      name: "spy-normalizer",
+      mode: "fixture",
+      async normalize() {
+        normalizerCalls += 1;
+        throw new Error("AI outage");
+      },
+    },
+  });
+  const rider = actorFromContract("pa5-rider-a");
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+
+  // Validation boundaries: empty, whitespace-only, 501 chars, NUL byte, unknown fields.
+  for (const bad of [
+    null,
+    [],
+    { location: "Atrium D", rawText: "" },
+    { location: "Atrium D", rawText: "   \n\t  " },
+    { location: "Atrium D", rawText: "  " + "a".repeat(501) + "  " },
+    { location: "   ", rawText: "Valid tip" },
+    { location: "Atrium D", rawText: "Valid\u0000note" },
+    { location: "Atrium D", rawText: "Valid note", authorId: "forged-user" },
+  ]) {
+    await assert.rejects(
+      () => service.submitLocationNote(rider, bad),
+      (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+    );
+  }
+
+  // Boundary 1 char and 500 trimmed chars succeed without invoking AI.
+  const oneChar = await service.submitLocationNote(rider, { location: "  Atrium   D ", rawText: "  A  " });
+  assert.equal(oneChar.created, true);
+  assert.equal(oneChar.note.rawText, "A");
+  assert.equal(oneChar.note.addressKey, "atrium d");
+
+  const maxChars = await service.submitLocationNote(rider, {
+    location: "Atrium E",
+    rawText: `  ${"x".repeat(500)}  `,
+  });
+  assert.equal(maxChars.created, true);
+  assert.equal(maxChars.note.rawText.length, 500);
+  assert.equal(normalizerCalls, 0);
+
+  // Idempotent retry returns the same note once and rejects conflicting reuse of clientRequestId.
+  const first = await service.submitLocationNote(rider, {
+    location: "Atrium F",
+    rawText: "Vào cổng phụ bên hông.",
+    clientRequestId: "req-abc-1",
+  });
+  const replay = await service.submitLocationNote(rider, {
+    location: "Atrium F",
+    rawText: "Vào cổng phụ bên hông.",
+    clientRequestId: "req-abc-1",
+  });
+  assert.equal(first.created, true);
+  assert.equal(replay.created, false);
+  assert.equal(replay.note.id, first.note.id);
+
+  await assert.rejects(
+    () =>
+      service.submitLocationNote(rider, {
+        location: "Atrium F",
+        rawText: "Different note text",
+        clientRequestId: "req-abc-1",
+      }),
+    (err) => err instanceof GuideError && err.status === 409 && err.code === "IDEMPOTENCY_CONFLICT",
+  );
+
+  // New submission without clientRequestId may contain identical text.
+  const separate = await service.submitLocationNote(rider, {
+    location: "Atrium F",
+    rawText: "Vào cổng phụ bên hông.",
+  });
+  assert.equal(separate.created, true);
+  assert.notEqual(separate.note.id, first.note.id);
+
+  // Unexpected AI adapter error during preparation still preserves raw note and enables manual fallback.
+  const failedPrep = await service.prepareDraftFromNote(dispatcher, first.note.id, {});
+  assert.equal(normalizerCalls, 1);
+  assert.equal(failedPrep.preparation.outcome, "unavailable");
+  assert.equal(failedPrep.manualFallbackRequired, true);
+  assert.equal((await repository.getRawNoteById("pa5-hub-a", first.note.id))?.rawText, "Vào cổng phụ bên hông.");
+
+  // N07: 50 concurrent writes + replays retain zero dropped unique notes and zero duplicate logical submissions.
+  const beforeCount = (await repository.listRawNotes("pa5-hub-a")).length;
+  const writes = Array.from({ length: 50 }, (_, index) => {
+    const logicalIndex = Math.floor(index / 2); // 25 logical pairs of submission + duplicate replay
+    return service.submitLocationNote(rider, {
+      location: `Concurrent Building ${logicalIndex}`,
+      rawText: `Note content ${logicalIndex}`,
+      clientRequestId: `n07-${logicalIndex}`,
+    });
+  });
+  const results = await Promise.all(writes);
+  const afterCount = (await repository.listRawNotes("pa5-hub-a")).length;
+  assert.equal(afterCount - beforeCount, 25);
+  assert.equal(new Set(results.map((item) => item.note.id)).size, 25);
+});
+
+test("UC18 editing, rejection, superseding publication, provenance, and stale concurrency guards", async () => {
+  const { service, repository } = createHarness();
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+  const rider = actorFromContract("pa5-rider-a");
+
+  // Prepare AI draft for pa5-note-full and edit it.
+  const prep = await service.prepareDraftFromNote(dispatcher, "pa5-note-full", {});
+  assert.ok(prep.draft);
+  assert.equal(prep.draft.revision, 1);
+
+  const edited = await service.updateDraft(dispatcher, prep.draft.id, {
+    expectedRevision: 1,
+    guidance: "Entrance: cổng phía đông. Parking: bãi dành cho khách (cập nhật).",
+    uncertainty: [],
+  });
+  assert.equal(edited.draft.revision, 2);
+
+  // Stale edit revision fails with 409 DRAFT_CONFLICT.
+  await assert.rejects(
+    () =>
+      service.updateDraft(dispatcher, prep.draft.id, {
+        expectedRevision: 1,
+        guidance: "Stale edit",
+      }),
+    (err) => err instanceof GuideError && err.status === 409 && err.code === "DRAFT_CONFLICT",
+  );
+
+  // Stale published version (0 when v1 already exists) fails with 409 GUIDE_VERSION_CONFLICT.
+  await assert.rejects(
+    () =>
+      service.approveDraft(dispatcher, prep.draft.id, {
+        expectedDraftRevision: 2,
+        expectedPublishedVersion: 0,
+      }),
+    (err) => err instanceof GuideError && err.status === 409 && err.code === "GUIDE_VERSION_CONFLICT",
+  );
+
+  // Forged publisher/actor fields rejected.
+  await assert.rejects(
+    () =>
+      service.approveDraft(dispatcher, prep.draft.id, {
+        expectedDraftRevision: 2,
+        expectedPublishedVersion: 1,
+        reviewerId: "forged-dispatcher",
+      }),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+
+  // Valid approval publishes v2, supersedes pa5-guide-full (v1), preserves provenance, records audit.
+  const approved = await service.approveDraft(dispatcher, prep.draft.id, {
+    expectedDraftRevision: 2,
+    expectedPublishedVersion: 1,
+  });
+  assert.equal(approved.publishedGuide.version, 2);
+  assert.equal(approved.publishedGuide.sourceNoteId, "pa5-note-full");
+  assert.equal(approved.publishedGuide.sourceDraftId, prep.draft.id);
+  assert.equal(approved.publishedGuide.sourceDraftRevision, 3);
+  assert.equal(approved.publishedGuide.publishedById, dispatcher.userId);
+  assert.equal(approved.supersededGuide?.id, "pa5-guide-full");
+  assert.equal(approved.supersededGuide?.isCurrent, false);
+
+  // Opening superseded v1 ID redirects active same-hub rider to v2 with update notice.
+  const viaOldLink = await service.getPublishedGuide(rider, "pa5-guide-full");
+  assert.equal(viaOldLink.id, approved.publishedGuide.id);
+  assert.equal(viaOldLink.version, 2);
+  assert.equal(viaOldLink.superseded, true);
+  assert.equal(viaOldLink.supersededFromVersion, 1);
+
+  // Second approval on already-reviewed draft fails with 409 ALREADY_REVIEWED.
+  await assert.rejects(
+    () =>
+      service.approveDraft(dispatcher, prep.draft.id, {
+        expectedDraftRevision: 3,
+        expectedPublishedVersion: 2,
+      }),
+    (err) => err instanceof GuideError && err.status === 409 && err.code === "ALREADY_REVIEWED",
+  );
+
+  // Rejection requires a non-empty reason and leaves raw note + v2 guide untouched.
+  const secondDraft = await service.createManualDraft(dispatcher, "pa5-note-full", {
+    title: "Atrium A Draft",
+    guidance: "Incomplete draft",
+    uncertainty: [],
+  });
+  await assert.rejects(
+    () =>
+      service.rejectDraft(dispatcher, secondDraft.draft.id, {
+        expectedDraftRevision: 1,
+        reason: "   ",
+      }),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+  const rejected = await service.rejectDraft(dispatcher, secondDraft.draft.id, {
+    expectedDraftRevision: 1,
+    reason: "Missing parking instruction from raw note",
+  });
+  assert.equal(rejected.draft.status, "REJECTED");
+  assert.equal(rejected.rawNotePreserved, true);
+  assert.equal((await repository.findCurrentPublishedGuideByAddress("pa5-hub-a", "synthetic-atrium-a"))?.version, 2);
+
+  // Rider DTO never exposes raw note, draft, uncertainty, reviewer ID, or recipient PII.
+  const searchResults = await service.searchPublishedGuides(rider, "atrium");
+  assert.equal(searchResults.length, 1);
+  for (const forbiddenKey of [
+    "rawText",
+    "sourceNoteId",
+    "sourceDraftId",
+    "sourceDraftRevision",
+    "publishedById",
+    "uncertainty",
+    "facts",
+    "recipientName",
+    "recipientPhone",
+  ]) {
+    assert.equal(Object.hasOwn(searchResults[0], forbiddenKey), false, `Leaked field ${forbiddenKey}`);
+  }
+});
+
+test("N13 & N05 adversarial authorization matrix enforces 24+ negative role, activity, and hub boundaries", async () => {
+  const { service } = createHarness();
+  const activeAdmin = actorFromContract("pa5-admin");
+  const inactiveAdmin = actorFromContract("pa5-admin-inactive");
+  const activeDispatcher = actorFromContract("pa5-dispatcher-a");
+  const activeRider = actorFromContract("pa5-rider-a");
+  const inactiveRider = actorFromContract("pa5-rider-inactive");
+  const crossHubRider = actorFromContract("pa5-rider-other-hub");
+  const inactiveDispatcher = {
+    userId: "disp-inactive",
+    role: "DISPATCHER",
+    hubId: "pa5-hub-a",
+    isActive: false,
+  };
+  const hublessRider = {
+    userId: "rider-nohub",
+    role: "RIDER",
+    hubId: null,
+    isActive: true,
+  };
+  const crossHubDispatcher = {
+    userId: "disp-hub-b",
+    role: "DISPATCHER",
+    hubId: "pa5-hub-b",
+    isActive: true,
+  };
+
+  // Seed one unapproved draft in pa5-hub-a for adversarial rider direct-link checks.
+  const unapproved = await service.createManualDraft(activeDispatcher, "pa5-note-partial", {
+    title: "Private Draft",
+    guidance: "Draft text",
+    uncertainty: ["parking"],
+  });
+
+  const negativeCases = [
+    { label: "01 anon rider search", run: () => service.searchPublishedGuides(null, ""), status: 401, code: "UNAUTHENTICATED" },
+    { label: "02 anon rider view", run: () => service.getPublishedGuide(null, "pa5-guide-full"), status: 401, code: "UNAUTHENTICATED" },
+    { label: "03 anon rider submit note", run: () => service.submitLocationNote(null, { location: "X", rawText: "Y" }), status: 401, code: "UNAUTHENTICATED" },
+    { label: "04 anon dispatcher queue", run: () => service.getReviewQueue(null), status: 401, code: "UNAUTHENTICATED" },
+    { label: "05 active admin rider search", run: () => service.searchPublishedGuides(activeAdmin, ""), status: 403, code: "FORBIDDEN" },
+    { label: "06 active admin rider submit", run: () => service.submitLocationNote(activeAdmin, { location: "X", rawText: "Y" }), status: 403, code: "FORBIDDEN" },
+    { label: "07 active admin dispatcher queue", run: () => service.getReviewQueue(activeAdmin), status: 403, code: "FORBIDDEN" },
+    { label: "08 active admin prepare", run: () => service.prepareDraftFromNote(activeAdmin, "pa5-note-full", {}), status: 403, code: "FORBIDDEN" },
+    { label: "09 active admin approve", run: () => service.approveDraft(activeAdmin, unapproved.draft.id, { expectedDraftRevision: 1, expectedPublishedVersion: 0 }), status: 403, code: "FORBIDDEN" },
+    { label: "10 inactive admin queue", run: () => service.getReviewQueue(inactiveAdmin), status: 403, code: "FORBIDDEN" },
+    { label: "11 inactive rider search", run: () => service.searchPublishedGuides(inactiveRider, ""), status: 403, code: "FORBIDDEN" },
+    { label: "12 inactive rider view", run: () => service.getPublishedGuide(inactiveRider, "pa5-guide-full"), status: 403, code: "FORBIDDEN" },
+    { label: "13 inactive rider stop preview", run: () => service.getStopGuidePreview(inactiveRider, "Synthetic Atrium A"), status: 403, code: "FORBIDDEN" },
+    { label: "14 inactive rider submit note", run: () => service.submitLocationNote(inactiveRider, { location: "X", rawText: "Y" }), status: 403, code: "FORBIDDEN" },
+    { label: "15 hubless rider search", run: () => service.searchPublishedGuides(hublessRider, ""), status: 403, code: "FORBIDDEN" },
+    { label: "16 inactive dispatcher queue", run: () => service.getReviewQueue(inactiveDispatcher), status: 403, code: "FORBIDDEN" },
+    { label: "17 active rider dispatcher queue", run: () => service.getReviewQueue(activeRider), status: 403, code: "FORBIDDEN" },
+    { label: "18 active rider approve draft", run: () => service.approveDraft(activeRider, unapproved.draft.id, { expectedDraftRevision: 1, expectedPublishedVersion: 0 }), status: 403, code: "FORBIDDEN" },
+    { label: "19 active rider reject draft", run: () => service.rejectDraft(activeRider, unapproved.draft.id, { expectedDraftRevision: 1, reason: "Forged" }), status: 403, code: "FORBIDDEN" },
+    { label: "20 active dispatcher rider submit", run: () => service.submitLocationNote(activeDispatcher, { location: "X", rawText: "Y" }), status: 403, code: "FORBIDDEN" },
+    { label: "21 cross-hub rider direct guide", run: () => service.getPublishedGuide(crossHubRider, "pa5-guide-full"), status: 404, code: "GUIDE_UNAVAILABLE" },
+    { label: "22 same-hub rider unapproved draft", run: () => service.getPublishedGuide(activeRider, unapproved.draft.id), status: 404, code: "GUIDE_UNAVAILABLE" },
+    { label: "23 same-hub rider rejected draft", run: () => service.getPublishedGuide(activeRider, "pa5-draft-rejected"), status: 404, code: "GUIDE_UNAVAILABLE" },
+    { label: "24 same-hub rider raw note id", run: () => service.getPublishedGuide(activeRider, "pa5-note-full"), status: 404, code: "GUIDE_UNAVAILABLE" },
+    { label: "25 cross-hub dispatcher prepare", run: () => service.prepareDraftFromNote(crossHubDispatcher, "pa5-note-full", {}), status: 404, code: "NOTE_NOT_FOUND" },
+    { label: "26 cross-hub dispatcher approve", run: () => service.approveDraft(crossHubDispatcher, unapproved.draft.id, { expectedDraftRevision: 1, expectedPublishedVersion: 0 }), status: 404, code: "DRAFT_NOT_FOUND" },
+  ];
+
+  for (const item of negativeCases) {
+    await assert.rejects(
+      item.run,
+      (err) => err instanceof GuideError && err.status === item.status && err.code === item.code,
+      `Failed case ${item.label}`,
+    );
+  }
+
+  // Cross-hub search & stop preview return empty/null without exposing Hub A data.
+  assert.deepEqual(await service.searchPublishedGuides(crossHubRider, ""), []);
+  assert.equal(await service.getStopGuidePreview(crossHubRider, "Synthetic Atrium A"), null);
+
+  // Same-hub rider search never reveals unapproved or rejected drafts.
+  const hubAGuides = await service.searchPublishedGuides(activeRider, "");
+  assert.deepEqual(hubAGuides.map((g) => g.id), ["pa5-guide-full"]);
+
+  // Policy truth-table checks matching BOOYAH-47 guideReads.
+  assert.equal(canRiderReadGuide(activeRider, { hubId: "pa5-hub-a", publication: "published" }), true);
+  assert.equal(canRiderReadGuide(activeRider, { hubId: "pa5-hub-a", publication: "draft" }), false);
+  assert.equal(canRiderReadGuide(activeRider, { hubId: "pa5-hub-a", publication: "rejected" }), false);
+  assert.equal(canRiderReadGuide(inactiveRider, { hubId: "pa5-hub-a", publication: "published" }), false);
+  assert.equal(canRiderReadGuide(crossHubRider, { hubId: "pa5-hub-a", publication: "published" }), false);
+
+  // ReturnTo sanitization & addressKey normalization helpers.
+  assert.equal(normalizeAddressKey("  Atrium   A \n "), "atrium a");
+  assert.equal(sanitizeRiderReturnTo("/rider/shifts/s1/stops/st1"), "/rider/shifts/s1/stops/st1");
+  assert.equal(sanitizeRiderReturnTo("https://evil.example/steal"), "/rider/guides");
+  assert.equal(sanitizeRiderReturnTo("//evil.example"), "/rider/guides");
+  assert.equal(sanitizeRiderReturnTo("/rider/../dispatch/guides"), "/rider/guides");
+  assert.equal(sanitizeRiderReturnTo("/dispatch/guides"), "/rider/guides");
+});

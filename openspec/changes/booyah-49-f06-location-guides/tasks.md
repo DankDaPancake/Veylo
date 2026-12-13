@@ -14,7 +14,7 @@
 
 ## 3. Automated Tests, QA Handoff, and Review
 
-- [ ] 3.1 Khánh · 2h · Add unit, `pa5-shared-data-contract-v0.1.json` oracle, `N07` 50-concurrent-write/replay, `N13` adversarial authorization (`>= 20` edge cases), `N18` audit, and 9-route HTTP handler tests (`src/tests/guides-domain.test.mjs`, `src/tests/guides-http.test.mjs`); verify all suites pass under `npm test`.
+- [x] 3.1 Khánh · 2h · Add unit, `pa5-shared-data-contract-v0.1.json` oracle, `N07` 50-concurrent-write/replay, `N13` adversarial authorization (`>= 20` edge cases), `N18` audit, and 9-route HTTP handler tests (`src/tests/guides-domain.test.mjs`, `src/tests/guides-http.test.mjs`); verify all suites pass under `npm test`.
 - [ ] 3.2 Khánh · 1.5h · Author `>= 10` `UC09` functional test cases in `docs/test/PA5-UC09-cases.md` for `BOOYAH-52`, run full repository verification (`npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `openspec validate --strict`, `git diff --check`), record `docs/ai-log/PA5/Cee-Ka.md` and `docs/ai-log/README.md`, push branch, open PR to `dev`, and update Jira `BOOYAH-49`.
 - [ ] 3.3 Trung · Review · Perform peer review of the `BOOYAH-49` PR and independently verify the Phase 1 manual F06 slice and decoupled adapter interfaces ahead of the 14 December integration.
 
