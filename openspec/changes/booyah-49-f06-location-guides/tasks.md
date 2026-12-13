@@ -8,9 +8,9 @@
 
 ## 2. Route Handlers and User Interfaces
 
-- [ ] 2.1 Khánh · 2h · Implement active-actor session/DB auth guard (`src/lib/guides/auth.ts`), runtime composition with read-only PA4 `PublishedGuide` compatibility (`src/lib/guides/runtime.ts`), and all 9 Route Handlers (`src/app/api/rider/guides/**`, `src/app/api/dispatch/guides/**`); verify with `npm run typecheck` and `npm run lint`.
-- [ ] 2.2 Khánh · 2h · Build Rider mobile UI (`/rider/guides`, `/rider/guides/[guideId]`, `/rider/guides/notes`, `forbidden.tsx`) and refine `src/app/rider/shifts/[shiftId]/stops/[stopId]/page.tsx` with `EP11-B` full-guide and note-submission links while preserving PA4 `PublishedGuide` preview and N04 `360px` touch-target compliance; verify via `npm run build`.
-- [ ] 2.3 Khánh · 2h · Build Dispatcher guide review and publication UI (`/dispatch/guides`, `review-workspace.tsx`, `guides.module.css`, `forbidden.tsx`) supporting queue triage, source-vs-draft comparison, uncertainty display, fixture AI preparation (`success`, `missing-fact`, `timeout`), manual drafting fallback, edits, explicit approve/reject confirmations, and `409` conflict reload; verify via `npm run lint` and `npm run build`.
+- [x] 2.1 Khánh · 2h · Implement active-actor session/DB auth guard (`src/lib/guides/auth.ts`), runtime composition with read-only PA4 `PublishedGuide` compatibility (`src/lib/guides/runtime.ts`), and all 9 Route Handlers (`src/app/api/rider/guides/**`, `src/app/api/dispatch/guides/**`); verify with `npm run typecheck` and `npm run lint`.
+- [x] 2.2 Khánh · 2h · Build Rider mobile UI (`/rider/guides`, `/rider/guides/[guideId]`, `/rider/guides/notes`, `forbidden.tsx`) and refine `src/app/rider/shifts/[shiftId]/stops/[stopId]/page.tsx` with `EP11-B` full-guide and note-submission links while preserving PA4 `PublishedGuide` preview and N04 `360px` touch-target compliance; verify via `npm run build`.
+- [x] 2.3 Khánh · 2h · Build Dispatcher guide review and publication UI (`/dispatch/guides`, `review-workspace.tsx`, `guides.module.css`, `forbidden.tsx`) supporting queue triage, source-vs-draft comparison, uncertainty display, fixture AI preparation (`success`, `missing-fact`, `timeout`), manual drafting fallback, edits, explicit approve/reject confirmations, and `409` conflict reload; verify via `npm run lint` and `npm run build`.
 
 ## 3. Automated Tests, QA Handoff, and Review
 
