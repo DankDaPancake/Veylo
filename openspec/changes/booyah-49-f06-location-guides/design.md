@@ -1,0 +1,66 @@
+# Design: F06 Location Notes, Guide Review and Publication (Phase 1 Manual Slice)
+
+## Context
+
+PA4 (`BOOYAH-40`) introduced a minimal `PublishedGuide(hubId, addressKey, guidance)` table rendered on the Rider assigned-stop page (`src/app/rider/shifts/[shiftId]/stops/[stopId]/page.tsx`). `BOOYAH-47` (`pa5-shared-data-contract`) published `docs/test/pa5-fixtures/pa5-shared-data-contract-v0.1.json` (`v0.1.1`) defining shared synthetic users, hubs, raw notes (`pa5-note-full`, `pa5-note-partial`, `pa5-note-timeout`), preparation outcomes (`success`, `missing-fact`, `timeout`), `pa5-guide-full`, `pa5-draft-rejected`, and `pa5-audit-publish`.
+
+In Phase 1 (`BOOYAH-49`), `src/prisma/schema.prisma`, `src/prisma/migrations/**`, shared seeds, shared navigation, live F01 audit tables (`BOOYAH-48`), and live F07 AI inference (`BOOYAH-50`) are owned by separate issues and are NOT yet integrated until 14 December.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Deliver full F06 domain rules, validation, authorization, HTTP APIs, Rider mobile UI, and Dispatcher review UI in Phase 1 without touching shared schema, migrations, seeds, auth files, or navigation.
+- Isolate persistence, AI normalization, and audit logging behind clean TypeScript interfaces (`GuideRepository`, `GuideNormalizationAdapter`, `GuideAuditLogger`) so 14 December hookup only swaps adapter implementations at the composition root (`src/lib/guides/runtime.ts`).
+- Preserve zero-regression compatibility with PA4 `PublishedGuide` rows and `tests/rider-touch-targets.browser.mjs`.
+- Deliver `>= 10` `UC09` functional test cases in `docs/test/PA5-UC09-cases.md`.
+
+**Non-Goals:**
+- Adding Prisma models or migrations in `src/prisma/`.
+- Calling live external LLM APIs or writing to F01 audit database tables during Phase 1.
+
+## Decisions
+
+### 1. Decoupled Hexagonal / Adapter Architecture (`src/lib/guides/`)
+
+Define pure domain contracts and service logic in Node-24-runnable `.ts` modules (explicit `.ts` relative imports, erasable TS syntax, zero `"server-only"` or `@/` imports in domain/adapters/service/http):
+- **`GuideRepository` (`types.ts`)**: Encapsulates atomic note creation with idempotency keys (`(hubId, authorId, addressKey, clientRequestId)`), preparation metadata recording, private draft CRUD (`UNAPPROVED` / `APPROVED` / `REJECTED`), optimistic revision/version transitions (`approveDraftAndPublish`, `rejectDraft`), and Rider published-guide lookups (including superseded-version lookup).
+- **`GuideNormalizationAdapter` (`types.ts`)**: Exposes `normalize({ noteId, hubId, addressKey, rawText, simulateOutcome? })` returning `{ outcome, mode, draft, manualFallback, publicationChanged, errorMessage? }`. Phase 1 binds `createFixtureNormalizationAdapter()` aligned with `pa5-shared-data-contract-v0.1.json` (`v0.1.1`) and non-fabricating deterministic extraction for new notes. Phase 2 (14 Dec) swaps in Trung's `BOOYAH-50` adapter implementing the same contract or a thin mapper.
+- **`GuideAuditLogger` (`types.ts`)**: Exposes `record({ action: "guide-publication", actorId, hubId, resourceId, occurredAt, metadata })`. Phase 1 binds `createInMemoryGuideAuditLogger()`; Phase 2 swaps in Đăng's `BOOYAH-48` audit persistence logger.
+- **Alternative considered:** Embedding direct in-memory arrays inside Next.js Route Handlers. Rejected because it would couple routes to Phase 1 storage and require rewriting route/UI/test code on 14 December.
+
+### 2. Active-Actor Auth Guard Without Editing Shared `lib/auth/`
+
+Shared helpers `src/lib/auth/require-hub-role.ts` and `src/lib/auth/require-role.ts` currently check `role` and `hubId` without verifying `user.isActive`. Because modifying shared auth files is out of scope for Phase 1, `src/lib/guides/auth.ts` queries `getAuth().api.getSession({ headers })` plus `getPrisma().user.findUnique(..., { select: { id, name, role, hubId, isActive } })`, and pure policy functions (`assertActiveRider`, `assertActiveDispatcher`) deny `isActive === false` with `403 FORBIDDEN`. This matches `BOOYAH-47` (`pa5-rider-inactive` denied) without altering any shared file.
+
+### 3. Read-Only PA4 `PublishedGuide` Compatibility Bridge & Local Hub Fixture Seeding
+
+`src/lib/guides/runtime.ts` composes a `globalThis`-cached Phase 1 repository, fixture normalizer, and memory audit logger:
+- Reads from Prisma `PublishedGuide` (`hubId`, `addressKey`, `guidance`) strictly read-only when serving Rider search, Rider direct view, and the Rider stop preview, giving precedence to newly approved F06 publications for the same `(hubId, addressKey)` while preserving existing PA4 seeded guides (such as `Synthetic guide: use the signed visitor entrance.`).
+- Lazily seeds local fixture notes/draft/guide (`pa5-shared-data-contract-v0.1.json`) into operating hub codes (`hub-a`, `pa4-a`) when accessed by local seeded demo accounts, while NEVER seeding authorization-test hubs (`hub-b`, `pa5-hub-b`), preserving cross-hub denial fixtures.
+- **Alternative considered:** Relying solely on `pa5-hub-a` IDs. Rejected because seeded `veylo_demo` users belong to `hub-a` / `pa4-a`, so local manual testing with `/sign-in` needs operating-hub fixture items ready out of the box without modifying `seed*.ts`.
+
+### 4. Security, Privacy, and Optimistic Concurrency Invariants
+
+- **Strict Rider DTO projection (`toRiderPublishedGuideView`)**: Explicitly constructs `{ id, hubId, addressKey, location, title, guidance, version, publishedAt, superseded, supersededFromVersion }` so raw note text, source note ID, draft IDs, uncertainty flags, reviewer IDs, recipient PII, order details, access codes, and POD data can never serialize to Rider endpoints or React props.
+- **Idempotency & N07 Concurrency**: `createRawNote` deduplicates by `(hubId, authorId, addressKey, clientRequestId)`; identical replays return `{ created: false, note }` (HTTP `200`), mismatched payloads throw `409 IDEMPOTENCY_CONFLICT`, and distinct submissions without `clientRequestId` or with new keys succeed independently even for identical observation text.
+- **Optimistic Review & Publication Guards**: `updateDraft`, `rejectDraft`, and `approveDraftAndPublish` verify `draft.status === "UNAPPROVED"`, `draft.revision === expectedDraftRevision`, and (for approval) current guide version equals `expectedPublishedVersion` (0 if none exists). Conflicts return `409` (`ALREADY_REVIEWED`, `DRAFT_CONFLICT`, or `GUIDE_VERSION_CONFLICT`) while preserving raw notes and current published guides; UI retains unsaved edits and offers reload-and-compare.
+- **Raw Note Preservation & AI Failure Isolation**: `submitLocationNote` persists the raw note independently and never invokes AI. `prepareDraftFromNote` wraps adapter execution in `try/catch` so unexpected throws degrade safely into a recorded `"unavailable"` preparation with `manualFallbackRequired: true`, never deleting notes or altering publications.
+
+### 5. UI & Navigation Preservation
+
+- Rider views (`/rider/guides`, `/rider/guides/[guideId]`, `/rider/guides/notes`) reuse `src/app/delivery.module.css` (`360px` viewport safe, `>= 44x44px` touch targets, WCAG AA contrast).
+- `src/app/rider/shifts/[shiftId]/stops/[stopId]/page.tsx` retains exact `"Delivery details"` and `"Published location guide"` `<details>` summary markup so `tests/rider-touch-targets.browser.mjs` remains green, adding only `Open full guide` (`EP11-B` with sanitized `returnTo`) and `Submit location note` links.
+- Dispatcher review view (`/dispatch/guides`) uses dedicated CSS (`guides.module.css`) following the `reports.module.css` layout and provides side-by-side raw-note/draft comparison, uncertainty display, fixture outcome selector (`Contract default`, `success`, `missing-fact`, `timeout`), manual drafting fallback, explicit approve/reject confirmations with cancel (`3d`), and conflict reload.
+
+## Risks / Trade-offs
+
+- **In-memory Phase 1 state resets on server restart** → Acceptable for Phase 1 manual verification; `GuideRepository` interface ensures clean replacement with Prisma persistence on 14 December (`BOOYAH-47`).
+- **Node 24 native TypeScript test execution vs Next.js bundling** → Enforcing relative `.ts` imports and erasable syntax in `src/lib/guides/` (excluding `auth.ts`/`runtime.ts`) guarantees `npm test`, `npm run typecheck`, and `npm run build` all pass cleanly.
+- **Dual fixture hubs vs demo database hubs** → Mapping operating hub codes (`hub-a`, `pa4-a`) lazily while excluding `hub-b`/`pa5-hub-b` enables both contract unit tests (`pa5-hub-a`/`pa5-hub-b`) and local `/sign-in` manual demos (`dispatcher-a@example.test`, `rider@example.test`) without touching shared seeds.
+
+## Hookup Plan (Phase 2 — 14 December)
+
+1. Implement Prisma-backed `GuideRepository` against the approved `BOOYAH-47` schema/migrations.
+2. Implement live `GuideAuditLogger` writing to `BOOYAH-48`'s audit log store.
+3. Plug in Trung's `BOOYAH-50` `GuideNormalizationAdapter` implementation.
+4. Wire shared navigation entries once `BOOYAH-47` integration closes out.
