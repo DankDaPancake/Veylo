@@ -43,3 +43,12 @@ These are existing named responsibilities from the brief, not authority for eith
 - [ ] 5.2 (Hải, 1.5h T08 session; after separately approved F06 integration) Exercise real manual fallback and review/publication flows in the integrated build. Verify N08 recovery timing and T08 case results; standalone metadata or prototypes cannot mark this complete.
 
 N09's two independent human scorers, N10 human reference validation and N11 study participants/sessions are not assigned by this plan. Their evidence stays pending until the team supplies actual reviewers and study arrangements. BOOYAH-47 schema and F06 integration approvals are separate; no task here applies them. If a bounded chunk cannot finish, record progress and split remaining work into another <=2h chunk before proceeding, preserving scope and evidence history.
+
+
+## 6. Authorized frozen GLiNER implementation and comparison
+
+- [x] 6.1 (Orchestrator) Freeze checkpoint/schema/evaluation plan and establish actual isolated runtime provenance; preserve the existing oracle and thresholds.
+- [x] 6.2 (Worker G) Implement the no-training span/attribute/context pipeline and loopback service with meaningful pure semantic/offset/service tests, documenting limits and actual checks.
+- [x] 6.3 (Worker E) Implement the typed GLiNER adapter and evaluator with snapshot/privacy/deadline/body/cancellation/fallback safeguards, actual-capture and no-retry tests, importing unchanged scoring.
+- [x] 6.4 (Orchestrator) Run full software checks, bounded development calls and the declared same-reference comparison unless a registered hard stop occurs; retain every outcome and report actual quality/latency and denominators.
+- [ ] 6.5 (Independent worker plus orchestrator) Review implementation/provenance/measurement, resolve concrete defects, verify delegate-only AI logs and provide a compact final report without changing acceptance labels or claiming human review.

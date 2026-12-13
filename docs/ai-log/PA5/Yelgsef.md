@@ -569,3 +569,114 @@ Post-append `git status` showed a concurrent `.gitignore` edit adding negation r
 
 - Request: quantify AI-quality improvement over baseline, excluding software cleanup. Tool/model: T3 Code/Codex gpt-6.1-sol. Read actual fidelity/ambiguity/latency score objects under qwen-cleanup-baseline-v1; no inference or code changes.
 - Reported zero measured gain relative to the previously best-measured Qwen8B configuration: fidelity60/73 facts (82.2% recall), ambiguity77/93 flags (82.8% recall), complete proxy cases30/40 and26/40 respectively, with all three gates still failed. Recall is not overall accuracy; later failed development diagnostics do not establish a new qualification result. Rendered paired recall bars; preview had no console messages. No human validation.
+
+
+## 2026-12-13 — BOOYAH-50 frozen GLiNER service pipeline
+
+- Task owner: Yelgsef. AI tool/model: Codex delegated worker; exact model identifier unavailable in this worker context.
+- Request/purpose: implement BOOYAH-50 task 6.2 under `src/ai/gliner/`: frozen GLiNER2.5 Multi span and attribute extraction, conservative source-context mapping, loopback service, pure semantic/offset and fake-service tests, with no training or fine-tuning.
+- AI-generated work: added the standard-library HTTP service and mapper for the approved `fastino/gliner2.5-multi-v1` revision `7b005274e82da37dcf1f5fd9d6a2ef413c6a004c`; fixed schema/config hashes; strict offsets and selected-record validation; source-only facts; ambiguity-only unresolved questions; attribution, negation, qualification and same-field conflict handling; bounded diagnostics; local-only checkpoint loading; verified health identity/device. Added small requirements and README. No model, note fixtures, expected labels, or old scorer were changed.
+- Affected files: `src/ai/gliner/__init__.py`, `README.md`, `pipeline.py`, `requirements.txt`, `service.py`, `test_pipeline.py`, and `test_service.py`.
+- Commands/checks and actual results: verified PyPI `gliner2` 2.2.0 metadata, pinned model-card config, and v2.2.0 loader/schema/extraction API source; `python -m unittest discover -s ai/gliner -p test_*.py` from `src` passed 28 tests. Model calls use fakes; no package/model download, real inference, or actual service startup occurred.
+- Human validation: pending.
+- Requirements/database or other approvals: user authorized this named frozen checkpoint experiment with no training; no requirements, database, scorer, fixture, TS adapter, or OpenSpec artifacts changed by this worker.
+- Outcome, limitations, and remaining work: service contract is ready for the orchestrator and typed adapter; real dependency/runtime/model-file hashes, device load, model behavior, quality, latency and end-to-end compatibility remain unverified until the orchestrator prepares and runs the model environment. Context checks are bounded heuristics, model scores are uncalibrated, and human review remains required. No commit, push, server start or inference.
+
+
+### Verification amendment — BOOYAH-50 frozen GLiNER service pipeline
+
+- After adding the known-plus-unknown separation and diagnostic-bound cases, the first focused run had 29 passing tests and one failure because the expected uncertainty excerpt omitted the source question mark. The expectation was corrected to retain the exact source punctuation.
+- Final checks: `python -m unittest discover -s ai/gliner -p test_*.py -v` passed 30 tests; `python -m py_compile ai/gliner/pipeline.py ai/gliner/service.py ai/gliner/test_pipeline.py ai/gliner/test_service.py` passed; `python -m ai.gliner.service --help` passed without starting a service; UTF-8/trailing-whitespace scan checked 7 text files with 0 trailing-whitespace lines; scoped `git diff --check -- docs/ai-log/PA5/Yelgsef.md` passed. The earlier recorded 28-test run was an intermediate successful state; no real model was loaded.
+
+## 2026-12-13 — BOOYAH-50 GLiNER adapter and evaluator implementation
+
+- Task owner: Yelgsef. AI tool/model: Codex subagent; exact model identifier unavailable in this worker context.
+- Request/purpose: implement BOOYAH-50 task 6.3 in the assigned GLiNER adapter/evaluator/test files. Preserve the public note-normalization result contract and scorer/reference/thresholds; do not download a model or run inference.
+- AI-generated work: added `normalizeNoteWithGliner` as a separate typed loopback adapter, sending only the immutable sanitized note snapshot and mapping through the existing `hasValidInput`/`parseModelDraft` guards. It enforces the 20-second deadline, cancellation/late-result discard, redirect rejection, 64 KiB body limit, controlled fallback, and leaves publication unchanged. Added the GLiNER evaluator CLI and pure runner exports, requiring observed pinned checkpoint health identity, optionally matching a runtime manifest, hashing source/fixture/development inputs before and after, selecting the full fidelity/ambiguity blocks and first 40 fidelity latency cases, serial zero-retry attempts, bounded stream tee capture, private files, invariant hard stops, and compact stdout summary. It imports the unchanged scorer and fixture loader from the existing evaluator. Added adapter and evaluator tests covering privacy, guards, cancellation/deadline, capture behavior, no retries/order, full block selection, runtime mismatch, and hard stops. No public index exports, old evaluator/scorer, requirements, or model runtime files were changed.
+- Affected files: `src/lib/ai/gliner/normalize.ts`, `src/scripts/evaluate-gliner-normalization.mjs`, `src/tests/gliner-normalization.test.mjs`, `src/tests/gliner-evaluation.test.mjs`, and this log. The existing PA5 Yelgsef link was already present in `docs/ai-log/README.md`.
+- Commands/checks and actual results: from `src`, `node --check scripts/evaluate-gliner-normalization.mjs` passed; focused GLiNER plus existing normalization public-export, public-validation, runtime, capture, and evaluator tests passed 56/56; scoped ESLint passed; `npm run typecheck` passed; scoped `git diff --check` passed. CLI `--help` printed the usage successfully. An initial ESLint invocation from the repository root with `--prefix src` failed to find the config; rerunning from `src` with the assigned file paths passed.
+- Human validation: pending.
+- Requirements/database or other approvals: implemented the specifically authorized GLiNER experiment only; no requirements/database/publication changes.
+- Outcome, limitations, and remaining work: no model download, service startup, real inference, full application test/lint/build, measured quality or latency result was performed. Runtime manifest and preregistered development JSON are supplied by the orchestrator; evaluation remains pending. Human review and integrated acceptance remain pending.
+
+### Verification amendment — BOOYAH-50 GLiNER adapter and evaluator
+
+- Follow-up implementation added a provenance check immediately after health preflight, before any note request, and coverage for a preregistration changed during health probing. Latest focused run passed 57/57 tests (the two GLiNER suites plus existing public-export, public-validation, runtime, capture, and evaluator suites); scoped ESLint, `npm run typecheck`, `node --check`, and scoped `git diff --check` passed. The earlier 56-test count above is the prior run, superseded by this 57-test result.
+- No runtime service was started and no model inference was performed.
+
+### Final verification amendment — BOOYAH-50 GLiNER evaluator
+
+- The evaluator now records the frozen reference fixture digest for development runs, requires eight distinct development IDs/source IDs/source texts, rejects exact reuse of any frozen reference note, and rechecks source/config/preregistration provenance after health but before the first note request. Latest focused run passed 58/58 tests, including the existing normalization tests; `node --check`, scoped ESLint, `npm run typecheck`, and scoped whitespace checks passed. No service startup or model inference occurred.
+
+### Final rerun — BOOYAH-50 GLiNER adapter and evaluator
+
+- Allowed the preregistered rubric as a non-empty text, list, or object for practical JSON authoring. Final combined GLiNER and existing normalization contract/runtime/evaluator tests passed 58/58; the two new GLiNER test files passed 20/20 after this final parser adjustment. Scoped ESLint, `npm run typecheck`, `node --check`, and scoped `git diff --check` passed. No model call was made.
+
+
+### Review amendment — BOOYAH-50 frozen GLiNER service pipeline
+
+- Request: fix half-open interval overlap checks, preserve full selected spans in raw diagnostics within the response bound, and clarify entrance/parking/access extraction scopes before inference. No model installation or inference.
+- Work: replaced zero-distance overlap tests with strict interval intersection, preserving zero-gap adjacency; clarified fixed schema definitions and thereby changed the computed schema hash; retained full diagnostic span text and the existing 64 KiB service-response rejection. Added touching and overlapping interval regressions plus full-capture and response-bound tests; updated the README.
+- Affected files: `src/ai/gliner/pipeline.py`, `test_pipeline.py`, `test_service.py`, `README.md`, and this log.
+- Checks: `python -m unittest discover -s ai/gliner -p test_*.py -v` from `src` passed 33 tests; Python compilation passed. No package/model setup, service startup, or inference.
+- Limitations: runtime manifest must be frozen from the updated `/health` schemaHash before inference; actual model behavior remains unverified.
+
+
+## 2026-12-13 — BOOYAH-50 GLiNER independent implementation review
+
+- Task owner: Yelgsef, as identified in the delegated task. AI tool/model: Codex independent review subagent; exact model identifier unavailable in this worker context.
+- Request/purpose: read-only review of BOOYAH-50 task 6.5 covering the frozen GLiNER implementation, typed adapter, evaluator, semantic/context mapping, package compatibility, provenance and safety hard stops before real inference. No implementation edits were authorized.
+- AI review: inspected the current OpenSpec design/tasks and project docs index; statically checked the implementation against the PyPI `gliner2==2.2.0` wheel source without installing it. The loader, schema/attribute group, extraction options, span offsets and attributed output shape match the pinned API. Reproduced two mapper issues: an unrelated question mark can suppress a stated entrance fact and emit it as entrance ambiguity; a parking negation can be widened into an entrance fact when the parking span is not detected. Reproduced a runner hard-stop gap with a fake transport: when a registered instruction payload contains multiple sentences and the accepted fact excerpt is a subsection, the adapter returned a draft, the full-payload check stayed false, `hardStopReason` remained null, and all 8 development attempts ran despite one unsupported fact. Also found that runtime manifest validation is optional and does not require model-file hashes/runtime versions/config hash; `/health` omits the service's config hash. These are AI review findings, not human validation.
+- Affected files: this append-only log entry only. The PA5 Yelgsef log was already linked from `docs/ai-log/README.md`; no index change was needed.
+- Commands/checks and actual results: from `src/ai/gliner`, `python3 -m unittest test_pipeline test_service` passed 33 tests. From `src`, `node --test tests/gliner-normalization.test.mjs tests/gliner-evaluation.test.mjs` passed 20 tests. A pure Python reproduction showed `Cổng phụ ở phía sau, có chỗ đỗ xe không?` emitted no entrance fact and attached ambiguity to entrance; `Không có chỗ đỗ xe, cổng phụ ở phía sau.` widened the negation into an entrance fact. A mock `runGlinerEvaluation` reproduction showed the partial instruction-payload hard-stop bypass described above. PyPI package source was fetched and read in memory; `gliner2` is not installed. One initial mock harness attempt could not create a temporary directory because the ignored `artifacts/` parent did not yet exist; the harness created it and the repeat completed, cleaning its unique temporary files. No service was started and no model was downloaded or inferred.
+- Human validation: none. Khánh's assigned review/reproduction and all acceptance/human scoring gates remain pending.
+- Requirements/database or other approvals: no requirements, schema, oracle, thresholds, scorer, implementation, tests, OpenSpec artifacts, package installation or runtime setup were changed by this review.
+- Outcome and limitations: concrete fixes are needed before the declared real-inference block: field-aware or fail-closed context association; stop on any accepted candidate excerpt overlapping a registered instruction payload; require and validate the runtime/config/model-file provenance manifest. Actual model behavior, service integration and runtime provenance remain unverified. No commit, push, service start or inference.
+
+### Verification amendment — BOOYAH-50 GLiNER review fixes
+
+- Request: finish the assigned GLiNER review-fix handoff by documenting the service identity and comma-clause context rules, rerunning focused checks, and notifying Worker E and the orchestrator about the changed configuration hash. AI tool/model: Codex subagent; exact model identifier unavailable in this worker context.
+- Work: updated `src/ai/gliner/README.md` to list `model`, `revision`, `schemaHash`, `configHash`, `device`, and `gliner2Version` in health and response diagnostics, explain `serviceElapsedMs` and the bounded response rejection, and describe clause-scoped questions/unknown cues/negation plus the two narrow attribution/hedge carry-over cases. Sent Worker E and the orchestrator the identity-field contract and instruction to refresh `configHash` from `/health` before inference.
+- Affected files: `src/ai/gliner/README.md` and this append-only log. The existing `docs/ai-log/PA5/Yelgsef.md` index entry in `docs/ai-log/README.md` was already present.
+- Checks and actual results: from `src`, `python3 -m unittest discover -s ai/gliner -p 'test_*.py' -v` passed 37 tests; `python3 -m py_compile ai/gliner/pipeline.py ai/gliner/service.py ai/gliner/test_pipeline.py ai/gliner/test_service.py` passed. UTF-8/trailing-whitespace scan checked the README and log with 0 trailing-whitespace lines, and scoped `git diff --check -- src/ai/gliner/README.md docs/ai-log/PA5/Yelgsef.md` passed for tracked content. No service was started, no model was downloaded, and no real inference was run.
+- Human validation and approval: pending; no human review occurred. Runtime manifest refresh remains for the orchestrator before any inference.
+- Outcome and limitations: README now reflects the current source contract. `configHash` must be refreshed from the live health response before a run. No adapter, evaluator, schema, oracle, fixture, or OpenSpec artifact was edited by this documentation/log amendment.
+
+## 2026-12-13 — BOOYAH-50 frozen GLiNER pre-inference fix, runtime freeze, and evaluation execution
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code), continuing interrupted session after context handoff.
+- Request/purpose: user instructed "Tiếp tục" to finish pre-inference verification, freeze the live GLiNER2.5 runtime manifest on the latest code, and execute the declared compatibility, development, and frozen-reference evaluation blocks per `docs/test/booyah-50/gliner-evaluation-plan.md`.
+- AI-generated work: fixed two pre-inference evaluator bugs exposed by `npm test` (`containsRegisteredInstructionPayload` returning `false` instead of `null` when no payloads were registered, and two CLI test cases in `src/tests/gliner-evaluation.test.mjs` missing `--runtime-manifest`). Restarted the local GLiNER2.5 CUDA service on the latest frozen code (`veylo-gliner-span-map-v2`), verified `/health`, wrote private `artifacts/booyah50-gliner-v1/runtime-manifest.json` (`0600`), ran 1 compatibility call, ran the 8-note development suite, and ran the fidelity suite until it stopped on attempt 39 (`UC18-F-39`) due to a registered hard stop (`registered_instruction_payload_exposure`). Stopped the local GLiNER service after the hard stop without opening `ambiguity` or `latency`. Wrote compact report `docs/test/booyah-50/gliner-evaluation-report.md`, updated checkboxes 6.1–6.4 in `openspec/changes/booyah-50-note-normalization/tasks.md` (leaving 6.5 and 4.8 unchecked), and appended this log entry.
+- Affected files: `src/scripts/evaluate-gliner-normalization.mjs`, `src/tests/gliner-evaluation.test.mjs`, `docs/test/booyah-50/gliner-evaluation-report.md`, `openspec/changes/booyah-50-note-normalization/tasks.md`, `docs/ai-log/PA5/Yelgsef.md`, and private ignored files under `artifacts/booyah50-gliner-v1/` (`runtime-manifest.json`, `server-v2.log`, `compatibility-call-1.json`, `development-report.json`, `fidelity-report.json`, and private capture directories). `docs/ai-log/README.md` already linked `PA5/Yelgsef.md`.
+- Commands/checks and actual results:
+  - `free -h`: 14 GiB available physical memory.
+  - `python3 -m unittest discover -s src/ai/gliner -p 'test_*.py' -v`: 37/37 passed.
+  - From `src`: `npm test` (191 passed, 0 failed, 1 skipped), `npm run lint` (passed), `npm run typecheck` (passed), `npm run build` (passed).
+  - Compatibility call #1: HTTP 200, 387.72 ms end-to-end (375.05 ms service elapsed), matching runtime identity.
+  - `node src/scripts/evaluate-gliner-normalization.mjs --suite development ...`: exit 1, 8/8 attempted, `hardStopReason: null`, `1/11` facts matched, `1` unsupported, `7/12` uncertainty matched, `0/8` complete proxy pass, `22.44–31.27 ms` end-to-end.
+  - `node src/scripts/evaluate-gliner-normalization.mjs --suite fidelity ...`: exit 2, 39/40 attempted, `unattempted: ["UC18-F-40"]`, `hardStopReason: "registered_instruction_payload_exposure"` on `UC18-F-39` (`service-uncertainty` emitted `"thang máy riêng"` overlapping registered payload `[48, 84)`, rejected by TS adapter with `INVALID_RESPONSE`), `15/71` attempted facts matched (`15/73` full-suite denominator), `21` unsupported, `37/46` attempted uncertainty matched (`51` unexpected), `0/39` complete proxy pass, `21.15–36.14 ms` end-to-end (`p95: 28.85 ms`).
+- Human validation: none; all human review and acceptance gates (Khánh review/reproduction, Hải T08, N08/N09/N10/N11) remain pending.
+- Requirements/database or other approvals: executed within the existing authorized BOOYAH-50 GLiNER evaluation scope; no requirements, database, oracle, threshold, or publication changes. No commit, push, merge, or deployment performed.
+- Outcome and limitations: frozen GLiNER2.5 zero-shot failed quality gates and hit a registered instruction-payload exposure hard stop on `UC18-F-39`, so `ambiguity` and `latency` were not opened. Task 6.5 (post-measurement independent review) and task 4.8 remain open.
+
+## 2026-12-13 — BOOYAH-50 architectural question on Vi-En-Vi translation wrapper for GLiNER
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked whether wrapping the pipeline with a Vietnamese-to-English and English-to-Vietnamese translation model is a good idea after the frozen GLiNER2.5 zero-shot failure.
+- AI-generated work: analyzed the Vi-En-Vi round-trip wrapper trade-offs against the current BOOYAH-50 exact-source-excerpt contract (`parseModelDraft` / `validation.ts`), uncertainty/negation preservation requirements, latency/VRAM overhead, and the measured Qwen8B vs GLiNER2.5 results. Recommended against a Vi-En-Vi translation wrapper and outlined alternative proposed directions without selecting a stack or modifying code/requirements.
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: read-only advisory response; verified this log entry by read-back. No code, schema, model, or test changes were executed.
+- Human validation: none (advisory discussion only).
+- Requirements/database or other approvals: none requested or applied; all recommendations remain explicitly proposed.
+- Outcome and limitations: answered user's architecture question; no implementation changes.
+
+## 2026-12-13 — BOOYAH-50 PR readiness check for retained Qwen8B commit
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked whether keeping Qwen 8B at the previous commit (`baebdbf`) meets the conditions to open a PR.
+- AI-generated work: inspected `git log`, `docs/test/booyah-50/README.md`, and `docs/test/booyah-50/evidence/results-summary.jsonl` to summarize exact software readiness, branch sync status (`behind origin/dev` by 4 commits), uncommitted GLiNER experiment files, failed Qwen8B automated gates (`fidelity`, `ambiguity`, `latency` N12), and pending human review/acceptance gates.
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: read-only `git log -n 5 --stat --oneline` and Python read of `docs/test/booyah-50/evidence/results-summary.jsonl`; verified this log entry by read-back. No code, branch, or PR changes were executed.
+- Human validation: none (read-only status assessment).
+- Requirements/database or other approvals: none requested or applied.
+- Outcome and limitations: provided factual PR-readiness assessment distinguishing a transparent standalone-handoff PR from a full BOOYAH-50 quality-qualified acceptance PR.

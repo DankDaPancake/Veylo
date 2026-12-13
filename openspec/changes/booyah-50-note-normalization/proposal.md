@@ -34,3 +34,8 @@ Sources: [Vision FR07 and N08-N12](../../../docs/requirements/VisionDocument.md)
 The delegated brief reports BOOYAH-50 In Progress, due 14 December, with Trung owning the adapter. It also reports the historical Kiệt branch and commit 98f5527 unavailable after fetch; no historical 46-note result is reused or claimed. These ticket/history statements are supplied context, not newly verified remote evidence.
 
 The [approved 8B experiment](../../../docs/test/booyah-50/evidence/archive-index.md#docs-test-booyah-50-next-model-experiment-proposal-md) changes internal inference configuration only. Runtime feasibility and qualification are pending; approval does not close task 4.8 or human/F06 acceptance gates.
+
+
+## Authorized GLiNER zero-shot implementation and evaluation — 13 December 2026
+
+The user explicitly requested implementation and evaluation of the proposed non-generative pipeline without training or fine-tuning. Add a bounded local experiment using the existing `fastino/gliner2.5-multi-v1` checkpoint, revision `7b005274e82da37dcf1f5fd9d6a2ef413c6a004c`, plus deterministic context checks and public-contract mapping. This permission supersedes the earlier three-model experiment limit for this named checkpoint only. Keep the existing Qwen adapter available as the measured baseline; do not replace application integration, add database models or change requirements, references, scorer or thresholds. Only delegated workers record their actual AI-use log entries, as requested by the user.
