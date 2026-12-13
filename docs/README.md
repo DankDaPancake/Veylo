@@ -65,3 +65,11 @@ The PA3 package remains the historical baseline. The Use-Case Model, F02, F03/F0
 ## PA3 shared change record
 
 - Canonical A/B ledger: [Changes.md](Changes.md), [Changes.pdf](Changes.pdf), [source mapping and verification](test/pa3-shared-changes/README.md). Integrates BOOYAH-23/26/27; reviewed by Group 09 (21 November 2026).
+
+## PA5 standalone note normalization — BOOYAH-50
+
+- [Adapter and evaluation handoff](test/booyah-50/README.md)
+- [Local runtime and timeout evidence](test/booyah-50/runtime.md)
+- [UC18 case sheet](test/booyah-50/UC18-cases.md)
+
+This delivery prepares private drafts independently of F06 storage and publication. Evaluation and human/integrated acceptance status are recorded in the linked handoff.

@@ -59,6 +59,8 @@ The probe opens only an ephemeral localhost test port, performs a read-only quer
 
 ## OpenSpec workflow and handoff
 
+BOOYAH-50 retains the standalone note-normalization contract, source/context safeguards, independent scorer and frozen reference tests. Obsolete Qwen/OpenJev research runners/tests have been removed. Historical raw reports are archived outside Git; see the [normalization handoff](../docs/test/booyah-50/README.md) and [archive inventory](../docs/test/booyah-50/evidence/archive-index.md). The adapter retains its last Qwen8B runtime configuration and has no replacement model or F06/database integration. All measured AI qualification gates remain failed.
+
 Kiệt confirmed instructor/TA approval for OpenSpec instead of GitHub Spec Kit on 17 November 2026. The application foundation and the root OpenSpec setup were merged into `dev` in PRs #6 and #7. The `app-foundation` change was created by the pinned CLI; its artifacts were AI-authored under the approved design, not fabricated CLI-generated content or five-person training.
 
 Open the repository root as the coding-agent workspace. OpenSpec artifacts are in [../openspec/](../openspec/), governance is in [../constitution.md](../constitution.md), and agent skills/commands are at the repository root. The pinned CLI dependency stays in `src`; the following commands run from `src` after `npm ci` and discover the parent OpenSpec directory. A globally installed `openspec` CLI can also run directly from the repository root. PA2's submitted-artifact placement under `src` remains a separate requirement.
