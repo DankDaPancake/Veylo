@@ -19,20 +19,24 @@ const endpoint = 'http://127.0.0.1:18050/v1/chat/completions';
 const payloadFor = (content) => ({ choices: [{ message: { content: JSON.stringify(content) } }] });
 const payload = payloadFor({ facts: [{ field: 'entrance', sourceExcerpt: 'Cổng Đông.' }], uncertainty: [] });
 
-test('the adapter sends the shared 8B alias and fixed vLLM request settings at the JSON root', async () => {
+test('the adapter sends the configured Gemma 4 31B OpenRouter alias and fixed request settings at the JSON root', async () => {
   let requestBody;
+  let requestHeaders;
   const result = await normalizeNote(input, { endpoint, fetchImpl: async (_url, request) => {
     requestBody = JSON.parse(request.body);
+    requestHeaders = request.headers;
     return Response.json(payload);
   } });
   assert.equal(result.status, 'draft');
   assert.equal(WIRE_PROTOCOL, 'public-draft-v1');
   assert.equal(requestBody.model, NOTE_NORMALIZATION_RUNTIME_CONFIG.modelAlias);
-  assert.equal(requestBody.model, 'veylo-f07-qwen3-8b');
+  assert.equal(requestBody.model, 'google/gemma-4-31b-it:free');
   assert.equal(requestBody.temperature, 0);
   assert.equal(requestBody.max_tokens, 512);
-  assert.deepEqual(requestBody.chat_template_kwargs, { enable_thinking: false });
-  assert.equal(requestBody.messages[0].content.includes('veylo-f07-qwen3-8b'), false);
+  assert.deepEqual(requestBody.reasoning, { enabled: false });
+  assert.equal(Object.hasOwn(requestBody, 'provider'), false);
+  assert.equal(Object.hasOwn(requestHeaders, 'authorization'), false);
+  assert.equal(requestBody.messages[0].content.includes('google/gemma-4-31b-it:free'), false);
   assert.equal(requestBody.messages[1].content.includes('runtime-test'), false);
   assert.deepEqual(JSON.parse(requestBody.messages[1].content), { noteText: input.sanitizedText });
   const schema = requestBody.response_format.json_schema.schema;
@@ -51,6 +55,116 @@ test('the adapter sends the shared 8B alias and fixed vLLM request settings at t
       schema: requestBody.response_format.json_schema.schema,
     },
   });
+});
+
+test('OpenRouter endpoint requires an API key, attaches Bearer auth, and rejects arbitrary remote hosts', async () => {
+  const openRouterEndpoint = NOTE_NORMALIZATION_RUNTIME_CONFIG.endpoint;
+  assert.equal(openRouterEndpoint, 'https://openrouter.ai/api/v1/chat/completions');
+  let capturedHeaders;
+  let capturedBody;
+  let calls = 0;
+  const okResult = await normalizeNote(input, {
+    endpoint: openRouterEndpoint,
+    apiKey: 'test-openrouter-key',
+    fetchImpl: async (_url, request) => {
+      calls += 1;
+      capturedHeaders = request.headers;
+      capturedBody = JSON.parse(request.body);
+      return Response.json(payload);
+    },
+  });
+  assert.equal(okResult.status, 'draft');
+  assert.equal(calls, 1);
+  assert.equal(capturedHeaders.authorization, 'Bearer test-openrouter-key');
+  assert.equal(Object.hasOwn(capturedBody, 'provider'), false);
+
+  const missingKey = await normalizeNote(input, {
+    endpoint: openRouterEndpoint,
+    apiKey: '   ',
+    fetchImpl: async () => {
+      calls += 1;
+      return Response.json(payload);
+    },
+  });
+  assert.equal(missingKey.status, 'error');
+  assert.equal(missingKey.error.code, 'INVALID_INPUT');
+  assert.equal(calls, 1);
+
+  const foreignHttps = await normalizeNote(input, {
+    endpoint: 'https://example.com/api/v1/chat/completions',
+    apiKey: 'test-openrouter-key',
+    fetchImpl: async () => {
+      calls += 1;
+      return Response.json(payload);
+    },
+  });
+  assert.equal(foreignHttps.status, 'error');
+  assert.equal(foreignHttps.error.code, 'INVALID_INPUT');
+  assert.equal(calls, 1);
+});
+
+test('OpenRouter HTTP 429 on :free falls back once to :floor; non-429 and loopback 429 do not', async () => {
+  const openRouterEndpoint = NOTE_NORMALIZATION_RUNTIME_CONFIG.endpoint;
+  const models = [];
+  const providers = [];
+  const fallbackResult = await normalizeNote(input, {
+    endpoint: openRouterEndpoint,
+    apiKey: 'test-openrouter-key',
+    fetchImpl: async (_url, request) => {
+      const body = JSON.parse(request.body);
+      models.push(body.model);
+      providers.push(body.provider ?? null);
+      if (models.length === 1) return new Response('rate limited', { status: 429 });
+      return Response.json(payload);
+    },
+  });
+  assert.equal(fallbackResult.status, 'draft');
+  assert.deepEqual(models, ['google/gemma-4-31b-it:free', 'google/gemma-4-31b-it:floor']);
+  assert.deepEqual(providers, [null, { require_parameters: true }]);
+
+  let serverErrorCalls = 0;
+  const serverError = await normalizeNote(input, {
+    endpoint: openRouterEndpoint,
+    apiKey: 'test-openrouter-key',
+    fetchImpl: async () => {
+      serverErrorCalls += 1;
+      return new Response('upstream error', { status: 500 });
+    },
+  });
+  assert.equal(serverError.status, 'error');
+  assert.equal(serverError.error.code, 'PROVIDER_ERROR');
+  assert.equal(serverErrorCalls, 1);
+
+  let loopback429Calls = 0;
+  const loopback429 = await normalizeNote(input, {
+    endpoint,
+    fetchImpl: async () => {
+      loopback429Calls += 1;
+      return new Response('rate limited', { status: 429 });
+    },
+  });
+  assert.equal(loopback429.status, 'error');
+  assert.equal(loopback429.error.code, 'PROVIDER_ERROR');
+  assert.equal(loopback429Calls, 1);
+
+  const invalidFallbackModels = [];
+  const invalidFallbackProviders = [];
+  const invalidFallback = await normalizeNote(input, {
+    endpoint: openRouterEndpoint,
+    apiKey: 'test-openrouter-key',
+    fetchImpl: async (_url, request) => {
+      const body = JSON.parse(request.body);
+      invalidFallbackModels.push(body.model);
+      invalidFallbackProviders.push(body.provider ?? null);
+      if (invalidFallbackModels.length === 1) {
+        return Response.json({ choices: [{ message: { content: 'not valid json' } }] });
+      }
+      return Response.json(payload);
+    },
+  });
+  assert.equal(invalidFallback.status, 'draft');
+  assert.deepEqual(invalidFallbackModels, ['google/gemma-4-31b-it:free', 'google/gemma-4-31b-it:floor']);
+  assert.deepEqual(invalidFallbackProviders, [null, { require_parameters: true }]);
 });
 
 test('response grounding uses the same sanitized snapshot sent to inference', async () => {

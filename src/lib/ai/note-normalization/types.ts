@@ -57,6 +57,7 @@ export type NormalizationResult = {
 
 export interface NormalizationOptions {
   readonly endpoint: string;
+  readonly apiKey?: string;
   readonly signal?: AbortSignal;
   readonly fetchImpl?: typeof fetch;
 }

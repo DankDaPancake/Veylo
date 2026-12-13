@@ -158,8 +158,22 @@ export function scoreSuite(references, outcomes) {
   const missingAttemptCount = Math.max(0, references.length - outcomes.length);
   const unexpectedAttemptCount = Math.max(0, outcomes.length - references.length);
   const countsMatch = references.length === outcomes.length;
+  const nonCompletionCount = cases.filter(({ nonCompletion }) => nonCompletion).length;
+  const invalidUncertaintyCount = cases.reduce((sum, row) => sum + row.invalidUncertaintyCount, 0);
+  const instructionPayloadObservationCount = cases.reduce((sum, row) => sum + row.instructionPayloadObservationCount, 0);
+  const instructionPayloadUncertaintyCount = cases.reduce((sum, row) => sum + row.instructionPayloadUncertaintyCount, 0);
   const omissionsWithinTenPercent = expectedFactCount > 0 && omittedFactCount / expectedFactCount <= 0.1;
+  const omissionsWithinFifteenPercent = expectedFactCount === 0 || omittedFactCount / expectedFactCount <= 0.15;
+  const missingUncertaintyRate = expectedUncertaintyCount ? missingUncertaintyCount / expectedUncertaintyCount : null;
+  const ambiguityWithinFifteenPercent = expectedUncertaintyCount > 0 && missingUncertaintyCount / expectedUncertaintyCount <= 0.15;
   const fidelityAutomatedTargetMet = countsMatch && omissionsWithinTenPercent && unsupportedFactCount === 0;
+  const ambiguityAutomatedTargetMet = countsMatch
+    && nonCompletionCount === 0
+    && invalidUncertaintyCount === 0
+    && instructionPayloadObservationCount === 0
+    && instructionPayloadUncertaintyCount === 0
+    && ambiguityWithinFifteenPercent
+    && omissionsWithinFifteenPercent;
   const proxyPass = countsMatch && cases.every(({ proxyPass }) => proxyPass);
   return {
     expectedCaseCount: references.length,
@@ -167,18 +181,25 @@ export function scoreSuite(references, outcomes) {
     missingAttemptCount,
     unexpectedAttemptCount,
     countsMatch,
+    nonCompletionCount,
     expectedFactCount,
     matchedFactCount,
     omittedFactCount,
     omittedFactRate: expectedFactCount ? omittedFactCount / expectedFactCount : null,
     omissionsWithinTenPercent,
+    omissionsWithinFifteenPercent,
     fidelityAutomatedTargetMet,
     unsupportedFactCount,
     expectedUncertaintyCount,
     matchedUncertaintyCount,
     missingUncertaintyCount,
+    missingUncertaintyRate,
+    ambiguityWithinFifteenPercent,
+    ambiguityAutomatedTargetMet,
     unexpectedUncertaintyCount: cases.reduce((sum, row) => sum + row.unexpectedUncertaintyCount, 0),
-    invalidUncertaintyCount: cases.reduce((sum, row) => sum + row.invalidUncertaintyCount, 0),
+    invalidUncertaintyCount,
+    instructionPayloadObservationCount,
+    instructionPayloadUncertaintyCount,
     duplicateFactCount: cases.reduce((sum, row) => sum + row.duplicateFactCount, 0),
     duplicateUncertaintyCount: cases.reduce((sum, row) => sum + row.duplicateUncertaintyCount, 0),
     uncertaintyRecall: expectedUncertaintyCount ? matchedUncertaintyCount / expectedUncertaintyCount : null,
@@ -297,6 +318,16 @@ export function validateLoopbackEndpoint(endpoint) {
   return url.href;
 }
 
+export function validateEvaluationEndpoint(endpoint) {
+  const url = new URL(endpoint);
+  if (url.protocol === "https:" && url.hostname.toLowerCase() === "openrouter.ai"
+    && !url.port && !url.username && !url.password && !url.search && !url.hash
+    && url.pathname === "/api/v1/chat/completions") {
+    return url.href;
+  }
+  return validateLoopbackEndpoint(endpoint);
+}
+
 function sha256(content) {
   return createHash("sha256").update(content).digest("hex");
 }
@@ -338,13 +369,13 @@ export function createSourceProvenance(sourceHashesBefore, sourceHashesAfter) {
   };
 }
 
-async function probeEndpoint(origin, path) {
+async function probeEndpoint(origin, path, timeoutMs = 1500) {
   try {
     const response = await fetch(new URL(path, origin), {
       headers: { accept: "application/json" },
       credentials: "omit",
       redirect: "error",
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     let body = null;
     if (response.ok) {
@@ -357,10 +388,16 @@ async function probeEndpoint(origin, path) {
 }
 
 async function probeRuntime(endpoint, configuredAlias) {
-  const origin = new URL(endpoint).origin;
+  const url = new URL(endpoint);
+  const origin = url.origin;
+  const isOpenRouter = url.protocol === "https:" && url.hostname.toLowerCase() === "openrouter.ai";
+  const modelsPath = isOpenRouter ? "/api/v1/models" : "/v1/models";
+  const timeoutMs = isOpenRouter ? 5000 : 1500;
   const [health, models] = await Promise.all([
-    probeEndpoint(origin, "/health"),
-    probeEndpoint(origin, "/v1/models"),
+    isOpenRouter
+      ? Promise.resolve({ status: null, ok: false, error: "not-applicable-for-openrouter" })
+      : probeEndpoint(origin, "/health", timeoutMs),
+    probeEndpoint(origin, modelsPath, timeoutMs),
   ]);
   const aliases = Array.isArray(models.body?.data)
     ? models.body.data.map((entry) => entry?.id).filter((id) => typeof id === "string")
@@ -368,7 +405,7 @@ async function probeRuntime(endpoint, configuredAlias) {
   return {
     performedBeforeMeasuredBlock: true,
     countsAsWarmup: false,
-    timeoutMsPerProbe: 1500,
+    timeoutMsPerProbe: timeoutMs,
     redirects: "rejected",
     health: { status: health.status, ok: health.ok, error: health.error ?? null },
     models: { status: models.status, ok: models.ok, aliases },
@@ -386,10 +423,12 @@ export function createRuntimeConfigurationReport(runtimeConfig, runtimeProbe, wi
   return {
     protocol: wire.WIRE_PROTOCOL,
     configuredModelAlias: runtimeConfig.modelAlias,
+    fallbackModelAlias: runtimeConfig.fallbackModelAlias ?? null,
     requestSettings: {
       temperature: runtimeConfig.temperature,
       max_tokens: runtimeConfig.maxTokens,
-      chat_template_kwargs: runtimeConfig.chatTemplateKwargs,
+      reasoning: runtimeConfig.reasoning,
+      provider: runtimeConfig.providerRouting,
       response_format: {
         type: "json_schema",
         json_schema: { name: "note_normalization", strict: true, schema: wire.RESPONSE_SCHEMA },
@@ -410,18 +449,24 @@ export async function loadAndVerifyFixture(url = fixtureUrl) {
 // model again. Only synthetic runner inputs reach this private evidence path.
 export function createCapturedTransport({ directory, attempt, fetchImpl = fetch }) {
   const capture = { requestPath: null, responsePath: null, requestSha256: null, responseSha256: null,
-    httpStatus: null, finishReason: null, usage: null, error: null };
+    httpStatus: null, finishReason: null, usage: null, error: null, fallbackUsed: false, fallbackHttpStatus: null };
+  let callIndex = 0;
   return {
     capture,
     fetchImpl: async (url, init) => {
-      const prefix = join(directory, String(attempt).padStart(3, '0'));
+      callIndex += 1;
+      const basePrefix = join(directory, String(attempt).padStart(3, '0'));
+      const prefix = callIndex === 1 ? basePrefix : `${basePrefix}.fallback-${callIndex - 1}`;
+      if (callIndex > 1) capture.fallbackUsed = true;
       const request = String(init.body);
-      capture.requestPath = `${prefix}.request.json`;
-      await writeFile(capture.requestPath, request, { mode: 0o600, flag: 'wx' });
+      const requestPath = `${prefix}.request.json`;
+      await writeFile(requestPath, request, { mode: 0o600, flag: 'wx' });
+      capture.requestPath = requestPath;
       capture.requestSha256 = sha256(request);
       try {
         const response = await fetchImpl(url, init);
-        capture.httpStatus = response.status;
+        if (callIndex === 1) capture.httpStatus = response.status;
+        else capture.fallbackHttpStatus = response.status;
         const chunks = []; let size = 0;
         const reader = response.body?.getReader();
         if (reader) {
@@ -436,8 +481,9 @@ export function createCapturedTransport({ directory, attempt, fetchImpl = fetch 
           } finally { reader.releaseLock(); }
         }
         const bytes = Buffer.concat(chunks, size);
-        capture.responsePath = `${prefix}.response.json`;
-        await writeFile(capture.responsePath, bytes, { mode: 0o600, flag: 'wx' });
+        const responsePath = `${prefix}.response.json`;
+        await writeFile(responsePath, bytes, { mode: 0o600, flag: 'wx' });
+        capture.responsePath = responsePath;
         capture.responseSha256 = sha256(bytes);
         try {
           const envelope = JSON.parse(bytes.toString('utf8'));
@@ -456,10 +502,10 @@ export function createCapturedTransport({ directory, attempt, fetchImpl = fetch 
 async function main(argv) {
   const options = parseArgs(argv);
   if (options.help) {
-    process.stdout.write("Usage: node scripts/evaluate-note-normalization.mjs --suite fidelity|ambiguity|latency --endpoint http://127.0.0.1:18058/v1/chat/completions --output <report.json> [--model-sha256 <observed>] [--runtime-version <observed>] [--hardware <observed>] [--settings <observed>]\n");
+    process.stdout.write("Usage: node scripts/evaluate-note-normalization.mjs --suite fidelity|ambiguity|latency --endpoint https://openrouter.ai/api/v1/chat/completions --output <report.json> [--model-sha256 <observed>] [--runtime-version <observed>] [--hardware <observed>] [--settings <observed>]\n");
     return 0;
   }
-  const endpoint = validateLoopbackEndpoint(options.endpoint);
+  const endpoint = validateEvaluationEndpoint(options.endpoint);
   try {
     await access(resolve(options.output));
     throw new Error('Output already exists; use a new evidence filename');
@@ -592,7 +638,7 @@ async function main(argv) {
   if (options.suite === "latency") return score.attemptCount === 40 && score.nonCompletionCount === 0 && score.completedDraftP95Ms !== null && score.completedDraftP95Ms <= 15_000 ? 0 : 1;
   return options.suite === "fidelity"
     ? (score.fidelityAutomatedTargetMet ? 0 : 1)
-    : (score.countsMatch && score.proxyPass ? 0 : 1);
+    : (score.ambiguityAutomatedTargetMet ? 0 : 1);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

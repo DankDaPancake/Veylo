@@ -42,7 +42,7 @@ The adapter SHALL validate the runtime response shape, field types and allowed v
 - **THEN** the adapter returns an invalid-response failure without a draft and preserves the note
 
 #### Scenario: Provider fails
-- **WHEN** the local service is unavailable or returns a transport/service failure, including a simulated quota response
+- **WHEN** the configured loopback service or authorized OpenRouter endpoint is unavailable or returns a transport/service failure, including a simulated quota response on loopback or a non-recoverable failure after the single OpenRouter `:free` to `:floor` route fallback
 - **THEN** the adapter returns a controlled provider failure with manual fallback and leaves the original note intact
 
 ### Requirement: Deadline and cancellation
@@ -59,14 +59,14 @@ The adapter SHALL enforce a 20-second end-to-end preparation timeout and support
 ### Requirement: Reproducible standalone evidence
 The handoff SHALL include a standalone real-inference runner, independent synthetic Vietnamese reference fixtures, at least ten UC18 cases for T07, and reproduction instructions. Mock transport tests SHALL be labeled separately from real inference. Shared contract v0.1.1 success, missing-fact and timeout semantics SHALL map explicitly to the typed results without altering shared examples.
 
-#### Scenario: Evaluator runs the approved local model
-- **WHEN** the evaluator runs the documented command on the approved model
-- **THEN** the report records actual model/runtime identity, fixture version, request outcomes, monotonic durations and reproducible settings without substituting mocked responses
+#### Scenario: Evaluator runs the approved model
+- **WHEN** the evaluator runs the documented command on the approved loopback model or authorized OpenRouter endpoint (`https://openrouter.ai/api/v1/chat/completions`; arbitrary remote hosts remain rejected)
+- **THEN** the report records actual model/runtime identity, fallback configuration when present, fixture version, request outcomes, monotonic durations and reproducible settings without substituting mocked responses
 
 #### Scenario: NFR evidence is reported
 - **WHEN** the evaluation report is handed off
-- **THEN** it separately identifies N09 automated results over 40 notes and pending dual-human scoring, N10 automated results over 40 ambiguous notes and pending human references, N11 pending human timing study, N12 actual 40-consecutive-request timing and timeout results, and pending N08 integrated manual-flow evidence
+- **THEN** it separately identifies N09 automated results over 40 notes (`<= 10%` omission, `0` unsupported) and pending dual-human scoring, N10 automated results over 40 ambiguous notes (`<= 15%` missing uncertainty and `<= 15%` omitted facts with `0` non-completions/invalid uncertainty/instruction leakage, while keeping `proxyPass` and `unsupportedFactCount` visible for dispatcher review) and pending human references, N11 pending human timing study, N12 actual 40-consecutive-request timing and timeout results, N14 team-approved `:floor` fallback status alongside offline/mock demo capability, and pending N08 integrated manual-flow evidence
 
 #### Scenario: N12 run has failed requests
-- **WHEN** one or more of the 40 consecutive real requests fails or times out
-- **THEN** all attempts remain in the report, completed-draft latency is distinguished from error latency, and failures cannot be counted as fast completed drafts or hidden by retries
+- **WHEN** one or more of the 40 consecutive real requests fails or times out (including after any single authorized OpenRouter `:free` to `:floor` route fallback within the 20-second whole-note deadline)
+- **THEN** all attempts remain in the report, completed-draft latency is distinguished from error latency, and failures cannot be counted as fast completed drafts or hidden by outer retries

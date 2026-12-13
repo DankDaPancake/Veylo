@@ -1,6 +1,6 @@
 import { makeNoteNormalizationUserPayload, NOTE_NORMALIZATION_SYSTEM_PROMPT } from './prompt.ts';
 import { NOTE_NORMALIZATION_RUNTIME_CONFIG } from './runtime-config.ts';
-import { hasValidInput, isLoopbackChatEndpoint, parseModelDraft } from './validation.ts';
+import { hasValidInput, isAllowedChatEndpoint, isOpenRouterChatEndpoint, parseModelDraft } from './validation.ts';
 import { RESPONSE_SCHEMA } from './wire-schema.ts';
 import type {
   NormalizationErrorCode,
@@ -87,38 +87,104 @@ export async function normalizeNote(
   }
 }
 
+async function sendChatRequest(
+  fetchRequest: typeof fetch,
+  endpoint: string,
+  headers: Record<string, string>,
+  model: string,
+  requireParameters: boolean,
+  input: NormalizationInput,
+  signal: AbortSignal,
+): Promise<Response> {
+  const payload: Record<string, unknown> = {
+    model,
+    temperature: NOTE_NORMALIZATION_RUNTIME_CONFIG.temperature,
+    max_tokens: NOTE_NORMALIZATION_RUNTIME_CONFIG.maxTokens,
+    reasoning: NOTE_NORMALIZATION_RUNTIME_CONFIG.reasoning,
+    messages: [
+      { role: 'system', content: NOTE_NORMALIZATION_SYSTEM_PROMPT },
+      { role: 'user', content: makeNoteNormalizationUserPayload(input.sanitizedText) },
+    ],
+    response_format: {
+      type: 'json_schema',
+      json_schema: { name: 'note_normalization', strict: true, schema: RESPONSE_SCHEMA },
+    },
+  };
+  if (requireParameters) {
+    payload.provider = NOTE_NORMALIZATION_RUNTIME_CONFIG.providerRouting;
+  }
+  try {
+    return await fetchRequest(endpoint, {
+      method: 'POST',
+      headers,
+      redirect: 'error',
+      signal,
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new ControlledFailure('PROVIDER_UNAVAILABLE');
+  }
+}
+
 async function requestAndValidate(
   input: NormalizationInput,
   options: NormalizationOptions,
   signal: AbortSignal,
 ) {
   const fetchRequest = options.fetchImpl ?? fetch;
-  let response: Response;
-  try {
-    response = await fetchRequest(options.endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      redirect: 'error',
-      signal,
-      body: JSON.stringify({
-        model: NOTE_NORMALIZATION_RUNTIME_CONFIG.modelAlias,
-        temperature: NOTE_NORMALIZATION_RUNTIME_CONFIG.temperature,
-        max_tokens: NOTE_NORMALIZATION_RUNTIME_CONFIG.maxTokens,
-        chat_template_kwargs: NOTE_NORMALIZATION_RUNTIME_CONFIG.chatTemplateKwargs,
-        messages: [
-          { role: 'system', content: NOTE_NORMALIZATION_SYSTEM_PROMPT },
-          { role: 'user', content: makeNoteNormalizationUserPayload(input.sanitizedText) },
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: { name: 'note_normalization', strict: true, schema: RESPONSE_SCHEMA },
-        },
-      }),
-    });
-  } catch (error) {
-    if (signal.aborted) throw error;
-    throw new ControlledFailure('PROVIDER_UNAVAILABLE');
+  const isOpenRouter = isOpenRouterChatEndpoint(options.endpoint);
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (isOpenRouter) {
+    const apiKey = resolveOpenRouterApiKey(options);
+    if (!apiKey) throw new ControlledFailure('INVALID_INPUT');
+    headers.authorization = `Bearer ${apiKey}`;
   }
+  const canFallback = Boolean(
+    isOpenRouter && NOTE_NORMALIZATION_RUNTIME_CONFIG.fallbackModelAlias,
+  );
+  const fallbackRequest = async () => {
+    const fallbackResponse = await sendChatRequest(
+      fetchRequest,
+      options.endpoint,
+      headers,
+      NOTE_NORMALIZATION_RUNTIME_CONFIG.fallbackModelAlias,
+      true,
+      input,
+      signal,
+    );
+    return validateChatResponse(fallbackResponse, input.sanitizedText);
+  };
+
+  const response = await sendChatRequest(
+    fetchRequest,
+    options.endpoint,
+    headers,
+    NOTE_NORMALIZATION_RUNTIME_CONFIG.modelAlias,
+    false,
+    input,
+    signal,
+  );
+  if (response.status === 429 && canFallback && !signal.aborted) {
+    void response.body?.cancel().catch(() => {});
+    return fallbackRequest();
+  }
+  try {
+    return await validateChatResponse(response, input.sanitizedText);
+  } catch (error) {
+    if (
+      canFallback &&
+      !signal.aborted &&
+      error instanceof ControlledFailure &&
+      error.code === 'INVALID_RESPONSE'
+    ) {
+      return fallbackRequest();
+    }
+    throw error;
+  }
+}
+
+async function validateChatResponse(response: Response, sanitizedText: string) {
   if (!response.ok) {
     void response.body?.cancel().catch(() => {});
     throw new ControlledFailure('PROVIDER_ERROR');
@@ -142,16 +208,25 @@ async function requestAndValidate(
     typeof envelope.choices[0].message.content !== 'string') {
     throw new ControlledFailure('INVALID_RESPONSE');
   }
-  const draft = parseModelDraft(envelope.choices[0].message.content, input.sanitizedText);
+  const draft = parseModelDraft(envelope.choices[0].message.content, sanitizedText);
   if (!draft) throw new ControlledFailure('INVALID_RESPONSE');
   return draft;
 }
 
+function resolveOpenRouterApiKey(options: Pick<NormalizationOptions, 'apiKey'>): string | null {
+  const raw = options.apiKey !== undefined ? options.apiKey : process.env.OPENROUTER_API_KEY;
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 function validOptions(options: unknown): options is NormalizationOptions {
   if (!isRecord(options) || typeof options.endpoint !== 'string' ||
-    !isLoopbackChatEndpoint(options.endpoint)) return false;
+    !isAllowedChatEndpoint(options.endpoint)) return false;
   const url = new URL(options.endpoint);
   if (url.search || url.hash) return false;
+  if (options.apiKey !== undefined && typeof options.apiKey !== 'string') return false;
+  if (isOpenRouterChatEndpoint(options.endpoint) && !resolveOpenRouterApiKey({ apiKey: options.apiKey })) return false;
   if (options.fetchImpl !== undefined && typeof options.fetchImpl !== 'function') return false;
   if (options.signal !== undefined) {
     if (!(options.signal instanceof AbortSignal)) return false;

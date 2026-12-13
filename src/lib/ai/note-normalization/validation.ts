@@ -42,6 +42,23 @@ export function isLoopbackChatEndpoint(endpoint: string): boolean {
   }
 }
 
+export function isOpenRouterChatEndpoint(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === 'https:' &&
+      url.hostname.toLowerCase() === 'openrouter.ai' &&
+      !url.port && !url.username && !url.password &&
+      !url.search && !url.hash &&
+      url.pathname === '/api/v1/chat/completions';
+  } catch {
+    return false;
+  }
+}
+
+export function isAllowedChatEndpoint(endpoint: string): boolean {
+  return isLoopbackChatEndpoint(endpoint) || isOpenRouterChatEndpoint(endpoint);
+}
+
 export function parseModelDraft(json: string, sourceText: string): StructuredDraft | null {
   return diagnoseModelDraft(json, sourceText).draft;
 }

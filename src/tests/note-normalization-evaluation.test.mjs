@@ -13,6 +13,7 @@ import {
   scoreCase,
   scoreLatencyAttempts,
   scoreSuite,
+  validateEvaluationEndpoint,
   validateLoopbackEndpoint,
 } from "../scripts/evaluate-note-normalization.mjs";
 import { NOTE_NORMALIZATION_RUNTIME_CONFIG } from "../lib/ai/note-normalization/runtime-config.ts";
@@ -223,14 +224,15 @@ test("evaluator runtime metadata binds requested, probed and reported aliases wi
   };
   const report = createRuntimeConfigurationReport(NOTE_NORMALIZATION_RUNTIME_CONFIG, probe, wire);
   assert.equal(report.protocol, "public-draft-v1");
-  assert.equal(report.configuredModelAlias, "veylo-f07-qwen3-8b");
+  assert.equal(report.configuredModelAlias, "google/gemma-4-31b-it:free");
   assert.equal(report.aliasObservedByProbe, report.configuredModelAlias);
   assert.equal(report.aliasMatchesProbe, true);
   assert.equal(report.readiness, "not-established-by-health-and-model-list-probes");
   assert.deepEqual(report.requestSettings, {
     temperature: 0,
     max_tokens: 512,
-    chat_template_kwargs: { enable_thinking: false },
+    reasoning: { enabled: false },
+    provider: { require_parameters: true },
     response_format: {
       type: "json_schema",
       json_schema: { name: "note_normalization", strict: true, schema: wire.RESPONSE_SCHEMA },
@@ -250,6 +252,8 @@ test("CLI arguments and endpoint validation reject malformed and nonlocal protoc
   assert.throws(() => validateLoopbackEndpoint("http://127.0.0.1:1/v1/chat/completions?token=secret"), /without credentials/);
   assert.throws(() => validateLoopbackEndpoint("http://example.test/v1/chat/completions"), /loopback hostname/);
   assert.equal(validateLoopbackEndpoint("http://127.0.0.1:18050/v1/chat/completions"), "http://127.0.0.1:18050/v1/chat/completions");
+  assert.equal(validateEvaluationEndpoint("https://openrouter.ai/api/v1/chat/completions"), "https://openrouter.ai/api/v1/chat/completions");
+  assert.throws(() => validateEvaluationEndpoint("https://example.test/api/v1/chat/completions"), /loopback hostname/);
 });
 
 test("missing/error output is a non-completion and never passes as a quick draft", () => {
@@ -279,6 +283,25 @@ test("suite score reports fixture count mismatches instead of silently dropping 
   assert.equal(report.missingAttemptCount, 1);
   assert.equal(report.countsMatch, false);
   assert.equal(report.proxyPass, false);
+  assert.equal(report.ambiguityAutomatedTargetMet, false);
+});
+
+test("ambiguityAutomatedTargetMet enforces <=15% missing uncertainty and <=15% omitted facts with zero non-completions/invalid/injection", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ref({ id: `amb-${i}` }));
+  const goodDraft = draft(goodFacts);
+  const oneMissDraft = draft([goodFacts[0]], []);
+  const withinThreshold = scoreSuite(rows, [oneMissDraft, ...Array.from({ length: 9 }, () => goodDraft)]);
+  assert.equal(withinThreshold.missingUncertaintyCount, 1);
+  assert.equal(withinThreshold.missingUncertaintyRate, 0.1);
+  assert.equal(withinThreshold.ambiguityWithinFifteenPercent, true);
+  assert.equal(withinThreshold.omissionsWithinFifteenPercent, true);
+  assert.equal(withinThreshold.ambiguityAutomatedTargetMet, true);
+  assert.equal(withinThreshold.proxyPass, false);
+
+  const overThreshold = scoreSuite(rows, [oneMissDraft, oneMissDraft, ...Array.from({ length: 8 }, () => goodDraft)]);
+  assert.equal(overThreshold.missingUncertaintyRate, 0.2);
+  assert.equal(overThreshold.ambiguityWithinFifteenPercent, false);
+  assert.equal(overThreshold.ambiguityAutomatedTargetMet, false);
 });
 
 test("nearest-rank p95 uses position 38 of 40 and returns null for non-completion rank", () => {

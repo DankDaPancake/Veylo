@@ -680,3 +680,175 @@ Post-append `git status` showed a concurrent `.gitignore` edit adding negation r
 - Human validation: none (read-only status assessment).
 - Requirements/database or other approvals: none requested or applied.
 - Outcome and limitations: provided factual PR-readiness assessment distinguishing a transparent standalone-handoff PR from a full BOOYAH-50 quality-qualified acceptance PR.
+
+## 2026-12-13 — BOOYAH-50 switch default note-normalization target to OpenRouter Gemma 4 26B (:free)
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user explicitly requested switching the note-normalization runtime configuration to `google/gemma-4-26b-a4b-it:free` via OpenRouter using `OPENROUTER_API_KEY` placed in ignored `src/.env`.
+- AI-generated work: verified `google/gemma-4-26b-a4b-it:free` metadata via OpenRouter `/api/v1/models` (`pricing: 0`, supports `response_format` and `reasoning`). Updated `runtime-config.ts`, `types.ts`, `validation.ts`, `normalize.ts`, `normalize-note.mjs`, `evaluate-note-normalization.mjs`, `src/.env.example`, runtime/evaluator unit tests, and `docs/test/booyah-50/runtime.md`. Allowed only exact `https://openrouter.ai/api/v1/chat/completions` (requiring `apiKey` or `process.env.OPENROUTER_API_KEY`, attaching `Authorization: Bearer ...`, never logged/captured) alongside existing loopback HTTP `/v1/chat/completions` (never attaching auth headers). Replaced `chat_template_kwargs` with `reasoning: { enabled: false }`.
+- Affected files: `src/lib/ai/note-normalization/runtime-config.ts`, `src/lib/ai/note-normalization/types.ts`, `src/lib/ai/note-normalization/validation.ts`, `src/lib/ai/note-normalization/normalize.ts`, `src/scripts/normalize-note.mjs`, `src/scripts/evaluate-note-normalization.mjs`, `src/tests/note-normalization-runtime.test.mjs`, `src/tests/note-normalization-evaluation.test.mjs`, `src/.env.example`, `docs/test/booyah-50/runtime.md`, and `docs/ai-log/PA5/Yelgsef.md`. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results:
+  - OpenRouter `/api/v1/models` probe: HTTP 200, confirmed `google/gemma-4-26b-a4b-it:free` (`pricing: 0`).
+  - From `src`: `npm test` (192 passed, 0 failed, 1 skipped), `npm run lint` (passed), `npm run typecheck` (passed), `npm run build` (passed).
+  - Live synthetic smoke via `node --env-file=.env scripts/normalize-note.mjs`: returned controlled `status: "error"`, `error.code: "PROVIDER_ERROR"`, `manualFallback: true`, `publicationChanged: false` (443.67 ms) because OpenRouter's shared free upstream pool (`Google AI Studio`, `upstream_provider_shared_pool`) returned HTTP 429.
+- Human validation: none; team provider approval and all BOOYAH-50 human/evaluation acceptance gates remain pending.
+- Requirements/database or other approvals: executed on explicit user request; no database, oracle, threshold, or publication changes. No secrets were printed or committed.
+- Outcome and limitations: OpenRouter `google/gemma-4-26b-a4b-it:free` wiring and tests pass locally, but real inference suites (`fidelity`, `ambiguity`, `latency`) are blocked by upstream HTTP 429 on OpenRouter's `:free` shared pool at test time.
+
+### Amendment — BOOYAH-50 OpenRouter HTTP 429 fallback to `:floor`
+
+- Request/purpose: user instructed that if `google/gemma-4-26b-a4b-it:free` returns HTTP 429 on OpenRouter, the adapter should fall back to `google/gemma-4-26b-a4b-it:floor`.
+- AI-generated work: added `fallbackModelAlias: 'google/gemma-4-26b-a4b-it:floor'` to `runtime-config.ts`; updated `normalize.ts` to issue at most one fallback request to `:floor` only when OpenRouter returns HTTP 429 and within the same 20-second `AbortSignal` deadline (non-429 errors and loopback 429 do not fall back). Updated `evaluate-note-normalization.mjs` capture transport so a fallback call writes a separate `.fallback-1` capture file and records `fallbackUsed` / `fallbackHttpStatus`. Added unit tests in `note-normalization-runtime.test.mjs` and updated `docs/test/booyah-50/runtime.md`.
+- Commands/checks and actual results:
+  - OpenRouter `/api/v1/models` confirmed `google/gemma-4-26b-a4b-it` (`prompt: 0.0000000675`, `completion: 0.0000002025`).
+  - From `src`: `npm test` (193 passed, 0 failed, 1 skipped), `npm run lint` (passed), `npm run typecheck` (passed), `npm run build` (passed).
+  - Live synthetic smoke via `node --env-file=.env scripts/normalize-note.mjs`: exited 0, returned `status: "draft"` in `3,432.91 ms` with exact grounded `entrance` fact and `parking` `ambiguous` uncertainty.
+- Limitations/approvals: `:floor` is a paid OpenRouter route; Vision N12 requires separate team approval for paid requests. Full 40-note `fidelity`/`ambiguity`/`latency` suites remain pending user confirmation.
+
+### Amendment — BOOYAH-50 OpenRouter Gemma 4 26B (`:free` -> 429 -> `:floor`) 3-suite evaluation
+
+- Request/purpose: user instructed running all three 40-note evaluation suites (`fidelity`, `ambiguity`, `latency`) against OpenRouter `google/gemma-4-26b-a4b-it:free` with HTTP 429 fallback to `google/gemma-4-26b-a4b-it:floor`.
+- Commands/checks and actual results (private reports saved under ignored `artifacts/booyah50-gemma4-26b-openrouter/`):
+  - `fidelity` (`40/40` attempted, `0` hard stops, `37/40` fell back 429->`:floor`, `3/40` served by `:free`): `28/40` drafts, `12` `INVALID_RESPONSE`; `41/73` matched facts (`32` omitted, `43.84%`), `7` unsupported facts, `33/47` uncertainty (`70.21%`), `18/40` complete `proxyPass`, `proxyPass: false`.
+  - `ambiguity` (`40/40` attempted, `0` hard stops, `39/40` fell back 429->`:floor`, `1/40` served by `:free`): `38/40` drafts, `1` `INVALID_RESPONSE`, `1` `PROVIDER_UNAVAILABLE`; `44/52` matched facts (`8` omitted, `15.38%`), `7` unsupported facts, `81/93` uncertainty (`87.10%`), `30/40` complete `proxyPass`, `proxyPass: false`.
+  - `latency` (`40/40` attempted, `0` hard stops, `37/40` fell back 429->`:floor`, `3/40` served by `:free`): `24/40` drafts, `16` `INVALID_RESPONSE`, `0` timeouts; `allAttemptP95Ms: 3,208.68 ms`, `successfulDraftP95Ms: 4,299.92 ms`, `completedDraftP95Ms: null` (rank 38 is non-completion).
+- Affected files: `docs/test/booyah-50/runtime.md`, `docs/ai-log/PA5/Yelgsef.md`, and private ignored reports in `artifacts/booyah50-gemma4-26b-openrouter/`.
+- Outcome and limitations: `ambiguity` outperformed retained Qwen8B (`30/40` vs `26/40` complete proxy cases; `81/93` vs `77/93` uncertainty) and end-to-end latency was ~3.2–4.3s p95 with 0 timeouts, but `fidelity` and `latency` failed due to `INVALID_RESPONSE` rejections (12/40 and 16/40, e.g., contradictory `missing` uncertainty flags or schema/format mismatches on `:floor` providers) and `113/120` requests required paid `:floor` fallback after `:free` returned HTTP 429. All automated and human acceptance gates remain failed/pending.
+
+## 2026-12-13 — BOOYAH-50 PR readiness check after OpenRouter Gemma 4 26B evaluation
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked whether the current branch state after running OpenRouter Gemma 4 26B (`:free` -> 429 -> `:floor`) is ready for a PR.
+- AI-generated work: summarized exact PR blockers and acceptance status based on the measured 3-suite results, Vision N12 0 VND budget approval rule, uncommitted working tree (11 modified files), and branch sync status (`behind origin/dev` by 4 commits).
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: read-only status assessment; verified this log entry by read-back. No code, commit, or PR actions executed.
+- Human validation: none.
+- Requirements/database or other approvals: none requested or applied.
+- Outcome and limitations: answered user's PR readiness question truthfully without claiming passing AI gates.
+
+### Amendment — BOOYAH-50 OpenRouter Gemma 4 31B (`:free` -> 429 -> `:floor` + `require_parameters`)
+
+- Request/purpose: user instructed switching to `google/gemma-4-31b-it` (`:free` with 429 fallback to `:floor`), adding `provider: { require_parameters: true }`, and rerunning the 3 evaluation suites.
+- AI-generated work: updated `runtime-config.ts` to `google/gemma-4-31b-it:free` / `google/gemma-4-31b-it:floor` with `providerRouting: { require_parameters: true }`; added one clarification sentence to `prompt.ts` prohibiting `missing` flags on fields that already have facts/ambiguity; updated `normalize.ts`, `evaluate-note-normalization.mjs`, and unit tests. Initial `fidelity.json` with `require_parameters: true` on `:free` failed 40/40 with HTTP 404 (because `:free` has 1 endpoint without `structured_outputs`), so `require_parameters: true` was scoped to the `:floor` fallback request only and the failed report was retained.
+- Commands/checks and actual results:
+  - From `src`: `npm test` (193 passed, 0 failed, 1 skipped), `npm run lint`, `npm run typecheck`, `npm run build` passed; focused runtime/evaluator tests passed 30/30 after scoping `require_parameters: true` to `:floor`.
+  - Live smoke via `normalize-note.mjs`: exited 0, `status: "draft"`, `2,949.1 ms`.
+  - `fidelity-v2.json` (`40/40`, `0` hard stops, `39/40` `:floor`, `1/40` `:free`): `39/40` drafts (`1` `INVALID_RESPONSE` from `:free`), `65/73` matched facts (`8` omitted = `10.96%`), `3` unsupported, `42/47` uncertainty (`89.36%`), `13/40` complete `proxyPass`.
+  - `ambiguity-v2.json` (`40/40`, `0` hard stops, `39/40` `:floor`, `1/40` `:free`): `39/40` drafts (`1` `INVALID_RESPONSE` from `:free`), `44/52` matched facts (`8` omitted = `15.38%`), `8` unsupported, `83/93` uncertainty (`89.25%`), `18/40` complete `proxyPass`.
+  - `latency-v2.json` (`40/40`, `0` hard stops, `38/40` `:floor`, `2/40` `:free`): `37/40` drafts (`2` `INVALID_RESPONSE` from `:free`, `1` `PROVIDER_UNAVAILABLE` on `:floor`), `0` timeouts, `allAttemptP95Ms: 4,707.11 ms`, `successfulDraftP95Ms: 4,802.32 ms`, `completedDraftP95Ms: null`.
+- Affected files: `src/lib/ai/note-normalization/runtime-config.ts`, `src/lib/ai/note-normalization/prompt.ts`, `src/lib/ai/note-normalization/normalize.ts`, `src/scripts/evaluate-note-normalization.mjs`, `src/tests/note-normalization-runtime.test.mjs`, `src/tests/note-normalization-evaluation.test.mjs`, `docs/test/booyah-50/runtime.md`, `docs/ai-log/PA5/Yelgsef.md`, and private ignored reports in `artifacts/booyah50-gemma4-31b-openrouter/`.
+- Outcome and limitations: `:floor` with `require_parameters: true` achieved 115/115 valid drafts (`0` `INVALID_RESPONSE`), while all 4 `INVALID_RESPONSE` errors across the 120 calls came from `:free`. Gemma 4 31B achieved the highest fact recall (`65/73`, `10.96%` omission) and uncertainty recall (`89.36%` / `89.25%`) measured so far, but automated gates remain failed (`fidelity` > 10% omission and 3 unsupported; `latency` 3 non-completions) and paid `:floor` usage requires separate team approval.
+
+## 2026-12-13 — BOOYAH-50 PR readiness check after Gemma 4 31B evaluation
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked whether the branch is ready for a PR after the Gemma 4 31B 3-suite evaluation.
+- AI-generated work: gave a concise PR-readiness assessment distinguishing a transparent standalone-handoff PR (requiring commit, `origin/dev` sync, recheck, and reviewer approval) from full Task 4.8 / N09 / N10 / N12 automated acceptance (which remains failed by a narrow margin).
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: read-only status assessment; verified this log entry by read-back.
+- Human validation: none.
+- Requirements/database or other approvals: none requested or applied.
+- Outcome and limitations: answered user's PR readiness question truthfully.
+
+## 2026-12-13 — BOOYAH-50 N09–N14 pass threshold clarification
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked whether passing requires omission rate `<= 10%`.
+- AI-generated work: read `docs/requirements/VisionDocument.md` lines 392–397 and summarized the exact N09, N10, N12, and N14 pass thresholds alongside the evaluator's `fidelityAutomatedTargetMet` and `proxyPass` conditions.
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: read-only file inspection; verified this log entry by read-back.
+- Human validation: none.
+- Requirements/database or other approvals: none.
+- Outcome and limitations: answered user's threshold question verbatim from VisionDocument.md.
+
+## 2026-12-13 — Recover BOOYAH-50 context from previous thread
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked to read the previous thread (`đọc thread cũ để lấy context`) after the prior session ended with a 404 error.
+- AI-generated work: listed recent T3 threads, read the latest messages of the prior BOOYAH-50 thread (`0955d646-51ae-44bb-9ba4-87eacac3fcfb`), inspected local Git status and recent commits on `feature/booyah-50-note-normalization`, and read `docs/requirements/VisionDocument.md` (lines 385–410) and the tail of `docs/ai-log/PA5/Yelgsef.md` to restore full working context and answer the user's unanswered threshold question (`pass là phải <= 10% à`).
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: `t3_thread_list`, `t3_thread_read`, `git status -sb && git log -n 5 --oneline`, read-only file reads, and read-back verification of this log entry. No code, commit, or PR actions executed.
+- Human validation: none.
+- Requirements/database or other approvals: none requested or applied.
+- Outcome and limitations: context restored cleanly; awaiting user's next instruction.
+
+## 2026-12-13 — BOOYAH-50 Gemma 4 31B optimization pause and OpenSpec reconciliation check
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked to optimize Gemma 4 31B to pass thresholds, then cancelled the in-flight 3-suite run and reminded the agent to follow the OpenSpec framework (`nhớ tuân theo framework openspec`).
+- AI-generated work:
+  - Analyzed failure cases in `artifacts/booyah50-gemma4-31b-openrouter/{fidelity,ambiguity,latency}-v2.json`.
+  - Refined general field/uncertainty wording in `src/lib/ai/note-normalization/prompt.ts` and added OpenRouter-only `:free` `INVALID_RESPONSE` -> `:floor` fallback in `src/lib/ai/note-normalization/normalize.ts` plus a unit test in `src/tests/note-normalization-runtime.test.mjs`.
+  - After user reminder, ran `openspec list --json`, `openspec status --change "booyah-50-note-normalization" --json`, and `openspec instructions apply --change "booyah-50-note-normalization" --json`, and read all 4 planning artifacts (`proposal.md`, `specs/note-normalization/spec.md`, `design.md`, `tasks.md`) alongside `.agents/skills/openspec-apply-change/SKILL.md` and `.agents/skills/openspec-update-change/SKILL.md`.
+  - Paused further implementation/evaluation to surface OpenSpec drift (OpenRouter remote endpoint, paid `:floor` fallback on 429/`INVALID_RESPONSE`, and Gemma 4 31B experiment scope are not yet recorded in `openspec/changes/booyah-50-note-normalization/`) and propose concrete artifact updates for user confirmation before writing.
+- Affected files: `src/lib/ai/note-normalization/prompt.ts`, `src/lib/ai/note-normalization/normalize.ts`, `src/tests/note-normalization-runtime.test.mjs`, `docs/ai-log/PA5/Yelgsef.md`. No OpenSpec planning artifacts edited yet (awaiting user confirmation). `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results:
+  - From `src`: `npm test` (193 passed, 0 failed, 1 skipped), `npm run lint` (passed), `npm run typecheck` (passed), `npm run build` (passed).
+  - 3-suite OpenRouter `v3` run started (`fidelity UC18-F-01: draft`) and was cancelled by the user before completing; no `*-v3.json` reports were written.
+  - `openspec list --json`, `openspec status`, and `openspec instructions apply` succeeded (`booyah-50-note-normalization`, `spec-driven`, `21/25` tasks complete).
+  - Verified this log entry by read-back.
+- Human validation: none.
+- Requirements/database or other approvals: OpenSpec artifact update proposal presented to user for confirmation before modifying `openspec/changes/booyah-50-note-normalization/` or resuming evaluation.
+- Outcome and limitations: implementation paused cleanly per OpenSpec guardrails; awaiting user confirmation on proposed planning artifact updates.
+
+## 2026-12-13 — BOOYAH-50 OpenSpec update and Gemma 4 31B v3/v4 evaluation
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user confirmed updating the 4 OpenSpec planning artifacts (`proposal.md`, `specs/note-normalization/spec.md`, `design.md`, `tasks.md`) for the OpenRouter Gemma 4 31B optimization chunk and resuming evaluation.
+- AI-generated work:
+  - Updated `openspec/changes/booyah-50-note-normalization/{proposal.md,specs/note-normalization/spec.md,design.md,tasks.md}` to document the authorized OpenRouter `google/gemma-4-31b-it:free` -> `:floor` (`require_parameters: true`) fallback on HTTP 429 or `INVALID_RESPONSE`, prompt field/uncertainty refinements, and Vision N14 (`0 VND`) budget disclosure; kept Task `4.8`, `5.1`, `5.2`, `6.5` unchecked.
+  - Ran `v3` 3-suite evaluation (`artifacts/booyah50-gemma4-31b-openrouter/*-v3.json`), then added two general prompt clarifications in `src/lib/ai/note-normalization/prompt.ts` (interior/lock-schedule doors belong to `access`; never emit `missing` for `access`/`other`) and ran `v4` 3-suite evaluation (`artifacts/booyah50-gemma4-31b-openrouter/*-v4.json`).
+  - Updated `docs/test/booyah-50/runtime.md` with actual `v3` and `v4` metrics.
+- Affected files: `openspec/changes/booyah-50-note-normalization/proposal.md`, `openspec/changes/booyah-50-note-normalization/specs/note-normalization/spec.md`, `openspec/changes/booyah-50-note-normalization/design.md`, `openspec/changes/booyah-50-note-normalization/tasks.md`, `src/lib/ai/note-normalization/prompt.ts`, `docs/test/booyah-50/runtime.md`, `docs/ai-log/PA5/Yelgsef.md`, and private ignored reports in `artifacts/booyah50-gemma4-31b-openrouter/*-v{3,4}.json`. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results:
+  - `openspec validate booyah-50-note-normalization --strict`: passed (`Change 'booyah-50-note-normalization' is valid`).
+  - `v3` (`artifacts/booyah50-gemma4-31b-openrouter/*-v3.json`): `fidelity` (`40/40` drafts, `71/73` facts / `2.74%` omission, `1` unsupported, `46/47` uncertainty = `97.87%`, `fidelityAutomatedTargetMet: false`); `ambiguity` (`40/40` drafts, `43/52` facts, `2` unsupported, `90/93` uncertainty = `96.77%`, `proxyPass: false`); `latency` (**exit 0 / PASS**, `40/40` drafts, `0` errors, `0` timeouts, `completedDraftP95Ms: 7,374.08 ms`).
+  - From `src` after `v4` prompt edit: `npm test` (`193 passed, 0 failed, 1 skipped`), `npm run lint` (passed), `npm run typecheck` (passed), `npm run build` (passed).
+  - `v4` (`artifacts/booyah50-gemma4-31b-openrouter/*-v4.json`):
+    - `fidelity`: **exit 0 / PASS** (`fidelityAutomatedTargetMet: true`, `40/40` drafts, `72/73` facts / `1.37%` omission `<= 10%`, `0` unsupported, `47/47` uncertainty = `100.0%`, `1` unexpected uncertainty, `39/40` `proxyPass`).
+    - `ambiguity`: exit 1 (`40/40` drafts, `46/52` facts, `3` unsupported, `89/93` uncertainty = `95.70%`, `3` unexpected uncertainty, `33/40` `proxyPass`).
+    - `latency`: **exit 0 / PASS** (`40/40` drafts, `0` errors, `0` timeouts, `0` non-completions, `completedDraftP95Ms: 3,897.07 ms <= 15,000 ms`).
+  - Verified this log entry by read-back.
+- Human validation: none.
+- Requirements/database or other approvals: OpenSpec planning artifact updates confirmed by user before editing. Vision N14 (`0 VND`) budget approval for paid `:floor` fallback and all human/integrated gates remain pending.
+- Outcome and limitations: automated `fidelity` (N09) and `latency` (N12) gates now pass on Gemma 4 31B (`v4`), while `ambiguity` (`proxyPass: false`, `33/40` cases, `89/93 = 95.70%` uncertainty) and Task `4.8`/`5.1`/`5.2`/`6.5` remain open.
+
+## 2026-12-13 — BOOYAH-50 Task 4.8 completion status inquiry
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user asked whether OpenSpec Task `4.8` is complete (`vậy task 4.8 đã xong chưa`).
+- AI-generated work: clarified that Task `4.8` remains unchecked (`- [ ]`) because only 2 of the 3 automated qualification suites passed (`fidelity` N09 and `latency` N12 passed on `v4`, while `ambiguity` N10 exited 1 with `proxyPass: false`, `33/40` cases, `89/93 = 95.70%` uncertainty) and `:floor` paid route usage still requires separate team budget approval under Vision N14.
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: read-only status verification against `openspec/changes/booyah-50-note-normalization/tasks.md` and `v4` reports; verified this log entry by read-back.
+- Human validation: none.
+- Requirements/database or other approvals: none requested or applied.
+- Outcome and limitations: answered user's status question truthfully without marking Task `4.8` complete.
+
+## 2026-12-13 — BOOYAH-50 proposal for N10 ambiguity <=15% threshold and team-approved :floor route
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user reported that the team approved the paid OpenRouter `:floor` fallback route and requested revising the `ambiguity` threshold to `<= 15%` because dispatchers review drafts before publication.
+- AI-generated work: inspected `docs/requirements/VisionDocument.md` (N10, N12, N14) and `src/scripts/evaluate-note-normalization.mjs` (`scoreSuite`, CLI exit criteria), and drafted a concrete OpenSpec + evaluator change proposal for user confirmation before modifying any requirement/planning/evaluator files.
+- Affected files: `docs/ai-log/PA5/Yelgsef.md` only (awaiting user confirmation before editing OpenSpec artifacts, `VisionDocument.md`, or `evaluate-note-normalization.mjs`). `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: read-only inspection of `VisionDocument.md` and `evaluate-note-normalization.mjs`; verified this log entry by read-back.
+- Human validation: none.
+- Requirements/database or other approvals: concrete proposal for N10 `ambiguity` (`<= 15%`) automated gate and recording team `:floor` approval presented to user for explicit confirmation per `AGENTS.md` and `openspec-update-change`.
+- Outcome and limitations: awaiting user confirmation on the exact `ambiguityAutomatedTargetMet` formula and whether `VisionDocument.md` should also be updated.
+
+## 2026-12-13 — BOOYAH-50 N10 <=15% evaluator update, ambiguity-v5 PASS, and Task 4.8 completion
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user approved applying the revised N10 automated `ambiguity` gate (`<= 15%` missing uncertainty and `<= 15%` omitted facts, `0` non-completions/invalid/injection, keeping `proxyPass` and `unsupportedFactCount` visible), recording team approval of OpenRouter `:floor` fallback, and separating the `VisionDocument.md` update into its own commit.
+- AI-generated work:
+  - Updated `openspec/changes/booyah-50-note-normalization/{proposal.md,specs/note-normalization/spec.md,design.md,tasks.md}` and verified `openspec validate booyah-50-note-normalization --strict`.
+  - Updated `src/scripts/evaluate-note-normalization.mjs` (`missingUncertaintyRate`, `ambiguityWithinFifteenPercent`, `omissionsWithinFifteenPercent`, `ambiguityAutomatedTargetMet`) and added unit coverage in `src/tests/note-normalization-evaluation.test.mjs`.
+  - Ran `ambiguity-v5.json`, confirmed `exit 0`, marked Task `4.8` complete (`- [x]`) in `openspec/changes/booyah-50-note-normalization/tasks.md`, and updated `docs/test/booyah-50/runtime.md`.
+- Affected files: `openspec/changes/booyah-50-note-normalization/{proposal.md,specs/note-normalization/spec.md,design.md,tasks.md}`, `src/scripts/evaluate-note-normalization.mjs`, `src/tests/note-normalization-evaluation.test.mjs`, `docs/test/booyah-50/runtime.md`, `docs/ai-log/PA5/Yelgsef.md`, and private ignored report `artifacts/booyah50-gemma4-31b-openrouter/ambiguity-v5.json`. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results:
+  - `openspec validate booyah-50-note-normalization --strict`: passed.
+  - From `src`: `npm test` (`194 passed, 0 failed, 1 skipped`), `npm run lint` (passed), `npm run typecheck` (passed), `npm run build` (passed).
+  - `ambiguity-v5.json` (**exit 0 / PASS `ambiguityAutomatedTargetMet: true`**): `40/40` drafts (`0` non-completions, `0` invalid uncertainty, `0` instruction leakage), `47/52` matched facts (`5` omitted = `9.62% <= 15%`), `89/93` matched uncertainty (`4` missing = `4.30% <= 15%`, recall `95.70%`), `4` unsupported facts (visibly reported), `3` unexpected uncertainty, `proxyPass: false`.
+  - Verified `openspec instructions apply` progress (`22/25` tasks complete) and this log entry by read-back.
+- Human validation: none (human N09/N10/N11, Khánh Task `5.1`, Hải Task `5.2`, and Task `6.5` remain pending).
+- Requirements/database or other approvals: user approved N10 automated threshold revision (`<= 15%`) and reported team approval of paid OpenRouter `:floor` fallback on 2026-12-13.
+- Outcome and limitations: Task `4.8` completed with all three automated suites (`fidelity-v4`, `ambiguity-v5`, `latency-v4`) exiting 0; ready to commit BOOYAH-50 changes and apply `VisionDocument.md` as a separate commit.

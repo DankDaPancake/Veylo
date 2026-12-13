@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { normalizeNote } from '../lib/ai/note-normalization/index.ts';
+import { NOTE_NORMALIZATION_RUNTIME_CONFIG } from '../lib/ai/note-normalization/runtime-config.ts';
 
-const usage = 'Usage: node scripts/normalize-note.mjs --input <synthetic-input.json> --endpoint <loopback-url>\n';
+const usage = 'Usage: node scripts/normalize-note.mjs --input <synthetic-input.json> [--endpoint <loopback-or-openrouter-url>]\n';
 
 function parseOptions(argv) {
   if (argv.length === 1 && argv[0] === '--help') return { help: true };
@@ -13,8 +14,8 @@ function parseOptions(argv) {
       Object.hasOwn(options, flag)) throw new Error('Invalid arguments');
     options[flag] = value;
   }
-  if (!options['--input'] || !options['--endpoint']) throw new Error('Missing arguments');
-  return options;
+  if (!options['--input']) throw new Error('Missing arguments');
+  return { ...options, '--endpoint': options['--endpoint'] ?? NOTE_NORMALIZATION_RUNTIME_CONFIG.endpoint };
 }
 
 async function main() {
