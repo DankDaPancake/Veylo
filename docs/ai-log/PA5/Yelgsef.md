@@ -852,3 +852,14 @@ Post-append `git status` showed a concurrent `.gitignore` edit adding negation r
 - Human validation: none (human N09/N10/N11, Khánh Task `5.1`, Hải Task `5.2`, and Task `6.5` remain pending).
 - Requirements/database or other approvals: user approved N10 automated threshold revision (`<= 15%`) and reported team approval of paid OpenRouter `:floor` fallback on 2026-12-13.
 - Outcome and limitations: Task `4.8` completed with all three automated suites (`fidelity-v4`, `ambiguity-v5`, `latency-v4`) exiting 0; ready to commit BOOYAH-50 changes and apply `VisionDocument.md` as a separate commit.
+
+## 2026-12-13 — Separate VisionDocument.md commit for N10 <=15% and N12/N14 OpenRouter approval
+
+- Task owner: Yelgsef. AI tool/model: Gemini 4 Neon (Antigravity harness in T3 Code).
+- Request/purpose: user explicitly requested updating `docs/requirements/VisionDocument.md` as a separate commit (`chia bước update VisionDocument.md là 1 commit riêng`).
+- AI-generated work: updated N10 (table row + §6.1) in `docs/requirements/VisionDocument.md` to record the approved ≤ 15% missing uncertainty / ≤ 15% fact omission automated threshold with mandatory dispatcher review before publication, and updated N12 (§6.1) to record the user-reported Group 09 approval of the OpenRouter `:floor` fallback route while preserving offline/mock demo capability under N14.
+- Affected files: `docs/requirements/VisionDocument.md`, `docs/ai-log/PA5/Yelgsef.md`. `docs/ai-log/README.md` already links `PA5/Yelgsef.md`.
+- Commands/checks and actual results: `git diff --check` (passed), committed separately on `feature/booyah-50-note-normalization`; verified this log entry by read-back.
+- Human validation: none (requirements update explicitly approved by user on 2026-12-13).
+- Requirements/database or other approvals: explicit user approval obtained before modifying `docs/requirements/VisionDocument.md`.
+- Outcome and limitations: `VisionDocument.md` updated in an isolated commit; no PDF export regenerated in this turn.

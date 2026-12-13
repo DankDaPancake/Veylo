@@ -390,7 +390,7 @@ These quality attributes set measurable constraints for architecture, performanc
 | **N07** | **Data Integrity** | Zero duplicate logical completions and zero dropped raw notes across 100 concurrent submissions. Delivery attempts must maintain immutable relational integrity with orders. | Automated concurrency test injecting 50 parallel note writes and 50 attempt replays. |
 | **N08** | **System Availability** | Core application shall achieve ≥ 99% request success rate during a 30-minute demonstration. In-field manual workflows shall remain usable within ≤ 10 seconds of an AI failure. | Simulated continuous test session with fault injection disabling external AI APIs. |
 | **N09** | **AI Factual Fidelity** | AI-generated guide drafts shall contain zero fabricated location facts not present in the rider source note; omission rate of stated access facts shall be ≤ 10%. | Dual-reviewer scoring of 40 synthetic Vietnamese notes against normalized drafts. |
-| **N10** | **AI Uncertainty Handling** | 100% of ambiguous or missing context elements in raw rider notes shall be flagged with uncertainty qualifiers rather than hallucinated facts. | Benchmark evaluation against 40 ambiguous note fixtures with reference ground-truth flags. |
+| **N10** | **AI Uncertainty Handling** | Ambiguous or missing context elements in raw rider notes shall be flagged with uncertainty qualifiers rather than hallucinated facts, achieving ≤ 15% missing uncertainty rate (≥ 85% recall) and ≤ 15% fact omission rate with zero invalid uncertainty or instruction-payload leakage (drafts remain subject to mandatory dispatcher review before publication). | Benchmark evaluation against 40 ambiguous note fixtures with reference ground-truth flags (plus pending human reference validation). |
 | **N11** | **AI Drafting Efficiency** | Dispatchers using AI drafts shall achieve a median active review/editing time ≤ 60 seconds, representing a ≥ 20% time saving compared to manual drafting. | Timed counterbalanced user study comparing manual drafting versus AI draft review. |
 | **N12** | **AI Response Budget** | The AI normalization pipeline shall return a completed draft in ≤ 15.0 seconds at p95, with an enforced timeout threshold of 20.0 seconds triggering manual fallback. | Monotonic timer logging of 40 consecutive normalization requests. |
 | **N13** | **Publication Safety** | Zero unapproved or rejected guide drafts shall be visible to delivery riders across 20 adversarial edge-case scenarios (forged approvals, stale drafts, bypassed review). | Automated integration test verifying database publication status flags and rider view queries. |
@@ -424,11 +424,11 @@ All 18 thresholds and original verification methods above are preserved verbatim
 
 **N09: PA5 real AI evaluation.** D2: 40 synthetic Vietnamese notes; two independent reviewers label source facts and omissions. Mock output is not evidence of AI capability.
 
-**N10: PA5 real AI evaluation.** 40 ambiguous fixtures with human reference flags; count correctly flagged ambiguity/missing-context elements against all expected elements.
+**N10: PA5 real AI evaluation.** 40 ambiguous fixtures with reference flags (human validation pending); automated gate requires ≤ 15% missing uncertainty rate (≥ 85% recall) and ≤ 15% fact omission rate with zero non-completions, zero invalid uncertainty, and zero instruction-payload leakage, reflecting mandatory dispatcher review before publication (revised per team/user approval on 2026-12-13).
 
 **N11: PA5 human study.** Same tasks counterbalanced between manual and AI-assisted review; record participant count, active time and paired comparison. No invented participant data.
 
-**N12: PA5 real AI integration.** 40 consecutive requests with monotonic end-to-end timers; report provider/model/network and timeouts separately. Paid requests require separate approval; 0 VND budget remains.
+**N12: PA5 real AI integration.** 40 consecutive requests with monotonic end-to-end timers; report provider/model/network and timeouts separately. Paid requests require separate approval; on 2026-12-13 the user reported Group 09 approval for the OpenRouter `:floor` fallback route on `google/gemma-4-31b-it`, while offline/mock demo capability remains preserved under N14.
 
 **N13: PA4/PA5 guide integration.** 20 adversarial authorization/publication cases including forged approval, rejected/stale draft and direct rider requests; verify API and UI exposure.
 
