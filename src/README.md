@@ -86,9 +86,24 @@ The BOOYAH-19 seed calls `seedDemoAccounts` after resolving the two synthetic hu
 | `admin@example.test` | Admin |
 | `dispatcher-a@example.test` | Dispatcher, hub A |
 | `dispatcher-b@example.test` | Dispatcher, hub B |
-| `rider@example.test` | Rider |
+| `rider@example.test` | Hubless Rider for the UC01 denial case. Use a hub-assigned Rider from the PA4 seed for positive sign-in. |
 
 The local demo password for these accounts is `Veylo-PA3-demo-only!`. Each credential account receives an independently salted scrypt hash.
+
+## BOOYAH-48 · Staff accounts on synthetic data
+
+The first F01 slice uses the existing migrations and demo seed. Configure the application and test client with the same loopback origin and a dedicated local `veylo_demo` database. The account page and API are restricted to that database for this slice. Sign in as the demo Administrator and open **Staff accounts** from Home or navigate to `/admin/accounts`. Use synthetic data only. Leave the baseline seed accounts unchanged so seed replay remains reproducible.
+
+An active Administrator may operate without a hub. Dispatchers and Riders need a hub. The account form creates a credential with an initial password. Edit changes the role and hub. Deactivation requires confirmation and revokes all target sessions. An Administrator cannot change their own role or deactivate themselves. Resolve a Rider's draft and published shifts before changing their assignment or deactivating them. Hub configuration and audit persistence are separate work.
+
+From `src`, start the local app using the setup below. In another terminal set `VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_TEST_URL` and the same local database URL. The two integration tests create synthetic rows, including a completed shift for history checks. Use a disposable database. The browser test requires local Chrome.
+
+```powershell
+node --test tests/admin-policy.test.mjs
+node --env-file=.env --test --test-concurrency=1 tests/admin.integration.mjs tests/admin.browser.mjs
+```
+
+See the [UC02 case sheet](../docs/test/PA5-UC02-cases.md) for the manual QA handoff.
 
 ## BOOYAH-19 F02 API and database verification
 

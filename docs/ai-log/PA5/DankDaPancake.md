@@ -76,3 +76,64 @@
 ## 2026-12-14 23:22 ICT — Prepare the BOOYAH-47 revision for human review
 
 - Đăng replied “đồng ý” to publishing the tested storage patch to PR #49 for Khánh to review. OpenCode GPT-6.2 Sol (high) verified the open PR, its task branch and pinned head `311a8b0`, and Khánh's GitHub reviewer login from the four open threads. Fetched `dev` at `132b1ab`, which already includes #46 and #48. The review update is scoped to the verified storage patch and relevant AI log entries; earlier unrelated local log edits stay local. No BOOYAH-48 update or shared migration was authorized by this reply.
+## 2026-12-13 — Đăng's PA5 plan and proposed F01 specification
+
+- Owner and request: Lý Huỳnh Minh Đăng (DankDaPancake) asked Codex (GPT-6.3 Astra) to plan his work, include the specification and pin the authoritative sources.
+- Evidence: Read Jira BOOYAH-46 through BOOYAH-57 via Atlassian, checked PRs #44–46 and inspected Vision, UC01–04, OpenSpec, PA4 authentication and the T02 handoff at dev `6ce809ca95dcbfaa543290c638757b2d91ccc829`. T3 issue linking for BOOYAH-47/48 failed due to unavailable tracker credentials. Direct Jira reads succeeded.
+- Work: Created `docs/management/pa5/Dang-PA5-Work-Plan.md` and the `openspec/changes/booyah-48-staff-hub-audit/` change metadata, proposal, design, delta and tasks in the isolated booyah-48 worktree. Separated T02 integration, T03 policy choices, case authorship, reviews and Hải's QA responsibility. Updated this log.
+- Checks: OpenSpec strict validation passed for both changes. F01 status reported 4/4 planning artifacts. The pinned four-file Git comparison and whitespace check passed. Direct checks covered six new UTF-8/LF files, attribution, 28 local or pinned link targets, six requirements, 16 scenarios, 13 proposed UC02 cases and nine tasks totaling 15 hours. `node --test src/tests/pa5-data-contract.test.mjs` passed 6/6.
+- Limits: No human approval recorded for the new draft, D1–D4 or database changes. PR #44 merged the examples. F07 mapping, runtime integration, migration and QA remain unverified. No application, database, Jira or PR changes, build, commit or push.
+
+## 2026-12-13 — BOOYAH-48 account policy and UC02 contribution
+
+- Lý Huỳnh Minh Đăng requested continuation after PR #44 confirmation. Codex (GPT-6.3 Astra) checked the PA5 handout, Jira BOOYAH-52, the draft Test Plan at `44faa85`, PA3 authorization evidence, UC02, the shared JSON and the current schema, guards and operational services.
+- Drafted `docs/test/PA5-UC02-cases.md` with 13 planned cases and four policy candidates. Linked it from `docs/management/pa5/Dang-PA5-Work-Plan.md` and refined the proposed scope, design, requirements and tasks under `openspec/changes/booyah-48-staff-hub-audit/`. This entry records the assistance.
+- Verification: OpenSpec strict validation initially flagged a preamble that would be lost during archiving. Moved the scope note into the proposal and revalidated successfully. Checked 20 scenarios, 38 local links, six fixture keys, 17 unique ten-column rows and blank execution fields. The pinned source comparison and Git whitespace check passed. Existing fixture tests passed 6/6 via `node --test src/tests/pa5-data-contract.test.mjs`.
+- Requested D1–D2 approval for the first slice. Approval remains pending. D3–D4 and database changes remain separate proposals. No runtime tests of UC02, application edits, database changes, external handoff, commit or push.
+
+## 2026-12-13 — BOOYAH-48 approved D1–D2 implementation
+
+- Lý Huỳnh Minh Đăng explicitly approved the first F01 slice with synthetic data and no schema changes. Codex (GPT-6.3 Astra) recorded that approval before implementation, checked the pinned sources and consulted the installed Next.js guides and Better Auth session hook documentation.
+- Implemented the Staff accounts UI and API in `src/app/admin/accounts/` and `src/app/api/admin/accounts/`, a Home link and sign-in return path, `src/lib/admin/` policy and transactional writes and current eligibility in `src/lib/auth/`. Restricted the Admin workspace to the local demo database. Added three Admin test files and adjusted `src/tests/orders.integration.mjs` to temporarily assign the legacy Rider a hub for wrong-role tests, restoring the original membership afterwards. Updated the application README, work plan, UC02 case sheet, F01 OpenSpec change and this log.
+- Red checks: policy module absent, hubless Rider login returned 200, Admin API absent and browser navigation unavailable. Corrected the test shift's publication timestamp and the browser's combobox locator during verification. Used `npm ci`, Prisma generation, the four existing migrations and synthetic seeds on a new disposable loopback PostgreSQL 18 cluster. No schema, migration or seed file edits.
+- Final checks on the local working tree based on `6ce809c`: `npm test` passed 74/74. Node tests for Admin integration and Chrome passed 3/3, Orders 11/11 and shifts, Rider Start, delivery resolution and next stop 21/21. Verified two-session revocation, role and hub rechecks, incomplete-shift protection, completed history and the 360 px browser flow. `npm run typecheck`, `npm run lint`, strict F01 OpenSpec validation, pinned-source comparison, local paths and Git whitespace checks passed. Stopped the test services and removed the disposable cluster.
+- Limits: Available RAM remained below the repository's 8 GiB threshold, so the production build was skipped. Human PR review, the official QA workbook, D3–D4 and any storage delta remain pending. No external handoff, Jira edits, commit or push.
+
+## 2026-12-13 — BOOYAH-48 D1–D2 sync and local PR preparation
+
+- Lý Huỳnh Minh Đăng requested a dev sync and PR preparation. OpenCode GPT-6.3 Astra fetched and fast-forwarded from `6ce809c` to `1440d06` without conflicts (`git rev-list` 0/0). Staged the F01 slice and prepared a local PR description outside the repository.
+- Production checks exposed a static Home link omission and a hubless F08 Rider fixture. Updated `src/app/page.tsx` for request-time rendering and `src/tests/shift-rider-reporting.integration.mjs` for temporary membership with restoration. Both regressions passed on rerun. A 429 then interrupted the negative login assertion; reused the existing bounded retry in `src/tests/helpers/sign-in.mjs` and `src/tests/admin.integration.mjs` while requiring 401 and no cookie.
+- `npm test` 88/88, lint, typecheck, strict F01 OpenSpec validation, `git diff --cached --check` and 51 relative links passed. Final production build passed with 90.32% peak sampled RAM (5 s, abort above 95%). Used temporary local PostgreSQL 18 and Chrome. No schema edits, commit, push or PR creation. Human review and official QA remain pending.
+- Final sequential Node run passed 25/25 (Admin, Orders, Reporting) with a `pg` deprecation warning. Stopped the test services, removed disposable clusters and updated `docs/test/PA5-UC02-cases.md` and the PR draft.
+
+## 2026-12-13 — BOOYAH-48 D1–D2 independent AI review request
+
+- Lý Huỳnh Minh Đăng requested GPT-6.3 Astra [1m] review. OpenCode GPT-6.3 Astra verified `HEAD` and `origin/dev` at `1440d06` and `git diff --cached --shortstat` (25 files), then dispatched the requested model via T3 for read-only review of the staged F01 changes and regression evidence.
+- Review running at handoff; no findings or human approval recorded yet. Only this unstaged log entry was added. No commit or publication.
+
+### 2026-12-13 — Review outcome and corrections
+
+- GPT-6.3 Astra [1m] reviewed the staged diff and reported email incompatibility, historical Reporting filter ambiguity, incomplete shift evidence and shared fixture risk. Parent OpenCode GPT-6.3 Astra verified the sign-in validator and current-role filter, reproduced the email failure with `node --test tests/admin-policy.test.mjs`, aligned `src/lib/admin/policy.ts` with Better Auth using already locked Zod (declared in both package files), expanded Admin unit and integration tests and revised the external PR draft.
+- `npm test` 89/89, lint and typecheck passed. Two monitored builds aborted at 96.04% and 95.62% RAM. Admin integration and Chrome passed 3/3 on a disposable PostgreSQL 18 development setup, including invalid email, six denied mutations and completed delivery history. Production rerun, concurrent F03 assignment coverage, independent Rider fixtures and F08 owner decision remain pending. No F08 policy change, commit or publication.
+
+## 2026-12-13 23:13 ICT — BOOYAH-48 production build retry
+
+- At Lý Huỳnh Minh Đăng's request, OpenCode GPT-6.3 Astra reran `npm run build` in `src` on the post-review working tree. Exit 0, 21/21 static pages generated, 20.3 s elapsed. System RAM sampled every 5 s peaked at 67.803%; the 95% abort threshold was not triggered. Updated this log and the local PR draft. Production integration tests were not rerun.
+
+## 2026-12-13 23:19 ICT — BOOYAH-48 production regression rerun
+
+- Lý Huỳnh Minh Đăng asked to continue with production regression checks. OpenCode GPT-6.3 Astra configured the temporary local runner for `next start`, ran `npm run db:migrate` and `npm run db:seed` on disposable PostgreSQL 18, then ran the four suites listed in `docs/test/PA5-UC02-cases.md` with Chrome and `node --test --test-concurrency=1`.
+- 25/25 passed in 92.5 s (Admin 3, Orders 11, Reporting 11), none skipped. Reporting emitted a `pg` concurrent-query deprecation warning. The runner stopped the services and removed the temporary database. Updated the UC02 developer evidence, local PR draft and this log. Human review and official QA remain pending; no publication.
+
+## 2026-12-13 — BOOYAH-48 spec status
+
+- Lý Huỳnh Minh Đăng asked whether the spec was updated. OpenCode GPT-6.3 Astra checked Git status, staged OpenSpec files, scenarios and task completion. `openspec validate booyah-48-staff-hub-audit --strict` passed. The staged change covers D1–D2; post-review evidence is in UC02 rather than a new spec revision. Only this log changed.
+
+## 2026-12-13 23:26 ICT — BOOYAH-48 OpenSpec sync
+
+- Lý Huỳnh Minh Đăng asked to continue with the OpenSpec update. OpenCode GPT-6.3 Astra staged `design.md` and `tasks.md` under `openspec/changes/booyah-48-staff-hub-audit/` to document D1–D2 email validation, runtime navigation, prior local results and remaining work in 2.1, 2.4 and 2.5. Existing scenarios already cover invalid input and preserved history.
+- Strict OpenSpec validation, 17 local link checks and `git diff --cached --check` passed. No application rerun for this documentation update. D3–D4, F08 policy, concurrency coverage, fixture isolation, human review and QA remain open. No archive or publication.
+
+## 2026-12-13 — BOOYAH-48 D1–D2 commit and PR request
+
+- Lý Huỳnh Minh Đăng requested a commit and PR. OpenCode GPT-6.3 Astra inspected the 27 staged files via `git diff --cached --stat`, reviewed the PR draft and verified remote `dev` at `1440d06` with `git ls-remote`. Prepared `docs/booyah-48-f01-plan` for publication to `dev`, excluding unrelated local log entries. Publication and human review pending at commit preparation.

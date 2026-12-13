@@ -1,12 +1,19 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { demoAccountsEnabled } from "@/lib/admin/accounts";
+import { requireStaffRole } from "@/lib/auth/require-hub-role";
 import { AccountControl } from "./account-control";
 
-export default function Home() {
+export default async function Home() {
+  const requestHeaders = await headers();
+  const canManage = demoAccountsEnabled() && process.env.BETTER_AUTH_SECRET && process.env.BETTER_AUTH_URL &&
+    (await requireStaffRole(requestHeaders, "ADMIN")).ok;
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-10 sm:px-12">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/20 pb-6">
         <span className="text-2xl font-semibold tracking-tight">Veylo</span>
         <nav className="flex flex-wrap items-center gap-5 text-sm font-medium" aria-label="Workspaces">
+          {canManage && <Link href="/admin/accounts" className="hover:underline">Staff accounts</Link>}
           <Link href="/orders" className="hover:underline">Orders</Link>
           <Link href="/shifts" className="hover:underline">Shifts</Link>
           <Link href="/rider" className="hover:underline">My shifts</Link>

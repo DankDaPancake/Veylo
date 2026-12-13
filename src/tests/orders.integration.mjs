@@ -50,14 +50,19 @@ test("combined F02 database/auth/API/CSV verification", async (t) => {
     let cookieA = await signIn("dispatcher-a@example.test");
     const cookieB = await signIn("dispatcher-b@example.test");
     const admin = await signIn("admin@example.test");
-    const rider = await signIn("rider@example.test");
     const serverScope = await call("/api/orders", cookieA);
     assert.equal(serverScope.status, 200);
     assert.ok(serverScope.data.orders.length > 0);
     assert.ok(serverScope.data.orders.every((order) => order.hubId === hubA.id), "Test server must use the same disposable database");
     const sample = await prisma.order.findFirstOrThrow({ where: { hubId: hubB.id } });
     const paths = [["/api/orders", "GET"], ["/api/orders", "POST"], [`/api/orders/${sample.id}`, "GET"], [`/api/orders/${sample.id}`, "PATCH"], [`/api/orders/${sample.id}/cancel`, "POST"], ["/api/orders/import", "POST"], ["/api/orders/import/preview", "POST"], ["/api/orders/template", "GET"]];
-    await t.test("every route denies absent sessions, Admin and Rider", async () => {
+    await t.test("every route denies absent sessions, Admin and Rider", async subtest => {
+      // The PA3 Rider has no hub. D1 requires membership before an authenticated role check.
+      const where = { email: "rider@example.test" };
+      const { hubId } = await prisma.user.findUniqueOrThrow({ where });
+      await prisma.user.update({ where, data: { hubId: hubA.id } });
+      subtest.after(async () => { await prisma.user.update({ where, data: { hubId } }); });
+      const rider = await signIn(where.email);
       for (const [path, method] of paths) {
         for (const [cookie, expected] of [["", 401], [admin, 403], [rider, 403]]) {
           const result = await fetch(base + path, { method, headers: { cookie, origin: base } });
