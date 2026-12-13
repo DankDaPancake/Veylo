@@ -67,6 +67,13 @@ export function ReviewWorkspace({ initialData }: Props) {
     ? data.preparations.find((item) => item.noteId === activeNote.id)
     : undefined;
 
+  const hasUnsavedChanges = Boolean(
+    activeDraft &&
+      (titleInput !== activeDraft.title ||
+        guidanceInput !== activeDraft.guidance ||
+        uncertaintyInput !== activeDraft.uncertainty.join(", ")),
+  );
+
   function loadDraftIntoEditor(draft: GuideDraft) {
     setManualModeNoteId("");
     setSelectedNoteId(draft.noteId);
@@ -584,31 +591,38 @@ export function ReviewWorkspace({ initialData }: Props) {
                     </label>
 
                     {activeDraft.status === "UNAPPROVED" && (
-                      <div className={`${s.rowActions} mt-3`}>
-                        <button type="submit" className={s.btn} disabled={busy}>
-                          Save edits
-                        </button>
-                        <button
-                          type="button"
-                          className={s.btnPrimary}
-                          disabled={busy}
-                          onClick={() => setConfirmMode("approve")}
-                        >
-                          Approve &amp; publish…
-                        </button>
-                        <button
-                          type="button"
-                          className={s.btnDanger}
-                          disabled={busy}
-                          onClick={() => setConfirmMode("reject")}
-                        >
-                          Reject draft…
-                        </button>
-                      </div>
+                      <>
+                        {hasUnsavedChanges && (
+                          <p className={`${s.notice} mt-3 text-sm`} role="status">
+                            Save draft edits before approving so the published guide matches your changes.
+                          </p>
+                        )}
+                        <div className={`${s.rowActions} mt-3`}>
+                          <button type="submit" className={s.btn} disabled={busy}>
+                            Save edits
+                          </button>
+                          <button
+                            type="button"
+                            className={s.btnPrimary}
+                            disabled={busy || hasUnsavedChanges}
+                            onClick={() => setConfirmMode("approve")}
+                          >
+                            Approve &amp; publish…
+                          </button>
+                          <button
+                            type="button"
+                            className={s.btnDanger}
+                            disabled={busy}
+                            onClick={() => setConfirmMode("reject")}
+                          >
+                            Reject draft…
+                          </button>
+                        </div>
+                      </>
                     )}
                   </form>
 
-                  {confirmMode === "approve" && activeDraft.status === "UNAPPROVED" && (
+                  {confirmMode === "approve" && activeDraft.status === "UNAPPROVED" && !hasUnsavedChanges && (
                     <section className={`${s.box} mt-3`} data-screen-id="S18-10">
                       <h3>Confirm publication</h3>
                       <p className="text-sm text-slate-700">

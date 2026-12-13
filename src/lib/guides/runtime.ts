@@ -67,14 +67,18 @@ export async function ensureOperatingHubSeeded(hubId: string | null | undefined)
 }
 
 function legacyGuideId(addressKey: string): string {
-  return `${PA4_GUIDE_PREFIX}${encodeURIComponent(addressKey)}`;
+  return `${PA4_GUIDE_PREFIX}${Buffer.from(addressKey, "utf8").toString("base64url")}`;
 }
 
 function decodeLegacyAddressKey(guideId: string): string | null {
   if (!guideId.startsWith(PA4_GUIDE_PREFIX)) return null;
+  const token = guideId.slice(PA4_GUIDE_PREFIX.length);
+  if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
   try {
-    const decoded = decodeURIComponent(guideId.slice(PA4_GUIDE_PREFIX.length));
-    return decoded || null;
+    const decoded = Buffer.from(token, "base64url").toString("utf8");
+    if (!decoded || decoded.includes("\u0000")) return null;
+    if (Buffer.from(decoded, "utf8").toString("base64url") !== token) return null;
+    return decoded;
   } catch {
     return null;
   }

@@ -10,10 +10,8 @@ import s from "@/app/delivery.module.css";
 export default async function StopPage({ params }: PageProps<"/rider/shifts/[shiftId]/stops/[stopId]">) {
   const { shiftId, stopId } = await params;
   const stopPath = `/rider/shifts/${encodeURIComponent(shiftId)}/stops/${encodeURIComponent(stopId)}`;
-  const [rider, { shift, stops: [stop] }] = await Promise.all([
-    requireActiveRiderPage(stopPath),
-    shiftForPage(shiftId, stopId),
-  ]);
+  const rider = await requireActiveRiderPage(stopPath);
+  const { shift, stops: [stop] } = await shiftForPage(shiftId, stopId);
   if (!stop) return <>
     <h1>Stop unavailable</h1>
     <p>This stop is no longer on your published route.</p>
