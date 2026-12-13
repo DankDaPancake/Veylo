@@ -12,6 +12,8 @@ Copy [the template](TEMPLATE.md) for each new task. Record the actual date, tool
 
 - [General — Unassigned](general/unassigned.md)
 
+- [PA5 — kiettheis0702](PA5/kiettheis0702.md)
+
 - [PA1 — Historical and setup records](PA1/AI_LOG.md)
 - [PA2 — DankDaPancake](PA2/DankDaPancake.md)
 - [PA3 — kiettheis0702 (BOOYAH-12 publication)](PA3/kiettheis0702.md)
