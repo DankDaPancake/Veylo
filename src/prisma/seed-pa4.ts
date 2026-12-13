@@ -30,10 +30,12 @@ try {
     for (const rider of riders) {
       const existing = await tx.user.findUnique({ where: { email: rider.email }, include: { accounts: true } });
       if (existing) {
-        await tx.user.update({
-          where: { id: existing.id },
-          data: { isActive: rider.isActive, capacityKg: rider.capacityKg, serviceArea: rider.serviceArea },
-        });
+        // A replay must preserve both deliberate account edits and original timestamps.
+        if (existing.role !== rider.role || existing.hubId !== rider.hubId ||
+          existing.isActive !== rider.isActive || !existing.capacityKg?.equals(rider.capacityKg) ||
+          existing.serviceArea !== rider.serviceArea) {
+          throw new Error("PA4 Rider fixture conflict. Existing account left unchanged.");
+        }
         if (!existing.accounts.some((account) => account.providerId === "credential" && account.accountId === existing.id)) {
           await tx.account.create({
             data: { providerId: "credential", accountId: existing.id, userId: existing.id, password: passwordHash },

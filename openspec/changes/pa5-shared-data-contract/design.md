@@ -17,15 +17,17 @@ Use a checked-in JSON document with a `contractVersion`, the exact PA4 `baseline
 
 The adapter scenarios use semantic labels `success`, `missing-fact` and `timeout`. Nguyễn Thành Trung owns the typed F07 input/output for BOOYAH-50. The fixture records expected facts, uncertainty, fallback and visibility for comparison with that interface.
 
-## Decision 2 — Proposed storage changes for review
+## Decision 2 — Local storage
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
-These proposed additions describe the approval scope. Exact column names and constraints are candidates for the reviewed migration.
+Đăng approved the [13 December storage proposal](../../../docs/management/pa5/BOOYAH-47-Storage-Proposal.md) for two disposable databases. The outline uses Khánh's F06 implementation at `d138f67` and the fixtures from PR #44. Service integration and deployment remain separate.
+
+The [schema](../../../src/prisma/schema.prisma) and [migration](../../../src/prisma/migrations/20261213000100_pa5_shared_storage/migration.sql) implement this storage scope. See [local results](../../../docs/test/pa5-fixtures/PA5-storage-verification.md).
 
 | Area | Proposed change | Compatibility and verification |
 | --- | --- | --- |
 | Staff and hub | Reuse `User.role`, `hubId` and `isActive`. Add nullable `Hub.serviceArea` if T03 confirms it is the operating-hub field. Keep rider-level `User.serviceArea` distinct. | Existing accounts, session IDs and hub rows survive unchanged. T03 confirms the account lifecycle and the desired effect on existing sessions. |
 | Location note | Add a raw note with its own ID, author ID, hub ID, normalized location key, original text and creation time. | A note is saved before preparation and remains readable to authorized users after timeout. The location key stays hub-scoped. |
-| Preparation and draft | Add a preparation record keyed by note and request identity with outcome and timestamp. Add a private draft referencing the note, with draft origin, editable guidance, uncertainty flags, revision and review state. Timeout can persist preparation metadata with a null draft reference. | Replayed requests retain the same logical result. Manual drafts can reference the original note. F06 and F07 confirm field mapping and retry handling before migration. |
+| Preparation and draft | Add a preparation record keyed by note and request identity with outcome and timestamp. Add a private draft referencing the note, with draft origin, editable guidance, uncertainty flags, revision and review state. Timeout can persist preparation metadata with a null draft reference. | Replayed requests retain the same logical result. Manual drafts can reference the original note. F06 and F07 confirm field mapping and retry handling before service integration. |
 | Review decision | Record the reviewed draft revision, Dispatcher ID, decision, decision time and rejection reason when applicable. | A rejection preserves the raw note and current published guide. The rejected draft stays private. A stale revision cannot overwrite a recorded decision. |
 | Publication | Preserve the existing `PublishedGuide` composite key and guidance fields. Add an optional source-version reference and write publication history for new decisions with the accepted draft revision and reviewer identity. | Existing guides remain readable with null source provenance. Optimistic version checks prevent a stale approval from replacing a newer guide. |
 | Audit | Add an append-only event with stable actor ID, server timestamp, action type and resource identity. Scope it to the relevant hub where applicable. Preserve actor identity if the account is later deactivated. | Record new publication, reassignment and attempt events in the same transaction as their relevant write if the owning handler supports it. Avoid guessing historical events or exposing private note content. |
