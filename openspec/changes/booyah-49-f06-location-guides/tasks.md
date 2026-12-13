@@ -2,9 +2,9 @@
 
 ## 1. Domain, Policy, and Adapter Contracts
 
-- [ ] 1.1 Khánh · 1.5h · Implement F06 domain types, address-key normalization, strict input validation (`1–500` trimmed note text, draft/review inputs, NUL and unknown-field rejection), and active role/hub authorization policy (`src/lib/guides/types.ts`, `validation.ts`, `policy.ts`); verify Node 24 TypeScript import compatibility and `tsc --noEmit`.
-- [ ] 1.2 Khánh · 2h · Define `GuideRepository`, `GuideNormalizationAdapter`, and `GuideAuditLogger` interfaces and implement fixture-backed adapters aligned with `docs/test/pa5-fixtures/pa5-shared-data-contract-v0.1.json` (`v0.1.1`) (`src/lib/guides/adapters/*`); verify `success`, `missing-fact`, `timeout`, rejected-draft retention, and `guide-publication` audit alignment.
-- [ ] 1.3 Khánh · 2h · Implement core F06 orchestration (`src/lib/guides/service.ts`) and pure HTTP handler factory (`src/lib/guides/http.ts`) for `UC15`, `UC16`, and `UC18` with raw-note-first persistence, idempotent retry, manual fallback on AI failure/timeout, optimistic revision/version conflict guards, and `guide-publication` audit hooks; verify with targeted unit tests.
+- [x] 1.1 Khánh · 1.5h · Implement F06 domain types, address-key normalization, strict input validation (`1–500` trimmed note text, draft/review inputs, NUL and unknown-field rejection), and active role/hub authorization policy (`src/lib/guides/types.ts`, `validation.ts`, `policy.ts`); verify Node 24 TypeScript import compatibility and `tsc --noEmit`.
+- [x] 1.2 Khánh · 2h · Define `GuideRepository`, `GuideNormalizationAdapter`, and `GuideAuditLogger` interfaces and implement fixture-backed adapters aligned with `docs/test/pa5-fixtures/pa5-shared-data-contract-v0.1.json` (`v0.1.1`) (`src/lib/guides/adapters/*`); verify `success`, `missing-fact`, `timeout`, rejected-draft retention, and `guide-publication` audit alignment.
+- [x] 1.3 Khánh · 2h · Implement core F06 orchestration (`src/lib/guides/service.ts`) and pure HTTP handler factory (`src/lib/guides/http.ts`) for `UC15`, `UC16`, and `UC18` with raw-note-first persistence, idempotent retry, manual fallback on AI failure/timeout, optimistic revision/version conflict guards, and `guide-publication` audit hooks; verify with targeted unit tests.
 
 ## 2. Route Handlers and User Interfaces
 
