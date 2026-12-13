@@ -29,4 +29,4 @@ None. The [F01 documentation package](../../specs/f01-use-case-package/spec.md) 
 
 ## Impact
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pending. Edited by: Codex.
-The requester approved the D1–D2 account and session slice on 13 December 2026 ICT with synthetic data and the existing schema. See [the decision table](design.md). Hub configuration, audit producers and the [T02 storage proposal](../pa5-shared-data-contract/design.md) remain pending.
+The requester approved D1–D2 on 13 December 2026 ICT and the F01 D3–D4 slice on 14 December for synthetic local data using [T02 storage](../pa5-shared-data-contract/design.md). See [the decision table](design.md). Cross-feature audit producers remain separate integration work.

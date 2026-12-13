@@ -1,13 +1,14 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db";
+import { recordAudit } from "@/lib/audit/record";
 import { hashPassword } from "@/lib/auth/password.mjs";
 import { AccountError, canAccess, checkChange, type AccountChange, type NewAccount } from "./policy";
 
 const fields = { id: true, name: true, email: true, role: true, hubId: true, isActive: true } as const;
 type Tx = Prisma.TransactionClient;
 
-// D1–D2 use only the disposable local demo database until the audit slice is ready.
+// Administration is restricted to the disposable local demo database.
 export function demoAccountsEnabled() {
   try {
     const url = new URL(process.env.DATABASE_URL ?? "");
@@ -28,7 +29,7 @@ export async function listAccounts(actorId: string) {
 }
 export type Directory = Awaited<ReturnType<typeof listAccounts>>;
 
-async function lockAccounts(tx: Tx, actorId: string, targetId?: string) {
+export async function lockAccounts(tx: Tx, actorId: string, targetId?: string) {
   // Use the same ordered User row locks as F03 assignment and publication.
   const ids = targetId ? [actorId, targetId] : [actorId];
   await tx.$queryRaw`SELECT id FROM "User" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
@@ -53,6 +54,7 @@ export async function createAccount(actorId: string, input: NewAccount) {
       await tx.account.create({
         data: { userId: created.id, accountId: created.id, providerId: "credential", password: digest },
       });
+      await recordAudit(tx, actorId, { action: "staff-created", resourceType: "User", resourceId: created.id, hubId: created.hubId });
       return created;
     });
   } catch (error) {
@@ -73,11 +75,18 @@ export async function changeAccount(actorId: string, change: AccountChange) {
       where: { riderId: target.id, state: { in: ["DRAFT", "PUBLISHED"] } }, select: { id: true },
     });
     checkChange(actorId, target, change, unfinished);
+    const resource = { resourceType: "User", resourceId: target.id, hubId: target.hubId } as const;
     if (change.action === "deactivate") {
+      if (!target.isActive) return target;
       await tx.session.deleteMany({ where: { userId: target.id } });
-      return tx.user.update({ where, data: { isActive: false }, select: fields });
+      const inactive = await tx.user.update({ where, data: { isActive: false }, select: fields });
+      await recordAudit(tx, actorId, { ...resource, action: "staff-deactivated" });
+      return inactive;
     }
+    if (change.role === target.role && change.hubId === target.hubId) return target;
     await verifyHub(tx, change.hubId);
-    return tx.user.update({ where, data: { role: change.role, hubId: change.hubId }, select: fields });
+    const updated = await tx.user.update({ where, data: { role: change.role, hubId: change.hubId }, select: fields });
+    await recordAudit(tx, actorId, { ...resource, action: "staff-updated" });
+    return updated;
   });
 }

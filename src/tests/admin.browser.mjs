@@ -4,7 +4,7 @@ import test from "node:test";
 import { chromium } from "playwright-core";
 import { assertDemoDatabaseUrl } from "../prisma/seed-demo-accounts.ts";
 
-test("UC02 account forms, validation, cancellation and confirmed deactivation", async t => {
+test("UC02–04 account lifecycle, hub validation, reload and audit filters", async t => {
   assertDemoDatabaseUrl(process.env.DATABASE_URL ?? "");
   const baseURL = process.env.VEYLO_TEST_URL ?? "http://127.0.0.1:3000";
   assert.ok(["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname));
@@ -58,4 +58,44 @@ test("UC02 account forms, validation, cancellation and confirmed deactivation", 
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.getByRole("link", { name: "Veylo" }).click();
   await page.getByRole("link", { name: "Staff accounts" }).waitFor();
+  await page.getByRole("link", { name: "Hub settings" }).click();
+  const area = field("Service area");
+  const original = await area.inputValue();
+  await area.fill("Synthetic area");
+  const name = field("Hub name");
+  const previous = await name.inputValue();
+  await name.fill("   ");
+  await button("Save settings").click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(await area.inputValue(), "Synthetic area");
+  await name.fill(previous);
+  await button("Save settings").click();
+  await page.getByText("Settings saved.").waitFor();
+  await page.reload();
+  assert.equal(await area.inputValue(), "Synthetic area");
+  await area.fill(original);
+  await button("Save settings").click();
+  await page.getByText("Settings saved.").waitFor();
+  await page.getByRole("link", { name: "Audit log" }).click();
+  await page.getByText("hub-updated", { exact: true }).first().waitFor();
+  await field("Actor ID").fill(randomUUID());
+  await button("Filter").click();
+  await page.getByText("No matching events.").waitFor();
+  await page.getByRole("link", { name: "Clear filters" }).click();
+  await page.getByText("hub-updated", { exact: true }).first().waitFor();
+  const duplicateFilters = [
+    ["actorId=unknown&actorId=ignored", 200, "No matching events."],
+    ["action=unknown&action=hub-updated", 200, "No matching events."],
+    ["from=2026-02-30&from=2026-03-01", 400, "Enter a valid date."],
+    ["to=2026-02-30&to=2026-03-01", 400, "Enter a valid date."],
+  ];
+  for (const [query, status, text] of duplicateFilters) {
+    const response = await page.request.get(`/api/admin/audit?${query}`);
+    assert.equal(response.status(), status);
+    assert.deepEqual(await response.json(), status === 200 ? [] : {
+      code: "INVALID_DATE", field: query.split("=")[0], message: text,
+    });
+    await page.goto(`/admin/audit?${query}`);
+    await page.getByText(text, { exact: true }).waitFor();
+  }
 });

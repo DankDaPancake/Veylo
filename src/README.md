@@ -92,18 +92,20 @@ The local demo password for these accounts is `Veylo-PA3-demo-only!`. Each crede
 
 ## BOOYAH-48 · Staff accounts on synthetic data
 
-The first F01 slice uses the existing migrations and demo seed. Configure the application and test client with the same loopback origin and a dedicated local `veylo_demo` database. The account page and API are restricted to that database for this slice. Sign in as the demo Administrator and open **Staff accounts** from Home or navigate to `/admin/accounts`. Use synthetic data only. Leave the baseline seed accounts unchanged so seed replay remains reproducible.
+Use the PA5 storage procedure above on a disposable loopback `veylo_demo` database. Set `VEYLO_OPERATING_HUB_CODE=pa4-a` for both the server and tests with all four seeds. Use the same loopback origin for the app and test client. From Home, sign in as the demo Administrator to open **Staff accounts**, **Hub settings** or **Audit log**. Use synthetic data only. Leave the baseline seed accounts unchanged so seed replay remains reproducible.
 
-An active Administrator may operate without a hub. Dispatchers and Riders need a hub. The account form creates a credential with an initial password. Edit changes the role and hub. Deactivation requires confirmation and revokes all target sessions. An Administrator cannot change their own role or deactivate themselves. Resolve a Rider's draft and published shifts before changing their assignment or deactivating them. Hub configuration and audit persistence are separate work.
+An active Administrator may operate without a hub. Dispatchers and Riders need a hub. The account form creates a credential with an initial password. Edit changes the role and hub. Deactivation requires confirmation and revokes all target sessions. An Administrator cannot change their own role or deactivate themselves. Resolve a Rider's draft and published shifts before changing their assignment or deactivating them.
 
-From `src`, start the local app using the setup below. In another terminal set `VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_TEST_URL` and the same local database URL. The two integration tests create synthetic rows, including a completed shift for history checks. Use a disposable database. The browser test requires local Chrome.
+`/admin/hub` edits only the configured hub's name and optional service area. `/admin/audit` shows that hub's events and hubless staff operations. Filter by exact actor ID, action and inclusive ICT dates. Missing or unknown hub codes block both views and hub writes. Staff and hub changes commit with their audit records. The tests below temporarily change a fixture code and install a test-only failing constraint for rollback verification; use a fresh, disposable cluster with no concurrent users. Discard it after testing.
+
+From `src`, start the local app using the setup below. In another terminal set `VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_TEST_URL` and the same local database URL. The integration tests create synthetic rows, including shifts for assignment and history checks. Use a disposable database. The browser test requires local Chrome.
 
 ```powershell
 node --test tests/admin-policy.test.mjs
 node --env-file=.env --test --test-concurrency=1 tests/admin.integration.mjs tests/admin.browser.mjs
 ```
 
-See the [UC02 case sheet](../docs/test/PA5-UC02-cases.md) for the manual QA handoff.
+See the [UC02 case sheet](../docs/test/PA5-UC02-cases.md) and [supplemental UC03–UC04 cases](../docs/test/PA5-UC03-UC04-cases.md) for the manual QA handoff.
 
 ## BOOYAH-19 F02 API and database verification
 

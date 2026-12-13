@@ -70,7 +70,11 @@ An authorized Administrator SHALL maintain approved operating-hub settings inclu
 
 #### Scenario: Save operating hub settings
 - **WHEN** an Administrator submits valid settings for the operating hub
-- **THEN** the saved values are visible after reload and Rider-specific service areas remain unchanged
+- **THEN** the trimmed nonempty name and optional service area persist after reload, blank area clears to null, and hub identity and Rider-specific service areas remain unchanged
+
+#### Scenario: Missing or unknown operating hub code
+- **WHEN** the server has no matching configured hub
+- **THEN** hub settings, hub writes and audit inspection report a configuration error without selecting another hub
 
 #### Scenario: Invalid setting or unauthorized hub
 - **WHEN** an Administrator submits an invalid setting or targets another hub by changing a resource identifier
@@ -87,12 +91,20 @@ The system SHALL preserve immutable session-derived actor ID, server timestamp a
 - **WHEN** a write is denied, rolled back or recognized as a replay of an accepted transition
 - **THEN** no additional successful transition is recorded and prior history remains intact
 
+#### Scenario: Administrative mutation and audit are atomic
+- **WHEN** a staff creation, role or hub edit, confirmed deactivation or hub configuration change is accepted
+- **THEN** the change and event commit together or both roll back, using the assigned hub for creation and the prior hub for staff edits and deactivation
+
 ### Requirement: Read-only audit inspection
 An authorized Administrator SHALL inspect and filter audit history without modifying it under FR-01-5.
 
 #### Scenario: Inspect protected records
 - **WHEN** an Administrator requests a matching set of audit entries
 - **THEN** actor ID, timestamp and action are visible and the view offers no write operation or private delivery content
+
+#### Scenario: Scoped chronological filters
+- **WHEN** the Administrator filters by actor ID, action or inclusive ICT dates
+- **THEN** only matching operating-hub events and hubless staff administration events appear, newest first with ID as tie-breaker, including resource identity but excluding raw metadata
 
 #### Scenario: Invalid range or empty results
 - **WHEN** a filter supplies an invalid date range or a valid query matches no events

@@ -1,0 +1,13 @@
+import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
+
+export const staffActions = ["staff-created", "staff-updated", "staff-deactivated"] as const;
+type Event = { resourceId: string } & (
+  | { resourceType: "User"; action: typeof staffActions[number]; hubId: string | null }
+  | { resourceType: "Hub"; action: "hub-updated"; hubId: string }
+);
+
+export async function recordAudit(tx: Prisma.TransactionClient, actorId: string, event: Event) {
+  // Record the time of the mutation after its locks have been acquired.
+  await tx.auditEvent.create({ data: { ...event, actorId, occurredAt: new Date() }, select: { id: true } });
+}

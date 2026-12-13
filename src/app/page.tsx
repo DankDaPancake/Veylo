@@ -13,7 +13,11 @@ export default async function Home() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/20 pb-6">
         <span className="text-2xl font-semibold tracking-tight">Veylo</span>
         <nav className="flex flex-wrap items-center gap-5 text-sm font-medium" aria-label="Workspaces">
-          {canManage && <Link href="/admin/accounts" className="hover:underline">Staff accounts</Link>}
+          {canManage && <>
+            <Link href="/admin/accounts" className="hover:underline">Staff accounts</Link>
+            <Link href="/admin/hub" className="hover:underline">Hub settings</Link>
+            <Link href="/admin/audit" className="hover:underline">Audit log</Link>
+          </>}
           <Link href="/orders" className="hover:underline">Orders</Link>
           <Link href="/shifts" className="hover:underline">Shifts</Link>
           <Link href="/rider" className="hover:underline">My shifts</Link>
