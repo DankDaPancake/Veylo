@@ -35,7 +35,9 @@ Compose uses project `veylo-local`, a dedicated volume and **127.0.0.1:54339**. 
 
 Docker Desktop was unavailable on the verification workstation. The real connection check therefore used the free Windows PostgreSQL binary archive linked by [postgresql.org](https://www.postgresql.org/download/windows/) via [EDB](https://productsdl.enterprisedb.com/download-postgresql-binaries). Compose execution remains unverified. A dedicated native cluster on the same localhost port is an alternative; do not run both simultaneously. On Windows, launch background helpers hidden. If starting `pg_ctl` with PowerShell, use `Start-Process -PassThru`, then the returned process's `.WaitForExit()`; `Start-Process -Wait` also waits for the long-running PostgreSQL descendants.
 
-The Prisma probe runs **SELECT 1** only. Invalid/missing URL, unavailable DB and a 20-second subprocess timeout exit nonzero with no connection-string output. `npm run db:migrate` applies the approved shared initial migration; `npm run db:seed` initializes synthetic fixtures under the explicit restrictions below. Do not apply migrations to shared/production data without database-change authorization. Full N15 (independent clean machine plus synthetic seed in ≤30 minutes) remains pending a second member's verification.
+The Prisma probe runs **SELECT 1** only. Invalid/missing URL, unavailable DB and a 20-second subprocess timeout exit nonzero with no connection-string output. `npm run db:migrate` applies every pending migration. `npm run db:seed` initializes synthetic fixtures under the explicit restrictions below. Do not apply migrations to shared/production data without database-change authorization. Full N15 (independent clean machine plus synthetic seed in ≤30 minutes) remains pending a second member's verification.
+
+For BOOYAH-47 use the [PA5 storage procedure](../docs/test/pa5-fixtures/PA5-storage-verification.md#reproduction) on isolated local databases only. Run `npm run db:seed:pa5` after the three baseline seeds. The integration test replays all four seeds and writes synthetic data.
 
 ## Verification
 
@@ -84,9 +86,34 @@ The BOOYAH-19 seed calls `seedDemoAccounts` after resolving the two synthetic hu
 | `admin@example.test` | Admin |
 | `dispatcher-a@example.test` | Dispatcher, hub A |
 | `dispatcher-b@example.test` | Dispatcher, hub B |
-| `rider@example.test` | Rider |
+| `rider@example.test` | Hubless Rider for the UC01 denial case. Use a hub-assigned Rider from the PA4 seed for positive sign-in. |
 
 The local demo password for these accounts is `Veylo-PA3-demo-only!`. Each credential account receives an independently salted scrypt hash.
+
+## BOOYAH-48 · Staff accounts on synthetic data
+
+Use the PA5 storage procedure above on a disposable loopback `veylo_demo` database. Set `VEYLO_OPERATING_HUB_CODE=pa4-a` for both the server and tests with all four seeds. Use the same loopback origin for the app and test client. From Home, sign in as the demo Administrator to open **Staff accounts**, **Hub settings** or **Audit log**. Use synthetic data only. Leave the baseline seed accounts unchanged so seed replay remains reproducible.
+
+An active Administrator may operate without a hub. Dispatchers and Riders need a hub. The account form creates a credential with an initial password. Edit changes the role and hub. Deactivation requires confirmation and revokes all target sessions. An Administrator cannot change their own role or deactivate themselves. Resolve a Rider's draft and published shifts before changing their assignment or deactivating them.
+
+`/admin/hub` edits only the configured hub's name and optional service area. `/admin/audit` shows that hub's events and hubless staff operations. Filter by exact actor ID, action and inclusive ICT dates. The UI links to **Older events** after 100 results when another page exists; the API returns a JSON array and a `Link: rel="next"` header when more results are available. Missing or unknown hub codes block both views and hub writes. Staff and hub changes commit with their audit records. The tests below temporarily change a fixture code and install a test-only failing constraint for rollback verification; use a fresh, disposable cluster with no concurrent users. Discard it after testing.
+
+From `src`, start the local app using the setup below. In another terminal set `VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_TEST_URL` and the same local database URL. The integration tests create synthetic rows, including shifts for assignment and history checks. Use a disposable database. The browser test requires local Chrome.
+
+```powershell
+node --test tests/admin-policy.test.mjs
+node --env-file=.env --test --test-concurrency=1 tests/admin.integration.mjs tests/admin.browser.mjs
+node --env-file=.env --conditions=react-server --test tests/publication-audit.integration.ts
+```
+
+See the [UC02 case sheet](../docs/test/PA5-UC02-cases.md) and [supplemental UC03–UC04 cases](../docs/test/PA5-UC03-UC04-cases.md) for the manual QA handoff.
+
+To verify the live N18 F03/F04 producers, use the same production server and four-seed setup, and run the suites below against a disposable database. Run the F03 suite last: it resets the synthetic shift and attempt tables. These suites deliberately make audit inserts fail to verify rollback; discard the database after verification.
+
+```powershell
+node --env-file=.env --test --test-concurrency=1 tests/rider-start.integration.mjs tests/delivery-resolution.integration.mjs
+node --env-file=.env --test tests/shifts.integration.mjs
+```
 
 ## BOOYAH-19 F02 API and database verification
 
@@ -98,6 +125,7 @@ node --env-file=.env node_modules/prisma/build/index.js validate
 npm run db:migrate
 $env:VEYLO_ENABLE_DEMO_SEED='1'
 npm run db:seed
+npm run db:seed:pa4
 npm run db:check
 npm run build
 npm run start

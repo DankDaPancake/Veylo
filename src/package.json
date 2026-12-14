@@ -19,6 +19,7 @@
     "db:seed": "node --env-file-if-exists=.env prisma/seed.ts",
     "db:seed:pa4": "node --env-file-if-exists=.env prisma/seed-pa4.ts",
     "db:seed:rider": "node --env-file-if-exists=.env prisma/seed-rider.ts",
+    "db:seed:pa5": "node --env-file-if-exists=.env prisma/seed-pa5.ts",
     "spec:validate": "openspec validate app-foundation --strict"
   },
   "dependencies": {
@@ -31,7 +32,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@fission-ai/openspec": "1.16.0",

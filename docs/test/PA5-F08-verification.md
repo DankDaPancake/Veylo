@@ -36,6 +36,8 @@ node --env-file=.env.local --test --test-concurrency=1 tests/shift-rider-reporti
 
 Set `VEYLO_TEST_URL` to the running local port and load the local environment file configured for the test candidate. Seed setup and the integration test write only synthetic data in the disposable database. The test cleans up temporary fixture IDs on completion. Optionally set `VEYLO_F08_SCREENSHOTS` to a local output directory for desktop and mobile captures.
 
+On a candidate with BOOYAH-48, also run `npm run db:seed:pa4` against the same database before the Reporting integration test. Its wrong-role check uses the assigned `rider-a@example.test` fixture and the documented PA3 demo password.
+
 ## Initial verification on 11 December 2026
 
 Performed by Codex for Thái Kiệt. Reviewer: pending (Lý Huỳnh Minh Đăng). Edited by Codex.

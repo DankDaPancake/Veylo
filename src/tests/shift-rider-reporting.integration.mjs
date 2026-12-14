@@ -128,8 +128,10 @@ test("UC19 on a seeded app and real PostgreSQL", async (t) => {
     const anonymous = await request(path(), "");
     assert.equal(anonymous.status, 307);
     assert.match(anonymous.headers.get("location"), /^\/sign-in\?next=/);
-    for (const unauthorized of ["rider@example.test", "admin@example.test"]) {
+    const where = { email: "rider@example.test" };
+    for (const unauthorized of ["rider-a@example.test", "admin@example.test"]) {
       const denied = await request(path(), await login(unauthorized));
+      assert.equal((await db.user.findUniqueOrThrow({ where })).hubId, null, "The PA3 Rider fixture must stay hubless during the test");
       assert.equal(denied.status, 403);
       assert.doesNotMatch(await denied.text(), /Fixture Rider One/);
     }

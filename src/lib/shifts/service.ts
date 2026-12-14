@@ -1,6 +1,8 @@
 import "server-only";
 import { getPrisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
+import { recordAudit } from "@/lib/audit/record";
+import type { HubActor } from "@/lib/auth/require-hub-role";
 import { hasNul } from "@/lib/orders/validation";
 import {
   ShiftError,
@@ -54,8 +56,8 @@ async function lockOrders(tx: TxClient, orderIds: string[]) {
   await tx.$queryRaw`SELECT id FROM "Order" WHERE id IN (${Prisma.join(unique)}) ORDER BY id FOR UPDATE`;
 }
 
-async function lockRiders(tx: TxClient, riderIds: string[]) {
-  const unique = [...new Set(riderIds)].sort();
+async function lockUsers(tx: TxClient, userIds: string[]) {
+  const unique = [...new Set(userIds)].sort();
   if (!unique.length) return;
   await tx.$queryRaw`SELECT id FROM "User" WHERE id IN (${Prisma.join(unique)}) ORDER BY id FOR UPDATE`;
 }
@@ -379,7 +381,7 @@ export async function createShift(hubId: string, value: unknown) {
 
   return getPrisma().$transaction(async (tx) => {
     await lockOrders(tx, orderIds);
-    await lockRiders(tx, [riderId]);
+    await lockUsers(tx, [riderId]);
     const rider = await validateRiderForWindow(tx, hubId, riderId, startsAt, endsAt);
 
     const orders = orderIds.length
@@ -460,7 +462,7 @@ export async function updateDraftShift(hubId: string, shiftId: string, value: un
 
     const allOrderIds = [...new Set([...existing.stops.map((s) => s.orderId), ...(requestedOrderIds ?? [])])];
     await lockOrders(tx, allOrderIds);
-    await lockRiders(tx, requestedRiderId ? [existing.riderId, requestedRiderId] : [existing.riderId]);
+    await lockUsers(tx, requestedRiderId ? [existing.riderId, requestedRiderId] : [existing.riderId]);
     await lockShifts(tx, [shiftId]);
 
     const current = await tx.shift.findFirstOrThrow({
@@ -564,7 +566,7 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
     if (!existing) throw new ShiftError(404, "NOT_FOUND");
 
     await lockOrders(tx, existing.stops.map((stop) => stop.orderId));
-    await lockRiders(tx, [existing.riderId]);
+    await lockUsers(tx, [existing.riderId]);
     await lockShifts(tx, [shiftId]);
 
     const current = await tx.shift.findFirstOrThrow({
@@ -628,7 +630,7 @@ export async function publishShift(hubId: string, shiftId: string, value: unknow
   });
 }
 
-export async function replaceShiftRider(hubId: string, shiftId: string, value: unknown) {
+export async function replaceShiftRider({ hubId, userId }: HubActor, shiftId: string, value: unknown) {
   rejectNulId(shiftId);
   const body = objectBody(value);
   rejectUnknown(body, ["version", "riderId"]);
@@ -643,7 +645,7 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
     if (!existing) throw new ShiftError(404, "NOT_FOUND");
 
     await lockOrders(tx, existing.stops.map((stop) => stop.orderId));
-    await lockRiders(tx, [existing.riderId, riderId]);
+    await lockUsers(tx, [userId, existing.riderId, riderId]);
     await lockShifts(tx, [shiftId]);
 
     const current = await tx.shift.findFirstOrThrow({
@@ -698,11 +700,15 @@ export async function replaceShiftRider(hubId: string, shiftId: string, value: u
       },
     });
 
+    await recordAudit(tx, userId, {
+      action: "shift-reassignment", resourceType: "Shift", resourceId: current.id, hubId: current.hubId,
+    });
+
     return buildShiftDetail(tx, hubId, shiftId);
   });
 }
 
-export async function transferShiftStop(hubId: string, sourceShiftId: string, stopId: string, value: unknown) {
+export async function transferShiftStop({ hubId, userId }: HubActor, sourceShiftId: string, stopId: string, value: unknown) {
   rejectNulId(sourceShiftId);
   rejectNulId(stopId);
   const body = objectBody(value);
@@ -727,6 +733,7 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
     if (!preStop) throw new ShiftError(404, "NOT_FOUND");
 
     await lockOrders(tx, [preStop.orderId]);
+    await lockUsers(tx, [userId]);
     await lockShifts(tx, [sourceShiftId, destinationShiftId]);
 
     const source = await tx.shift.findFirstOrThrow({
@@ -810,6 +817,9 @@ export async function transferShiftStop(hubId: string, sourceShiftId: string, st
 
     await tx.shift.update({ where: { id: sourceShiftId }, data: { version: { increment: 1 } } });
     await tx.shift.update({ where: { id: destinationShiftId }, data: { version: { increment: 1 } } });
+    await recordAudit(tx, userId, {
+      action: "shift-reassignment", resourceType: "ShiftStop", resourceId: newStop.id, hubId: destination.hubId,
+    });
 
     const sourceDetail = await buildShiftDetail(tx, hubId, sourceShiftId);
     const destinationDetail = await buildShiftDetail(tx, hubId, destinationShiftId);

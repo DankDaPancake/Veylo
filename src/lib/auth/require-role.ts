@@ -1,30 +1,12 @@
 import "server-only";
-import { getAuth } from "./server";
-import { getPrisma } from "@/lib/db";
+import { requireHubRole, type HubAccess } from "./require-hub-role";
 
-export type RoleAccess =
-  | { ok: true; userId: string; hubId: string }
-  | { ok: false; status: 401; code: "UNAUTHENTICATED" }
-  | { ok: false; status: 403; code: "FORBIDDEN" };
+export type RoleAccess = HubAccess;
 
-async function requireRole(headers: Headers, expectedRole: "DISPATCHER" | "RIDER"): Promise<RoleAccess> {
-  const session = await getAuth().api.getSession({ headers });
-  if (!session) return { ok: false, status: 401, code: "UNAUTHENTICATED" };
-
-  const user = await getPrisma().user.findUnique({
-    where: { id: session.user.id },
-    select: { role: true, hubId: true },
-  });
-  if (!user || user.role !== expectedRole || !user.hubId) {
-    return { ok: false, status: 403, code: "FORBIDDEN" };
-  }
-  return { ok: true, userId: session.user.id, hubId: user.hubId };
+export function requireDispatcher(headers: Headers): Promise<RoleAccess> {
+  return requireHubRole(headers, "DISPATCHER");
 }
 
-export async function requireDispatcher(headers: Headers): Promise<RoleAccess> {
-  return requireRole(headers, "DISPATCHER");
-}
-
-export async function requireRider(headers: Headers): Promise<RoleAccess> {
-  return requireRole(headers, "RIDER");
+export function requireRider(headers: Headers): Promise<RoleAccess> {
+  return requireHubRole(headers, "RIDER");
 }

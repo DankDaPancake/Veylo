@@ -10,8 +10,8 @@ Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm
 
 ## 2. Approved migration and seed
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
-- [ ] 2.1 (1.5h) Obtain approval of the proposed storage delta and F07 alignment. Apply the approved schema and a repeatable seed. Verify the local schema and expected seed identities.
-- [ ] 2.2 (1h) Run clean-install and PA4-seeded upgrade checks against separate disposable databases. Record migration history, pre/post preservation checks and no duplicates on seed replay.
+- [x] 2.1 (1.5h) Implement the separately approved local schema and repeatable seed. Verify identities against the shared fixtures. The [13 December decision](../../../docs/management/pa5/BOOYAH-47-Storage-Proposal.md) leaves live F07 alignment in 3.1.
+- [x] 2.2 (1h) Run clean-install and PA4-seeded upgrade checks against separate disposable databases. Record migration history, pre/post preservation checks and no duplicates on seed replay. See [local verification](../../../docs/test/pa5-fixtures/PA5-storage-verification.md).
 
 ## 3. Shared integration
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
