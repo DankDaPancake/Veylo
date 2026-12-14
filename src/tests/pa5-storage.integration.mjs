@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.ts";
@@ -127,7 +128,7 @@ test("PA5 local storage, constraints and seed replay", async t => {
   await t.test("supersession can move the Rider projection within one transaction", async () => {
     const before = await snapshot();
     const rollback = new Error("rollback replacement");
-    await assert.rejects(db.$transaction(async tx => {
+    for (const supersede of [false, true]) await assert.rejects(db.$transaction(async tx => {
       const original = await tx.guideDraft.findUniqueOrThrow({ where: { id: "pa5-draft-approved" } });
       const draft = await tx.guideDraft.create({ data: {
         ...original, id: "test-replacement", guidance: "Use the east entrance.",
@@ -136,7 +137,7 @@ test("PA5 local storage, constraints and seed replay", async t => {
         id: "test-approval", hubId, draftId: draft.id, draftRevision: draft.revision,
         reviewerId: draft.updatedById, outcome: "approved",
       } });
-      await tx.guidePublication.update({
+      if (supersede) await tx.guidePublication.update({
         where: { id: "pa5-guide-full" }, data: { supersededAt: decision.decidedAt },
       });
       const version = await tx.guidePublication.create({ data: {
@@ -152,20 +153,61 @@ test("PA5 local storage, constraints and seed replay", async t => {
       assert.equal(current.guidance, draft.guidance);
       assert.equal(current.currentPublicationId, version.id);
       throw rollback;
-    }), error => error === rollback);
+    }), supersede ? error => error === rollback : { code: "P2002" });
     assert.deepEqual(await snapshot(), before);
   });
 
   await t.test("preparation requires an AI source, nonblank request ID and safe error category", async () => {
     const before = await snapshot();
     const prep = await db.guidePreparation.findUniqueOrThrow({ where: { id: "pa5-prep-success" } });
-    const where = { id: prep.id };
-    await assert.rejects(db.guidePreparation.update({ where, data: { draftId: "pa5-draft-approved" } }), /AI draft/i);
+    const manual = await db.guideDraft.findUniqueOrThrow({ where: { id: "pa5-draft-approved" } });
+    await assert.rejects(db.$transaction(async tx => {
+      const draft = await tx.guideDraft.create({ data: { ...manual, id: "test-manual-source", noteId: prep.noteId, origin: "MANUAL" } });
+      await tx.guidePreparation.create({ data: { ...prep, id: "test-manual-prep", requestId: "test-manual", draftId: draft.id } });
+      throw new Error("Manual draft unexpectedly accepted");
+    }), /requires an AI draft/i);
     await assert.rejects(db.guideDraft.update({ where: { id: prep.draftId }, data: { origin: "MANUAL" } }), /origin/i);
-    await assert.rejects(db.guidePreparation.update({ where, data: { requestId: "\t\n" } }), /GuidePreparation_outcome_check/);
-    await assert.rejects(db.guidePreparation.update({
-      where: { id: "pa5-prep-timeout" }, data: { errorMessage: "raw provider response" },
-    }), /GuidePreparation_outcome_check/);
+    await assert.rejects(db.guidePreparation.create({ data: { ...prep, id: "test-blank-request", requestId: "\t\n" } }), /GuidePreparation_outcome_check/);
+    const timeout = await db.guidePreparation.findUniqueOrThrow({ where: { id: "pa5-prep-timeout" } });
+    await assert.rejects(db.guidePreparation.create({ data: {
+      ...timeout, id: "test-error-message", requestId: "test-error-message", errorMessage: "raw provider response",
+    } }), /GuidePreparation_outcome_check/);
+    assert.deepEqual(await snapshot(), before);
+  });
+
+  await t.test("keep preparation history and versioned Rider projections", async () => {
+    const before = await snapshot();
+    const where = { id: "pa5-prep-success" };
+    await assert.rejects(db.guidePreparation.update({ where, data: { adapterName: "rewritten" } }), /append.only/i);
+    await assert.rejects(db.guidePreparation.delete({ where }), /append.only/i);
+    await assert.rejects(db.$executeRaw`TRUNCATE "GuidePreparation"`, /append.only/i);
+    await assert.rejects(db.publishedGuide.delete({ where: guideKey }), /versioned/i);
+    await assert.rejects(db.$executeRaw`TRUNCATE "PublishedGuide"`, /versioned/i);
+    const rollback = new Error("rollback legacy delete");
+    await assert.rejects(db.$transaction(async tx => {
+      await tx.publishedGuide.delete({ where: { hubId_addressKey: { hubId, addressKey: "synthetic test street 1" } } });
+      throw rollback;
+    }), error => error === rollback);
+    assert.deepEqual(await snapshot(), before);
+  });
+
+  await t.test("reject blank and over-limit stored text without rewriting notes", async () => {
+    const before = await snapshot();
+    const draft = await db.guideDraft.findUniqueOrThrow({ where: { id: "pa5-draft-approved" } });
+    for (const data of [{ location: " \t" }, { location: "a".repeat(201) }, { addressKey: " " },
+      { rawText: "\n" }, { rawText: "a".repeat(501) }]) {
+      await assert.rejects(db.locationRawNote.create({ data: { ...note, id: "test-invalid-text", clientRequestId: null, ...data } }), /LocationRawNote_text_check/);
+    }
+    for (const data of [{ title: "\t" }, { title: "a".repeat(121) }, { guidance: " " }, { guidance: "a".repeat(1001) }]) {
+      await assert.rejects(db.guideDraft.create({ data: { ...draft, id: "test-invalid-draft", ...data } }), /GuideDraft_text_check/);
+    }
+    const rollback = new Error("rollback text boundary");
+    await assert.rejects(db.$transaction(async tx => {
+      const rawText = ` ${"🚲".repeat(498)} `;
+      const valid = await tx.locationRawNote.create({ data: { ...note, id: "test-valid-text", clientRequestId: null, rawText } });
+      assert.equal(valid.rawText, rawText);
+      throw rollback;
+    }), error => error === rollback);
     assert.deepEqual(await snapshot(), before);
   });
 
@@ -187,7 +229,7 @@ test("PA5 local storage, constraints and seed replay", async t => {
     const before = await snapshot();
     await assert.rejects(db.locationRawNote.create({ data: { ...note, id: "test-duplicate-note" } }), { code: "P2002" });
     const prep = await db.guidePreparation.findUniqueOrThrow({ where: { id: "pa5-prep-success" } });
-    await assert.rejects(db.guidePreparation.update({ where: { id: prep.id }, data: { outcome: "timeout" } }), /GuidePreparation_outcome_check/);
+    await assert.rejects(db.guidePreparation.create({ data: { ...prep, id: "test-bad-outcome", requestId: "test-bad-outcome", outcome: "timeout" } }), /GuidePreparation_outcome_check/);
     await assert.rejects(db.guideDraft.update({ where: { id: prep.draftId }, data: { facts: [{ field: "parking" }] } }), /GuideDraft_content_check/);
     const outside = await db.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
     await assert.rejects(db.guideDraft.update({ where: { id: prep.draftId }, data: { hubId: outside.id } }), { code: "P2003" });
@@ -206,5 +248,88 @@ test("PA5 local storage, constraints and seed replay", async t => {
     await assert.rejects(db.locationRawNote.update({ where: { id: note.id }, data: { rawText: "changed" } }), /append.only/i);
     await assert.rejects(db.guideDraft.update({ where: { id: rejected.draftId }, data: { status: "UNAPPROVED" } }), /append.only/i);
     assert.deepEqual(await snapshot(), before);
+  });
+
+  await t.test("concurrent publications commit one winner without blocking the same address in another hub", async () => {
+    const addressKey = `synthetic-publication-${randomUUID()}`;
+    const original = await db.guideDraft.findUniqueOrThrow({ where: { id: "pa5-draft-approved" } });
+    const outside = await db.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
+    function rendezvous() {
+      const bothReady = Promise.withResolvers();
+      let ready = 0;
+      return () => {
+        ready += 1;
+        if (ready === 2) bothReady.resolve();
+        return bothReady.promise;
+      };
+    }
+
+    function publish(targetHub, version, { synchronize, expected, failure } = {}) {
+      return db.$transaction(async tx => {
+        const suffix = `${addressKey}-${targetHub}-${version}`;
+        const source = await tx.locationRawNote.create({ data: {
+          ...note, id: `${suffix}-note`, hubId: targetHub, addressKey, clientRequestId: null,
+        } });
+        const draft = await tx.guideDraft.create({ data: {
+          ...original, id: `${suffix}-draft`, hubId: targetHub, noteId: source.id,
+        } });
+        const decision = await tx.guideReviewDecision.create({ data: {
+          hubId: targetHub, draftId: draft.id, draftRevision: draft.revision,
+          reviewerId: draft.updatedById, outcome: "approved",
+        } });
+        if (synchronize) await synchronize();
+        if (expected) {
+          const updated = await tx.guidePublication.updateMany({
+            where: { id: expected, supersededAt: null }, data: { supersededAt: decision.decidedAt },
+          });
+          if (updated.count !== 1) throw new Error("Stale current publication");
+          if (failure) throw failure;
+        }
+        const publication = await tx.guidePublication.create({ data: {
+          id: suffix, hubId: targetHub, addressKey, version, location: source.location,
+          title: draft.title, guidance: draft.guidance, decisionId: decision.id, publishedAt: decision.decidedAt,
+        } });
+        const projection = { guidance: publication.guidance, currentPublicationId: publication.id };
+        if (expected) {
+          await tx.publishedGuide.update({
+            where: { hubId_addressKey: { hubId: targetHub, addressKey } }, data: projection,
+          });
+        } else {
+          await tx.publishedGuide.create({ data: { hubId: targetHub, addressKey, ...projection } });
+        }
+        return publication.id;
+      });
+    }
+
+    const synchronize = rendezvous();
+    const results = await Promise.allSettled([publish(hubId, 1, { synchronize }), publish(hubId, 2, { synchronize })]);
+    const winner = results.find(result => result.status === "fulfilled");
+    const loser = results.find(result => result.status === "rejected");
+    assert.ok(winner && loser);
+    assert.equal(loser.reason.code, "P2002");
+    assert.match(loser.reason.message, /GuidePublication_one_current_per_address/);
+    assert.equal(await db.locationRawNote.count({ where: { hubId, addressKey } }), 1);
+    assert.equal(await db.guideDraft.count({ where: { hubId, note: { addressKey } } }), 1);
+    assert.equal(await db.guideReviewDecision.count({ where: { hubId, draft: { note: { addressKey } } } }), 1);
+    const otherId = await publish(outside.id, 1);
+    const current = await db.guidePublication.findMany({ where: { addressKey, supersededAt: null } });
+    assert.deepEqual(new Set(current.map(row => row.id)), new Set([winner.value, otherId]));
+    const pointer = () => db.publishedGuide.findUniqueOrThrow({ where: { hubId_addressKey: { hubId, addressKey } } });
+    assert.equal((await pointer()).currentPublicationId, winner.value);
+
+    const before = await snapshot();
+    const failure = new Error("Forced failure between supersession and projection");
+    await assert.rejects(publish(hubId, 3, { expected: winner.value, failure }), error => error === failure);
+    assert.deepEqual(await snapshot(), before);
+    const replace = { expected: winner.value, synchronize: rendezvous() };
+    const replacements = await Promise.allSettled([publish(hubId, 3, replace), publish(hubId, 4, replace)]);
+    const next = replacements.find(result => result.status === "fulfilled");
+    const stale = replacements.find(result => result.status === "rejected");
+    assert.ok(next && stale);
+    assert.match(stale.reason.message, /Stale current publication/);
+    assert.equal((await pointer()).currentPublicationId, next.value);
+    assert.equal(await db.guidePublication.count({ where: { hubId, addressKey, supersededAt: null } }), 1);
+    assert.equal(await db.guidePublication.count({ where: { hubId, addressKey, supersededAt: { not: null } } }), 1);
+    assert.equal(await db.locationRawNote.count({ where: { hubId, addressKey } }), 2);
   });
 });
