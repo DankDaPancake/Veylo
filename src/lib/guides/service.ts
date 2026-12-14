@@ -62,6 +62,14 @@ export type PrepareDraftOptions = {
   signal?: AbortSignal;
 };
 
+export type PrepareDraftResult = {
+  note: LocationRawNote;
+  preparation: GuidePreparationRecord;
+  draft: GuideDraft | null;
+  manualFallbackRequired: boolean;
+  replayed: boolean;
+};
+
 export type GuideService = ReturnType<typeof createGuideService>;
 
 export function createGuideService({
@@ -72,6 +80,7 @@ export function createGuideService({
   clock = () => new Date(),
 }: GuideServiceDeps) {
   const nowIso = () => clock().toISOString();
+  const inFlightPreparations = new Map<string, Promise<PrepareDraftResult>>();
 
   return {
     async submitLocationNote(actor: GuideActor | null, input: unknown, options?: SubmitNoteOptions) {
@@ -166,7 +175,7 @@ export function createGuideService({
       rawNoteId: unknown,
       rawBody?: unknown,
       options?: PrepareDraftOptions,
-    ) {
+    ): Promise<PrepareDraftResult> {
       const dispatcher = assertActiveDispatcher(actor);
       const noteId = validateResourceId(rawNoteId, "noteId");
       const { simulateOutcome, requestId: explicitRequestId } = validatePrepareNoteInput(rawBody);
@@ -177,96 +186,127 @@ export function createGuideService({
         ]);
       }
 
-      const note = await repository.getRawNoteById(dispatcher.hubId, noteId);
-      if (!note) {
-        throw new GuideError(404, "NOTE_NOT_FOUND", [{ field: "noteId", message: "Location raw note not found in this hub" }]);
-      }
+      const coalesceKey = explicitRequestId
+        ? `${dispatcher.hubId.length}:${dispatcher.hubId}:${noteId.length}:${noteId}:${explicitRequestId}`
+        : null;
 
-      if (explicitRequestId) {
-        const existingPrep = await repository.findPreparationByRequestId(dispatcher.hubId, note.id, explicitRequestId);
-        if (existingPrep) {
-          const existingDraft = existingPrep.draftId
-            ? await repository.getDraftById(dispatcher.hubId, existingPrep.draftId)
-            : null;
+      if (coalesceKey) {
+        const active = inFlightPreparations.get(coalesceKey);
+        if (active) {
+          const shared = await active;
           return {
-            note,
-            preparation: existingPrep,
-            draft: existingDraft,
-            manualFallbackRequired: existingPrep.manualFallback || !existingDraft,
+            ...structuredClone(shared),
             replayed: true,
           };
         }
       }
 
-      const requestId = explicitRequestId ?? `prep-${randomUUID()}`;
+      const execute = async (): Promise<PrepareDraftResult> => {
+        const note = await repository.getRawNoteById(dispatcher.hubId, noteId);
+        if (!note) {
+          throw new GuideError(404, "NOTE_NOT_FOUND", [
+            { field: "noteId", message: "Location raw note not found in this hub" },
+          ]);
+        }
 
-      let result: GuideNormalizationResult;
-      try {
-        result = await normalizer.normalize({
-          noteId: note.id,
-          hubId: dispatcher.hubId,
-          location: note.location,
-          addressKey: note.addressKey,
-          rawText: note.rawText,
-          requestId,
-          simulateOutcome,
-          signal: options?.signal,
+        if (explicitRequestId) {
+          const existingPrep = await repository.findPreparationByRequestId(dispatcher.hubId, note.id, explicitRequestId);
+          if (existingPrep) {
+            const existingDraft = existingPrep.draftId
+              ? await repository.getDraftById(dispatcher.hubId, existingPrep.draftId)
+              : null;
+            return {
+              note,
+              preparation: existingPrep,
+              draft: existingDraft,
+              manualFallbackRequired: existingPrep.manualFallback || !existingDraft,
+              replayed: true,
+            };
+          }
+        }
+
+        const requestId = explicitRequestId ?? `prep-${randomUUID()}`;
+
+        let result: GuideNormalizationResult;
+        try {
+          result = await normalizer.normalize({
+            noteId: note.id,
+            hubId: dispatcher.hubId,
+            location: note.location,
+            addressKey: note.addressKey,
+            rawText: note.rawText,
+            requestId,
+            simulateOutcome,
+            signal: options?.signal,
+          });
+        } catch {
+          result = {
+            outcome: "unavailable",
+            errorCode: "PROVIDER_ERROR",
+            elapsedMs: 0,
+            mode: normalizer.mode,
+            draft: null,
+            manualFallback: true,
+            publicationChanged: false,
+            errorMessage: "AI normalization adapter failed unexpectedly; raw note preserved for manual drafting.",
+          };
+        }
+
+        const timestamp = nowIso();
+        const saved = await repository.savePreparationResult({
+          draft: result.draft
+            ? {
+                hubId: dispatcher.hubId,
+                noteId: note.id,
+                addressKey: note.addressKey,
+                location: note.location,
+                origin: "AI",
+                title: result.draft.title,
+                guidance: result.draft.guidance,
+                facts: result.draft.facts,
+                uncertainty: result.draft.uncertainty,
+                uncertaintyFlags: result.draft.uncertaintyFlags,
+                actorId: dispatcher.userId,
+                now: timestamp,
+              }
+            : null,
+          preparation: {
+            requestId,
+            noteId: note.id,
+            hubId: dispatcher.hubId,
+            adapterName: normalizer.name,
+            mode: result.mode,
+            outcome: result.outcome,
+            errorCode: result.errorCode,
+            elapsedMs: result.elapsedMs,
+            manualFallback: result.manualFallback,
+            uncertainty: result.draft ? [...result.draft.uncertainty] : [],
+            uncertaintyFlags: result.draft ? structuredClone(result.draft.uncertaintyFlags) : [],
+            errorMessage: result.errorMessage,
+            preparedAt: timestamp,
+          },
         });
-      } catch {
-        result = {
-          outcome: "unavailable",
-          errorCode: "PROVIDER_ERROR",
-          elapsedMs: 0,
-          mode: normalizer.mode,
-          draft: null,
-          manualFallback: true,
-          publicationChanged: false,
-          errorMessage: "AI normalization adapter failed unexpectedly; raw note preserved for manual drafting.",
+
+        return {
+          note,
+          preparation: saved.preparation,
+          draft: saved.draft,
+          manualFallbackRequired: saved.preparation.manualFallback || !saved.draft,
+          replayed: saved.replayed,
         };
+      };
+
+      if (!coalesceKey) {
+        return execute();
       }
 
-      const timestamp = nowIso();
-      const saved = await repository.savePreparationResult({
-        draft: result.draft
-          ? {
-              hubId: dispatcher.hubId,
-              noteId: note.id,
-              addressKey: note.addressKey,
-              location: note.location,
-              origin: "AI",
-              title: result.draft.title,
-              guidance: result.draft.guidance,
-              facts: result.draft.facts,
-              uncertainty: result.draft.uncertainty,
-              uncertaintyFlags: result.draft.uncertaintyFlags,
-              actorId: dispatcher.userId,
-              now: timestamp,
-            }
-          : null,
-        preparation: {
-          requestId,
-          noteId: note.id,
-          hubId: dispatcher.hubId,
-          adapterName: normalizer.name,
-          mode: result.mode,
-          outcome: result.outcome,
-          errorCode: result.errorCode,
-          elapsedMs: result.elapsedMs,
-          manualFallback: result.manualFallback,
-          uncertainty: result.draft ? [...result.draft.uncertainty] : [],
-          uncertaintyFlags: result.draft ? structuredClone(result.draft.uncertaintyFlags) : [],
-          errorMessage: result.errorMessage,
-          preparedAt: timestamp,
-        },
-      });
-
-      return {
-        note,
-        preparation: saved.preparation,
-        draft: saved.draft,
-        manualFallbackRequired: saved.preparation.manualFallback || !saved.draft,
-        replayed: saved.replayed,
-      };
+      const promise = execute();
+      inFlightPreparations.set(coalesceKey, promise);
+      try {
+        return await promise;
+      } finally {
+        inFlightPreparations.delete(coalesceKey);
+      }
     },
 
     async createManualDraft(actor: GuideActor | null, rawNoteId: unknown, rawBody: unknown) {

@@ -249,3 +249,36 @@ test("BOOYAH-50 F07 controlled error categories preserve raw notes and enable ma
   assert.equal(mapF07ErrorCodeToOutcome("INVALID_INPUT"), "invalid-input");
   assert.equal(sanitizeNoteForF07("  Vào\u0000 cổng\tA\n  "), "Vào cổng\tA");
 });
+
+test("PR #47 recheck: overlapping in-flight preparations with same requestId coalesce to one F07 call", async () => {
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+  const rider = actorFromContract("pa5-rider-a");
+  let normalizeCalls = 0;
+
+  const { service } = createF07Harness({
+    fetchImpl: async () => {
+      normalizeCalls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return makeChatResponse({
+        facts: [{ field: "entrance", sourceExcerpt: "cổng phía đông" }],
+        uncertainty: [{ field: "parking", kind: "missing", sourceExcerpt: null }],
+      });
+    },
+  });
+
+  const saved = await service.submitLocationNote(rider, {
+    location: "Tower Coalesce",
+    rawText: "Vào cổng phía đông.",
+  });
+
+  const [first, second] = await Promise.all([
+    service.prepareDraftFromNote(dispatcher, saved.note.id, { requestId: "req-overlap-1" }),
+    service.prepareDraftFromNote(dispatcher, saved.note.id, { requestId: "req-overlap-1" }),
+  ]);
+
+  assert.equal(normalizeCalls, 1);
+  assert.equal(first.preparation.id, second.preparation.id);
+  assert.ok(first.draft && second.draft);
+  assert.equal(first.draft.id, second.draft.id);
+  assert.deepEqual([first.replayed, second.replayed].sort(), [false, true]);
+});

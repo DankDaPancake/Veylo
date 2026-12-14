@@ -40,6 +40,21 @@ export function createFixtureGuideRepository(options?: {
   const publishedGuides = new Map<string, PublishedLocationGuide>();
   const seededHubs = new Set<string>();
   let seq = 1;
+  let writeLock: Promise<void> = Promise.resolve();
+
+  async function withWriteLock<T>(fn: () => Promise<T>): Promise<T> {
+    const previous = writeLock;
+    let release!: () => void;
+    writeLock = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  }
 
   const nextId = (prefix: string) => {
     seq += 1;
@@ -343,190 +358,181 @@ export function createFixtureGuideRepository(options?: {
     },
 
     async updateDraft(input: UpdateDraftRepoInput) {
-      const draft = drafts.get(input.draftId);
-      if (!draft || draft.hubId !== input.hubId) {
-        throw new GuideError(404, "DRAFT_NOT_FOUND", [{ field: "draftId", message: "Draft not found in this hub" }]);
-      }
-      if (draft.status !== "UNAPPROVED") {
-        throw new GuideError(409, "ALREADY_REVIEWED", [
-          { field: "draftId", message: "This draft has already been reviewed; reload the latest review outcome" },
-        ]);
-      }
-      if (draft.revision !== input.expectedRevision) {
-        throw new GuideError(409, "DRAFT_CONFLICT", [
-          { field: "expectedRevision", message: "Draft changed concurrently; reload and compare before saving edits" },
-        ]);
-      }
+      return withWriteLock(async () => {
+        const draft = drafts.get(input.draftId);
+        if (!draft || draft.hubId !== input.hubId) {
+          throw new GuideError(404, "DRAFT_NOT_FOUND", [{ field: "draftId", message: "Draft not found in this hub" }]);
+        }
+        if (draft.status !== "UNAPPROVED") {
+          throw new GuideError(409, "ALREADY_REVIEWED", [
+            { field: "draftId", message: "This draft has already been reviewed; reload the latest review outcome" },
+          ]);
+        }
+        if (draft.revision !== input.expectedRevision) {
+          throw new GuideError(409, "DRAFT_CONFLICT", [
+            { field: "expectedRevision", message: "Draft changed concurrently; reload and compare before saving edits" },
+          ]);
+        }
 
-      if (input.title !== undefined) draft.title = input.title;
-      if (input.guidance !== undefined) draft.guidance = input.guidance;
-      if (input.uncertainty !== undefined) draft.uncertainty = [...input.uncertainty];
-      if (input.uncertaintyFlags !== undefined) draft.uncertaintyFlags = structuredClone(input.uncertaintyFlags);
-      draft.revision += 1;
-      draft.updatedById = input.actorId;
-      draft.updatedAt = input.now;
+        if (input.title !== undefined) draft.title = input.title;
+        if (input.guidance !== undefined) draft.guidance = input.guidance;
+        if (input.uncertainty !== undefined) draft.uncertainty = [...input.uncertainty];
+        if (input.uncertaintyFlags !== undefined) draft.uncertaintyFlags = structuredClone(input.uncertaintyFlags);
+        draft.revision += 1;
+        draft.updatedById = input.actorId;
+        draft.updatedAt = input.now;
 
-      return structuredClone(draft);
+        return structuredClone(draft);
+      });
     },
 
     async approveDraftAndPublish(
       input: ApproveDraftRepoInput,
       recordAudit: (event: GuideAuditEventInput) => Promise<GuideAuditRecord>,
     ) {
-      const draft = drafts.get(input.draftId);
-      if (!draft || draft.hubId !== input.hubId) {
-        throw new GuideError(404, "DRAFT_NOT_FOUND", [{ field: "draftId", message: "Draft not found in this hub" }]);
-      }
-      if (draft.status !== "UNAPPROVED") {
-        throw new GuideError(409, "ALREADY_REVIEWED", [
-          { field: "draftId", message: "Another dispatcher has already reviewed this draft; reload and compare" },
-        ]);
-      }
-      if (draft.revision !== input.expectedDraftRevision) {
-        throw new GuideError(409, "DRAFT_CONFLICT", [
-          { field: "expectedDraftRevision", message: "Draft changed concurrently; reload and compare before approving" },
-        ]);
-      }
+      return withWriteLock(async () => {
+        const draft = drafts.get(input.draftId);
+        if (!draft || draft.hubId !== input.hubId) {
+          throw new GuideError(404, "DRAFT_NOT_FOUND", [{ field: "draftId", message: "Draft not found in this hub" }]);
+        }
+        if (draft.status !== "UNAPPROVED") {
+          throw new GuideError(409, "ALREADY_REVIEWED", [
+            { field: "draftId", message: "Another dispatcher has already reviewed this draft; reload and compare" },
+          ]);
+        }
+        if (draft.revision !== input.expectedDraftRevision) {
+          throw new GuideError(409, "DRAFT_CONFLICT", [
+            { field: "expectedDraftRevision", message: "Draft changed concurrently; reload and compare before approving" },
+          ]);
+        }
 
-      const currentGuide = findCurrentPublishedSync(input.hubId, draft.addressKey);
-      const currentVersion = currentGuide ? currentGuide.version : 0;
-      if (currentVersion !== input.expectedPublishedVersion) {
-        throw new GuideError(409, "GUIDE_VERSION_CONFLICT", [
-          {
-            field: "expectedPublishedVersion",
-            message: "Published guide changed during review; reload and compare with the current published version",
+        const currentGuide = findCurrentPublishedSync(input.hubId, draft.addressKey);
+        const currentVersion = currentGuide ? currentGuide.version : 0;
+        if (currentVersion !== input.expectedPublishedVersion) {
+          throw new GuideError(409, "GUIDE_VERSION_CONFLICT", [
+            {
+              field: "expectedPublishedVersion",
+              message: "Published guide changed during review; reload and compare with the current published version",
+            },
+          ]);
+        }
+
+        const candidateGuideId = nextId("guide");
+        const nextDraftRevision = draft.revision + 1;
+        const nextGuideVersion = currentVersion + 1;
+
+        // Record the immutable N18 audit event inside the serialized write critical section so audit failures roll back cleanly
+        // and concurrent approvals see the updated draft/version before attempting to append a duplicate audit record.
+        const auditEvent = await recordAudit({
+          action: "guide-publication",
+          actorId: input.reviewerId,
+          hubId: input.hubId,
+          resourceId: candidateGuideId,
+          occurredAt: input.now,
+          metadata: {
+            guideVersion: nextGuideVersion,
+            addressKey: draft.addressKey,
+            sourceNoteId: draft.noteId,
+            sourceDraftId: draft.id,
+            sourceDraftRevision: nextDraftRevision,
           },
-        ]);
-      }
+        });
 
-      const candidateGuideId = nextId("guide");
-      const nextDraftRevision = draft.revision + 1;
-      const nextGuideVersion = currentVersion + 1;
+        draft.status = "APPROVED";
+        draft.revision = nextDraftRevision;
+        draft.updatedById = input.reviewerId;
+        draft.updatedAt = input.now;
 
-      // Record the immutable N18 audit event before committing publication state so any audit failure rolls back atomically.
-      const auditEvent = await recordAudit({
-        action: "guide-publication",
-        actorId: input.reviewerId,
-        hubId: input.hubId,
-        resourceId: candidateGuideId,
-        occurredAt: input.now,
-        metadata: {
-          guideVersion: nextGuideVersion,
+        let supersededGuide: PublishedLocationGuide | null = null;
+        if (currentGuide) {
+          currentGuide.isCurrent = false;
+          currentGuide.supersededAt = input.now;
+          supersededGuide = structuredClone(currentGuide);
+        }
+
+        const publishedGuide: PublishedLocationGuide = {
+          id: candidateGuideId,
+          hubId: input.hubId,
           addressKey: draft.addressKey,
+          location: draft.location,
+          title: draft.title,
+          guidance: draft.guidance,
+          version: nextGuideVersion,
+          isCurrent: true,
           sourceNoteId: draft.noteId,
           sourceDraftId: draft.id,
           sourceDraftRevision: nextDraftRevision,
-        },
+          publishedById: input.reviewerId,
+          publishedAt: input.now,
+          supersededAt: null,
+        };
+        publishedGuides.set(publishedGuide.id, publishedGuide);
+
+        const decision: GuideReviewDecision = {
+          id: nextId("decision"),
+          hubId: input.hubId,
+          draftId: draft.id,
+          draftRevision: nextDraftRevision,
+          reviewerId: input.reviewerId,
+          outcome: "approved",
+          reason: null,
+          publishedGuideId: publishedGuide.id,
+          publishedGuideVersion: publishedGuide.version,
+          decidedAt: input.now,
+        };
+        decisions.push(decision);
+
+        return {
+          draft: structuredClone(draft),
+          decision: structuredClone(decision),
+          publishedGuide: structuredClone(publishedGuide),
+          supersededGuide,
+          auditEvent: structuredClone(auditEvent),
+        };
       });
-
-      // Re-verify invariants after awaiting audit recording to protect against concurrent approvals.
-      const latestCurrent = findCurrentPublishedSync(input.hubId, draft.addressKey);
-      if (draft.status !== "UNAPPROVED" || draft.revision !== input.expectedDraftRevision) {
-        throw new GuideError(409, "DRAFT_CONFLICT", [
-          { field: "expectedDraftRevision", message: "Draft changed concurrently; reload and compare before approving" },
-        ]);
-      }
-      if ((latestCurrent ? latestCurrent.version : 0) !== input.expectedPublishedVersion) {
-        throw new GuideError(409, "GUIDE_VERSION_CONFLICT", [
-          {
-            field: "expectedPublishedVersion",
-            message: "Published guide changed during review; reload and compare with the current published version",
-          },
-        ]);
-      }
-
-      draft.status = "APPROVED";
-      draft.revision = nextDraftRevision;
-      draft.updatedById = input.reviewerId;
-      draft.updatedAt = input.now;
-
-      let supersededGuide: PublishedLocationGuide | null = null;
-      if (latestCurrent) {
-        latestCurrent.isCurrent = false;
-        latestCurrent.supersededAt = input.now;
-        supersededGuide = structuredClone(latestCurrent);
-      }
-
-      const publishedGuide: PublishedLocationGuide = {
-        id: candidateGuideId,
-        hubId: input.hubId,
-        addressKey: draft.addressKey,
-        location: draft.location,
-        title: draft.title,
-        guidance: draft.guidance,
-        version: nextGuideVersion,
-        isCurrent: true,
-        sourceNoteId: draft.noteId,
-        sourceDraftId: draft.id,
-        sourceDraftRevision: nextDraftRevision,
-        publishedById: input.reviewerId,
-        publishedAt: input.now,
-        supersededAt: null,
-      };
-      publishedGuides.set(publishedGuide.id, publishedGuide);
-
-      const decision: GuideReviewDecision = {
-        id: nextId("decision"),
-        hubId: input.hubId,
-        draftId: draft.id,
-        draftRevision: nextDraftRevision,
-        reviewerId: input.reviewerId,
-        outcome: "approved",
-        reason: null,
-        publishedGuideId: publishedGuide.id,
-        publishedGuideVersion: publishedGuide.version,
-        decidedAt: input.now,
-      };
-      decisions.push(decision);
-
-      return {
-        draft: structuredClone(draft),
-        decision: structuredClone(decision),
-        publishedGuide: structuredClone(publishedGuide),
-        supersededGuide,
-        auditEvent: structuredClone(auditEvent),
-      };
     },
 
     async rejectDraft(input: RejectDraftRepoInput) {
-      const draft = drafts.get(input.draftId);
-      if (!draft || draft.hubId !== input.hubId) {
-        throw new GuideError(404, "DRAFT_NOT_FOUND", [{ field: "draftId", message: "Draft not found in this hub" }]);
-      }
-      if (draft.status !== "UNAPPROVED") {
-        throw new GuideError(409, "ALREADY_REVIEWED", [
-          { field: "draftId", message: "Another dispatcher has already reviewed this draft; reload and compare" },
-        ]);
-      }
-      if (draft.revision !== input.expectedDraftRevision) {
-        throw new GuideError(409, "DRAFT_CONFLICT", [
-          { field: "expectedDraftRevision", message: "Draft changed concurrently; reload before rejecting" },
-        ]);
-      }
+      return withWriteLock(async () => {
+        const draft = drafts.get(input.draftId);
+        if (!draft || draft.hubId !== input.hubId) {
+          throw new GuideError(404, "DRAFT_NOT_FOUND", [{ field: "draftId", message: "Draft not found in this hub" }]);
+        }
+        if (draft.status !== "UNAPPROVED") {
+          throw new GuideError(409, "ALREADY_REVIEWED", [
+            { field: "draftId", message: "Another dispatcher has already reviewed this draft; reload and compare" },
+          ]);
+        }
+        if (draft.revision !== input.expectedDraftRevision) {
+          throw new GuideError(409, "DRAFT_CONFLICT", [
+            { field: "expectedDraftRevision", message: "Draft changed concurrently; reload before rejecting" },
+          ]);
+        }
 
-      draft.status = "REJECTED";
-      draft.revision += 1;
-      draft.updatedById = input.reviewerId;
-      draft.updatedAt = input.now;
+        draft.status = "REJECTED";
+        draft.revision += 1;
+        draft.updatedById = input.reviewerId;
+        draft.updatedAt = input.now;
 
-      const decision: GuideReviewDecision = {
-        id: nextId("decision"),
-        hubId: input.hubId,
-        draftId: draft.id,
-        draftRevision: draft.revision,
-        reviewerId: input.reviewerId,
-        outcome: "rejected",
-        reason: input.reason,
-        publishedGuideId: null,
-        publishedGuideVersion: null,
-        decidedAt: input.now,
-      };
-      decisions.push(decision);
+        const decision: GuideReviewDecision = {
+          id: nextId("decision"),
+          hubId: input.hubId,
+          draftId: draft.id,
+          draftRevision: draft.revision,
+          reviewerId: input.reviewerId,
+          outcome: "rejected",
+          reason: input.reason,
+          publishedGuideId: null,
+          publishedGuideVersion: null,
+          decidedAt: input.now,
+        };
+        decisions.push(decision);
 
-      return {
-        draft: structuredClone(draft),
-        decision: structuredClone(decision),
-      };
+        return {
+          draft: structuredClone(draft),
+          decision: structuredClone(decision),
+        };
+      });
     },
 
     async listReviewDecisions(hubId: string) {

@@ -514,3 +514,83 @@ test("PR #47 regressions: audit rollback atomicity, canonical sourceGuideId, and
   clearPendingNote(mockStorage, rider.userId);
   assert.equal(restorePendingNote(mockStorage, rider.userId), null);
 });
+
+test("PR #47 recheck: concurrent fixture approvals serialize so only winner appends an audit record", async () => {
+  const repository = createFixtureGuideRepository({ contract, seedDefaultHub: true });
+  const normalizer = createFixtureNormalizationAdapter({ contract });
+  const baseAudit = createInMemoryGuideAuditLogger({ contract, seedFromContract: true });
+  const delayedAudit = {
+    async record(event) {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      return baseAudit.record(event);
+    },
+    listByHub: (hubId) => baseAudit.listByHub(hubId),
+  };
+  const service = createGuideService({
+    repository,
+    normalizer,
+    auditLogger: delayedAudit,
+    clock: () => new Date(Date.UTC(2026, 11, 21, 8, 0, 0)),
+  });
+
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+  const initialAuditCount = (await delayedAudit.listByHub("pa5-hub-a")).length;
+  const draft1 = await service.createManualDraft(dispatcher, "pa5-note-full", {
+    title: "Atrium A Concurrent Guide",
+    guidance: "Use the east entrance.",
+  });
+
+  // 1. Concurrent approvals against the same draft/revision produce 1 winner and 1 new audit event.
+  const sameDraftRace = await Promise.allSettled([
+    service.approveDraft(dispatcher, draft1.draft.id, {
+      expectedDraftRevision: 1,
+      expectedPublishedVersion: 1,
+    }),
+    service.approveDraft(dispatcher, draft1.draft.id, {
+      expectedDraftRevision: 1,
+      expectedPublishedVersion: 1,
+    }),
+  ]);
+  const fulfilled = sameDraftRace.filter((r) => r.status === "fulfilled");
+  const rejected = sameDraftRace.filter((r) => r.status === "rejected");
+  assert.equal(fulfilled.length, 1);
+  assert.equal(rejected.length, 1);
+  assert.ok(rejected[0].reason instanceof GuideError);
+  assert.equal(rejected[0].reason.status, 409);
+  assert.equal(rejected[0].reason.code, "ALREADY_REVIEWED");
+
+  const auditsAfterSameRace = await delayedAudit.listByHub("pa5-hub-a");
+  assert.equal(auditsAfterSameRace.length, initialAuditCount + 1);
+  assert.equal(auditsAfterSameRace[0].resourceId, fulfilled[0].value.publishedGuide.id);
+
+  // 2. Two distinct drafts racing for the same location also produce 1 winner and 1 audit event.
+  const draftA = await service.createManualDraft(dispatcher, "pa5-note-partial", {
+    title: "Atrium B Draft A",
+    guidance: "Use west entrance A.",
+  });
+  const draftB = await service.createManualDraft(dispatcher, "pa5-note-partial", {
+    title: "Atrium B Draft B",
+    guidance: "Use west entrance B.",
+  });
+  const distinctDraftRace = await Promise.allSettled([
+    service.approveDraft(dispatcher, draftA.draft.id, {
+      expectedDraftRevision: 1,
+      expectedPublishedVersion: 0,
+    }),
+    service.approveDraft(dispatcher, draftB.draft.id, {
+      expectedDraftRevision: 1,
+      expectedPublishedVersion: 0,
+    }),
+  ]);
+  const win2 = distinctDraftRace.filter((r) => r.status === "fulfilled");
+  const lose2 = distinctDraftRace.filter((r) => r.status === "rejected");
+  assert.equal(win2.length, 1);
+  assert.equal(lose2.length, 1);
+  assert.ok(lose2[0].reason instanceof GuideError);
+  assert.equal(lose2[0].reason.status, 409);
+  assert.equal(lose2[0].reason.code, "GUIDE_VERSION_CONFLICT");
+
+  const auditsAfterSecondRace = await delayedAudit.listByHub("pa5-hub-a");
+  assert.equal(auditsAfterSecondRace.length, initialAuditCount + 2);
+  assert.equal(auditsAfterSecondRace[0].resourceId, win2[0].value.publishedGuide.id);
+});
