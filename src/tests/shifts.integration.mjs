@@ -331,6 +331,8 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
     });
 
     await t.test("AC2 (UC10): rider replacement, atomic stop transfer, stop removal, and completed read-only", async () => {
+      const dispatcher = await prisma.user.findUniqueOrThrow({ where: { email: "dispatcher-a@example.test" } });
+      const auditSince = new Date();
       // Inactive replacement rider rejected
       const badInactive = await call(`/api/shifts/${publishedShiftId}/replace-rider`, cookieDispA, "POST", {
         version: publishedShiftVersion,
@@ -339,12 +341,25 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       assert.equal(badInactive.status, 400);
 
       // Valid replacement riderB succeeds
-      const replaced = await call(`/api/shifts/${publishedShiftId}/replace-rider`, cookieDispA, "POST", {
+      const replacePath = `/api/shifts/${publishedShiftId}/replace-rider`;
+      const replacement = {
         version: publishedShiftVersion,
         riderId: riderBUser.id,
-      });
+      };
+      await prisma.$executeRaw`ALTER TABLE "AuditEvent" ADD CONSTRAINT n18_test_block_replacement CHECK (action <> 'shift-reassignment') NOT VALID`;
+      try {
+        assert.equal((await call(replacePath, cookieDispA, "POST", replacement)).status, 500);
+        const original = await prisma.shift.findUniqueOrThrow({ where: { id: publishedShiftId } });
+        assert.equal(original.riderId, riderAUser.id);
+        assert.equal(original.version, publishedShiftVersion);
+      } finally {
+        await prisma.$executeRaw`ALTER TABLE "AuditEvent" DROP CONSTRAINT n18_test_block_replacement`;
+      }
+      const replaced = await call(replacePath, cookieDispA, "POST", replacement);
       assert.equal(replaced.status, 200);
       assert.equal(replaced.data.shift.riderId, riderBUser.id);
+      const retryReplacement = await call(replacePath, cookieDispA, "POST", replacement);
+      assert.equal(retryReplacement.status, 409);
       publishedShiftVersion = replaced.data.shift.version;
 
       // Previous riderA loses access; new riderB sees the shift
@@ -459,17 +474,38 @@ test("F03 shift planning, post-publication revisions, and AC3 concurrency verifi
       assert.equal(staleTransfer.status, 409);
 
       // Valid atomic transfer commits both sides
-      const moved = await call(
-        `/api/shifts/${publishedShiftId}/stops/${stopToMove.id}/transfer`,
-        cookieDispA,
-        "POST",
-        {
-          destinationShiftId: destShift.id,
-          expectedSourceVersion: publishedShiftVersion,
-          expectedDestinationVersion: destShift.version,
-        },
-      );
+      const transferPath = `/api/shifts/${publishedShiftId}/stops/${stopToMove.id}/transfer`;
+      const transfer = {
+        destinationShiftId: destShift.id,
+        expectedSourceVersion: publishedShiftVersion,
+        expectedDestinationVersion: destShift.version,
+      };
+      await prisma.$executeRaw`ALTER TABLE "AuditEvent" ADD CONSTRAINT n18_test_block_transfer CHECK (action <> 'shift-reassignment') NOT VALID`;
+      try {
+        assert.equal((await call(transferPath, cookieDispA, "POST", transfer)).status, 500);
+        assert.equal((await prisma.shiftStop.findUniqueOrThrow({ where: { id: stopToMove.id } })).releasedAt, null);
+        assert.equal(await prisma.shiftStop.count({ where: { orderId: stopToMove.orderId } }), 1);
+        const [source, destination] = await Promise.all([publishedShiftId, destShift.id].map((id) =>
+          prisma.shift.findUniqueOrThrow({ where: { id } }),
+        ));
+        assert.equal(source.version, publishedShiftVersion);
+        assert.equal(destination.version, destShift.version);
+      } finally {
+        await prisma.$executeRaw`ALTER TABLE "AuditEvent" DROP CONSTRAINT n18_test_block_transfer`;
+      }
+      const moved = await call(transferPath, cookieDispA, "POST", transfer);
       assert.equal(moved.status, 200);
+      const replayTransfer = await call(transferPath, cookieDispA, "POST", transfer);
+      assert.equal(replayTransfer.status, 409);
+      const audit = await prisma.auditEvent.findMany({
+        where: { hubId: hubA.id, action: "shift-reassignment", occurredAt: { gte: auditSince, lte: new Date() } },
+        orderBy: { resourceType: "asc" },
+        select: { resourceType: true, resourceId: true, actorId: true, metadata: true },
+      });
+      assert.deepEqual(audit, [
+        { resourceType: "Shift", resourceId: publishedShiftId, actorId: dispatcher.id, metadata: null },
+        { resourceType: "ShiftStop", resourceId: moved.data.transferredStopId, actorId: dispatcher.id, metadata: null },
+      ]);
       assert.deepEqual(moved.data.source.stops.map((s) => [s.sequence, s.orderId]), [[1, ord1.id]]);
       assert.deepEqual(moved.data.destination.stops.map((s) => [s.sequence, s.orderId]), [
         [1, ord2.id],

@@ -1,4 +1,5 @@
 import "server-only";
+import { recordAudit } from "@/lib/audit/record";
 import { getPrisma } from "@/lib/db";
 import type { HubActor } from "@/lib/auth/require-hub-role";
 import { DeliveryError } from "@/lib/delivery/error";
@@ -67,8 +68,6 @@ export async function recordEvent(rider: HubActor, id: string, form: FormData) {
     if (order.status !== "NEW" || !["STARTED", "ARRIVED"].includes(attempt.state))
       throw new DeliveryError(409, "This attempt has already ended. Refresh its history.");
     const now = new Date();
-    if (action === "arrive")
-      return tx.deliveryAttempt.update({ where: { id }, data: { state: "ARRIVED", arrivedAt: now } });
     if (action === "success") {
       if (!attempt.arrivedAt || !proof)
         throw new DeliveryError(409, "Confirm arrival before recording success.");
@@ -82,14 +81,19 @@ export async function recordEvent(rider: HubActor, id: string, form: FormData) {
       const issue = failureIssue(Boolean(attempt.arrivedAt), reason, comment);
       if (issue) throw new DeliveryError(400, issue);
     }
-    return tx.deliveryAttempt.update({
+    const updated = await tx.deliveryAttempt.update({
       where: { id },
-      data: {
+      data: action === "arrive" ? { state: "ARRIVED", arrivedAt: now } : {
         state: action === "success" ? "SUCCESSFUL" : action === "failure" ? "FAILED" : "ABORTED",
         finishedAt: now,
         failureReason: action === "failure" ? reason : null,
         failureComment: action === "failure" ? text : null,
       },
     });
+    await recordAudit(tx, rider.userId, {
+      action: "attempt-recorded", resourceType: "DeliveryAttempt", resourceId: updated.id,
+      hubId: updated.hubId, metadata: { state: updated.state },
+    });
+    return updated;
   });
 }

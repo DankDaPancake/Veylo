@@ -27,6 +27,9 @@ export default function SignInPage() {
       const destination =
         next &&
         (next === "/orders" ||
+          next === "/admin/accounts" ||
+          next === "/admin/hub" ||
+          next === "/admin/audit" ||
           next === "/shifts" ||
           next === "/rider/shift" ||
           /^\/dispatch(?:\/[A-Za-z0-9_-]+)?$/.test(next) ||

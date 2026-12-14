@@ -1,4 +1,5 @@
 import "server-only";
+import { recordAudit } from "@/lib/audit/record";
 import { getPrisma } from "@/lib/db";
 import type { AttemptState, DeliveryAttempt, Order, ShiftStop } from "@/generated/prisma/client";
 import type { HubActor } from "@/lib/auth/require-hub-role";
@@ -162,6 +163,10 @@ export async function startDelivery(rider: HubActor, shiftId: string, stopId: st
         where: { stopId, state: { in: ["SUCCESSFUL", "FAILED"] } }, select: { id: true },
       })) throw new DeliveryError(409, "STOP_INELIGIBLE");
       attempt = await tx.deliveryAttempt.create({ data: { riderId, hubId, orderId, shiftId, stopId } });
+      await recordAudit(tx, riderId, {
+        action: "attempt-recorded", resourceType: "DeliveryAttempt", resourceId: attempt.id,
+        hubId: attempt.hubId, metadata: { state: attempt.state },
+      });
     }
     await tx.startReceipt.create({ data: { ...key, attemptId: attempt.id } });
     return { created, attempt: { ...attempt, outcome: null } };

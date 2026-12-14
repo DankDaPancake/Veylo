@@ -91,6 +91,15 @@ test("UC11–12: assigned work, authorization, Start and recovery on a local DB"
     assert.equal(await db.deliveryAttempt.count({ where: { orderId } }), 0);
   });
   await t.test("concurrent Start, lost acknowledgement, fresh key and reload keep one timestamp", async () => {
+    await db.$executeRaw`ALTER TABLE "AuditEvent" ADD CONSTRAINT n18_test_block_start CHECK (action <> 'attempt-recorded') NOT VALID`;
+    try {
+      assert.equal((await post()).status, 500);
+      assert.equal(await db.deliveryAttempt.count({ where: { orderId } }), 0);
+      assert.equal(await db.startReceipt.count({ where: { orderId } }), 0);
+    } finally {
+      await db.$executeRaw`ALTER TABLE "AuditEvent" DROP CONSTRAINT n18_test_block_start`;
+    }
+    const before = new Date();
     const results = await Promise.all([post(), post(), post({ clientRequestId: "another-key" })]);
     assert.deepEqual(results.map(r => r.status).sort(), [200, 200, 201]);
     const attempt = results[0].body.attempt;
@@ -106,6 +115,13 @@ test("UC11–12: assigned work, authorization, Start and recovery on a local DB"
     assert.equal(saved.startedAt.toISOString(), attempt.startedAt);
     assert.equal(await db.deliveryAttempt.count({ where: { orderId } }), 1);
     assert.equal(await db.startReceipt.count({ where: { orderId } }), 2);
+    assert.deepEqual(await db.auditEvent.findMany({
+      where: { resourceId: attempt.id, occurredAt: { gte: before, lte: new Date() } },
+      select: { actorId: true, hubId: true, resourceType: true, action: true, metadata: true },
+    }), [{
+      actorId: shift.riderId, hubId: shift.hubId, resourceType: "DeliveryAttempt",
+      action: "attempt-recorded", metadata: { state: "STARTED" },
+    }]);
   });
   await t.test("a replay reports the ended attempt; an explicit new Start gets a new ID", async () => {
     const first = await db.deliveryAttempt.findFirstOrThrow({ where: { stopId } });

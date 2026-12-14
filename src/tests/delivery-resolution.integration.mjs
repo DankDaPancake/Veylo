@@ -23,6 +23,21 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
     other = await login("rider-pa4-b"),
     dispatcher = await login("dispatcher-pa4-a");
   const outside = await signInAt(origin, "dispatcher-b@example.test", "Veylo-PA3-demo-only!");
+  const admin = await signInAt(origin, "admin@example.test", "Veylo-PA3-demo-only!");
+  const dispatcherId = (await db.user.findUniqueOrThrow({ where: { email: "dispatcher-pa4-a@example.test" } })).id;
+  const auditSince = new Date();
+  async function attemptAudit(attemptId, states) {
+    const rows = await db.auditEvent.findMany({
+      where: { resourceId: attemptId, occurredAt: { gte: auditSince, lte: new Date() } },
+      select: { action: true, actorId: true, hubId: true, resourceType: true, metadata: true },
+    });
+    assert.deepEqual(rows.sort((a, b) => String(a.metadata?.state).localeCompare(String(b.metadata?.state))),
+      [...states].sort().map((state) => ({
+        action: "attempt-recorded", actorId: shift.riderId, hubId: shift.hubId,
+        resourceType: "DeliveryAttempt", metadata: { state },
+      })),
+    );
+  }
   const response = (path, cookie, options = {}) =>
     fetch(origin + path, { ...options, headers: { cookie, origin, ...options.headers } });
   const post = (path, cookie, value) =>
@@ -128,6 +143,16 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
         .png()
         .toBuffer();
       const photo = new File([bytes], "proof.png", { type: "image/png" });
+      // Force the audit insert to fail after the successful delivery writes are staged.
+      await db.$executeRaw`ALTER TABLE "AuditEvent" ADD CONSTRAINT n18_test_block_attempt CHECK (action <> 'attempt-recorded') NOT VALID`;
+      try {
+        assert.equal((await event(a, "success", { photo })).status, 500);
+        assert.equal(await db.deliveryProof.count({ where: { attemptId: a } }), 0);
+        assert.equal((await db.deliveryAttempt.findUniqueOrThrow({ where: { id: a } })).state, "ARRIVED");
+        assert.equal((await db.order.findUniqueOrThrow({ where: { id: orderIds[0] } })).status, "NEW");
+      } finally {
+        await db.$executeRaw`ALTER TABLE "AuditEvent" DROP CONSTRAINT n18_test_block_attempt`;
+      }
       const saves = await Promise.all([event(a, "success", { photo }), event(a, "success", { photo })]);
       assert.deepEqual(
         saves.map((s) => s.status),
@@ -146,6 +171,18 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
         (await db.order.findUniqueOrThrow({ where: { id: orderIds[0] } })).status,
         "DELIVERED",
       );
+      await attemptAudit(a, ["STARTED", "ARRIVED", "SUCCESSFUL"]);
+      const query = new URLSearchParams({ action: "attempt-recorded", actorId: shift.riderId });
+      const audit = await response(`/api/admin/audit?${query}`, admin);
+      assert.equal(audit.status, 200);
+      const visible = (await audit.json()).filter((row) => row.resourceId === a);
+      assert.equal(visible.length, 3);
+      for (const row of visible) {
+        assert.equal(row.actorId, shift.riderId);
+        assert.equal(row.action, "attempt-recorded");
+        assert.equal(row.resourceType, "DeliveryAttempt");
+        assert.ok(!Object.hasOwn(row, "metadata"));
+      }
     },
   );
   await t.test(
@@ -155,6 +192,8 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
         a = await start(stopId);
       assert.equal((await event(a, "abort")).status, 400);
       assert.equal((await event(a, "abort", { confirmed: "true" })).status, 200);
+      assert.equal((await event(a, "abort", { confirmed: "true" })).status, 200);
+      await attemptAudit(a, ["STARTED", "ABORTED"]);
       for (let failure = 1; failure <= 3; failure++) {
         a = await start(stopId);
         const decisionPath = "/api/dispatch/resolutions/" + a;
@@ -174,6 +213,7 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
         assert.equal(saved.failureReason, fields.reason);
         assert.equal(saved.failureComment, fields.comment);
         if (failure === 1) assert.equal(saved.arrivedAt, null);
+        await attemptAudit(a, failure === 1 ? ["STARTED", "FAILED"] : ["STARTED", "ARRIVED", "FAILED"]);
         const target = await db.shift.findUniqueOrThrow({ where: { id: shiftIds[failure % 2] } });
         const decision = {
           decision: "REDISPATCH",
@@ -196,6 +236,18 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
             null,
           );
           await db.shift.update({ where: { id: target.id }, data: { capacityKg: target.capacityKg } });
+          if (failure === 1) {
+            await db.$executeRaw`ALTER TABLE "AuditEvent" ADD CONSTRAINT n18_test_block_redispatch CHECK (action <> 'shift-reassignment') NOT VALID`;
+            try {
+              assert.equal((await post(decisionPath, dispatcher, decision)).status, 500);
+              assert.equal(await db.failureResolution.count({ where: { attemptId: a } }), 0);
+              assert.equal(await db.shiftStop.count({ where: { orderId: orderIds[1] } }), 1);
+              assert.equal((await db.shiftStop.findUniqueOrThrow({ where: { id: stopId } })).releasedAt, null);
+              assert.equal((await db.shift.findUniqueOrThrow({ where: { id: target.id } })).version, target.version);
+            } finally {
+              await db.$executeRaw`ALTER TABLE "AuditEvent" DROP CONSTRAINT n18_test_block_redispatch`;
+            }
+          }
           const pair = await Promise.all([
             post(decisionPath, dispatcher, decision),
             post(decisionPath, dispatcher, decision),
@@ -205,7 +257,11 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
             [200, 200],
           );
           const destination = (await pair[0].json()).resolution.destinationStopId;
-          assert.equal((await pair[1].json()).resolution.destinationStopId, destination);
+           assert.equal((await pair[1].json()).resolution.destinationStopId, destination);
+          assert.deepEqual(await db.auditEvent.findMany({
+            where: { resourceId: destination, occurredAt: { gte: auditSince, lte: new Date() } },
+            select: { action: true, actorId: true, hubId: true, resourceType: true, metadata: true },
+          }), [{ action: "shift-reassignment", actorId: dispatcherId, hubId: shift.hubId, resourceType: "ShiftStop", metadata: null }]);
           assert.equal(
             await db.shiftStop.count({ where: { orderId: orderIds[1], releasedAt: null } }),
             1,
@@ -219,8 +275,10 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
             (await post(decisionPath, dispatcher, { ...close, confirmed: false })).status,
             400,
           );
+          const auditBeforeClose = await db.auditEvent.count({ where: { hubId: shift.hubId } });
           for (let i = 0; i < 2; i++)
             assert.equal((await post(decisionPath, dispatcher, close)).status, 200);
+          assert.equal(await db.auditEvent.count({ where: { hubId: shift.hubId } }), auditBeforeClose);
         }
       }
       const order = await db.order.findUniqueOrThrow({ where: { id: orderIds[1] } });
