@@ -1,6 +1,6 @@
 # Tasks
 
-All tasks are assigned to **Trần Lê Hải (`thepenguinguy123`)** and reviewed by **Lý Huỳnh Minh Đăng (`DankDaPancake`)**. Total estimated effort: **3.0 hours** (2.0h initial implementation + 1.0h post-review refinements, proportionate to the scoped `BOOYAH-46` deliverables).
+All tasks are assigned to **Trần Lê Hải (`thepenguinguy123`)** with designated reviewer **Lý Huỳnh Minh Đăng (`DankDaPancake`)**. Total estimated effort: **3.0 hours** (2.0h initial implementation + 1.0h post-review refinements, proportionate to the scoped `BOOYAH-46` deliverables).
 
 ## 1. Author PA5 Test Plan (`docs/test/TestPlan.md`)
 
@@ -21,4 +21,5 @@ All tasks are assigned to **Trần Lê Hải (`thepenguinguy123`)** and reviewed
 
 ## Workflow follow-up
 
-- Delta spec synced to `openspec/specs/pa5-test-plan/spec.md` and change archived to `openspec/changes/archive/2026-12-12-booyah-46-pa5-test-plan/` on 12 December 2026 prior to PR submission. Actual workflow: Sync & Archive → PR (`#46`) → Peer Review (Lý Huỳnh Minh Đăng / team review) → Approval → Merge into `dev`.
+- Delta spec synced to `openspec/specs/pa5-test-plan/spec.md` and change archived to `openspec/changes/archive/2026-12-12-booyah-46-pa5-test-plan/` on 12 December 2026 prior to PR submission. Actual workflow: Sync & Archive → PR (`#46`) → Peer Review → Approval → Merge into `dev` (merge pending).
+- Post-archive peer review approval: **Lý Huỳnh Minh Đăng (`DankDaPancake`)** approved commit `b5d47ec` on PR `#46` after the change was archived ([PR #46 review #6321025122](https://github.com/DankDaPancake/Veylo/pull/46#pullrequestreview-6321025122)).
