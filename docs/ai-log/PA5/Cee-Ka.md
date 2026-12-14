@@ -55,3 +55,32 @@
 - Human validation (pending unless performed): `@Yelgsef` provided AI-assisted review feedback on `d138f67`; human re-review of the updated PR #47 head, live OpenRouter inference/browser check, and `BOOYAH-52` / `BOOYAH-53` QA consolidation remain pending.
 - Requirements/database or other approvals (if applicable): Zero changes to `src/prisma/schema.prisma`, `src/prisma/migrations/**`, `src/prisma/seed*.ts`, `src/lib/ai/note-normalization/**`, shared `src/lib/auth/**`, or shared workspace navigation.
 - Outcome, limitations, and remaining work: F06 now binds the real `BOOYAH-50` F07 adapter (with `VEYLO_F07_MODE=fixture` offline fallback) and addresses all 6 PR #47 comments. Persistence and `guide-publication` audit storage remain in-memory/fixture-backed in `src/lib/guides/runtime.ts` until Đăng's `BOOYAH-47` (#49) and `BOOYAH-48` (#50) PRs land, after which OpenSpec sync/archive and final integrated QA (`#51` / `#55`) follow.
+
+## 2026-12-15 — BOOYAH-49 Prisma Persistence, Transactional N18 Audit Hookup, and Shared Navigation
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini), OpenSpec CLI `1.16.0`, Jira MCP connector, GitHub CLI (`gh`), skill `openspec-update-change`.
+- Request/prompt reference and purpose: Sync `feat/booyah-49-f06-location-guides` with merged `BOOYAH-47` storage and `BOOYAH-48` F01/N18 audit work on `dev`, wire durable PostgreSQL persistence and transactional `guide-publication` audit logging (`#55` / `#57`), add shared workspace navigation links to F06 routes, and verify persistence/rollback/restart durability against PostgreSQL 18.
+- AI-generated work / AI review:
+  - Merged `origin/dev` into `feat/booyah-49-f06-location-guides` (`9acad08`) and regenerated Prisma Client without modifying `src/prisma/schema.prisma`, migrations, or shared seed scripts.
+  - Updated active OpenSpec artifacts in [booyah-49-f06-location-guides](../../../openspec/changes/booyah-49-f06-location-guides/proposal.md) (`proposal.md`, `design.md`, `specs/location-guides/spec.md`, `tasks.md` section 5), keeping the change unarchived pending PR review.
+  - Added atomic `savePreparationResult` persistence contract and collision-free `crypto.randomUUID()` `requestId` generation (`src/lib/guides/types.ts`, `service.ts`, `adapters/fixture-repository.ts`), and updated `dispatchPrepareNote` (`src/lib/guides/http.ts`) to return HTTP `200` on idempotent replay.
+  - Implemented `createPrismaGuideRepository` and `createPrismaGuideAuditLogger` in [prisma-repository.ts](../../../src/lib/guides/adapters/prisma-repository.ts) aligned with `BOOYAH-47` tables, constraints, triggers, PA4 legacy `PublishedGuide` v1 preservation on upgrade, per-hub/address `pg_advisory_xact_lock`, and in-transaction `recordAudit` (`src/lib/audit/record.ts`) execution inside `approveDraftAndPublish`.
+  - Wired Prisma storage and transactional `recordAudit` as the runtime default in [runtime.ts](../../../src/lib/guides/runtime.ts) (preserving `VEYLO_GUIDES_STORAGE=fixture` opt-in), updated the Dispatcher status notice in `src/app/dispatch/guides/review-workspace.tsx`, and added shared F06 navigation links in `src/app/page.tsx`, `src/app/dispatch/page.tsx`, and `src/app/rider/page.tsx`.
+  - Added PostgreSQL integration suite [guides-persistence.integration.mjs](../../../src/tests/guides-persistence.integration.mjs) covering auth/hub isolation, note & preparation idempotency, rejection retention, forced N18 audit failure rollback, concurrent approval locking, PA4 legacy v1→v2 upgrade, `next start` server restart readback, `/api/admin/audit?action=guide-publication` metadata omission, and shared navigation; added preparation replay status check in `src/tests/guides-http.test.mjs`.
+- Affected files:
+  - [openspec/changes/booyah-49-f06-location-guides/](../../../openspec/changes/booyah-49-f06-location-guides/proposal.md) (`proposal.md`, `design.md`, `specs/location-guides/spec.md`, `tasks.md`)
+  - `src/lib/guides/` (`types.ts`, `service.ts`, `http.ts`, `runtime.ts`, `adapters/fixture-repository.ts`, `adapters/prisma-repository.ts`)
+  - `src/app/page.tsx`, `src/app/dispatch/page.tsx`, `src/app/rider/page.tsx`, `src/app/dispatch/guides/review-workspace.tsx`
+  - `src/tests/guides-http.test.mjs`, `src/tests/guides-persistence.integration.mjs`, `docs/ai-log/PA5/Cee-Ka.md`
+- Commands/checks and actual results:
+  - `cd src && OPENSPEC_TELEMETRY=0 npx --no-install openspec validate booyah-49-f06-location-guides --strict`: passed (`Change 'booyah-49-f06-location-guides' is valid`).
+  - `npm test`: `210` passed, `0` failed, `1` skipped (optional `RUN_NOTE_TIMEOUT_PROBE` test in `tests/note-normalization.test.mjs`).
+  - `npm run lint`: passed (`eslint .`, 0 errors, 0 warnings).
+  - `npm run build`: passed (`next build --webpack`, 31/31 routes compiled).
+  - `npm run typecheck`: passed (`next typegen && tsc --noEmit`).
+  - Against disposable Docker PostgreSQL `18.7` (`127.0.0.1:54399/veylo_demo`, UTC; container removed after verification): `prisma migrate deploy` (`6` migrations), `scripts/db-check.mjs`, `seed.ts` + `seed-pa4.ts` + `seed-rider.ts` + `seed-pa5.ts` (+ `seed-pa5.ts` replay), `tests/pa5-storage.integration.mjs` (`13/13`), `node --conditions=react-server --test tests/publication-audit.integration.ts` (`1/1`), `tests/guides-persistence.integration.mjs` (`1/1` across `next start` restart, rollback, concurrency, PA4 upgrade, and `/api/admin/audit`), and `tests/admin.integration.mjs` (`4/4`) all passed.
+  - `git diff --exit-code 9acad08 -- src/prisma` and `git diff --check`: passed.
+- Human validation (pending unless performed): Peer code review on PR #47 (`Yelgsef`), live external OpenRouter call (integration test ran with `VEYLO_F07_MODE=fixture`), and formal QA (`BOOYAH-53`) remain pending.
+- Requirements/database or other approvals (if applicable): Zero changes to `src/prisma/schema.prisma`, `src/prisma/migrations/**`, or shared seed scripts.
+- Outcome, limitations, and remaining work: F06 persistence, transactional `guide-publication` N18 audit, and shared navigation are integrated and verified on PostgreSQL 18; OpenSpec spec sync/archive remains deferred until PR #47 review feedback is resolved.

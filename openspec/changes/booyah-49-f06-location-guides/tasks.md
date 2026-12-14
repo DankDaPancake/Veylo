@@ -26,9 +26,9 @@
 
 ## 5. Persistent Storage (`BOOYAH-47`), Transactional N18 Audit (`BOOYAH-48`), and Shared Navigation
 
-- [ ] 5.1 Khánh · 1.5h · Update `GuideRepository` (`savePreparationResult`) and `src/lib/guides/service.ts` (`crypto.randomUUID()` `requestId`, atomic preparation + AI draft persistence) and sync `createFixtureGuideRepository`; verify existing unit/F07 tests pass.
-- [ ] 5.2 Khánh · 2h · Implement `PrismaGuideRepository` & `PrismaGuideAuditLogger` (`src/lib/guides/adapters/prisma-repository.ts`) against `BOOYAH-47` tables/triggers and wire `BOOYAH-48` `recordAudit` inside `approveDraftAndPublish` plus shared runtime/navigation (`src/lib/guides/runtime.ts`, `src/app/page.tsx`, `src/app/dispatch/page.tsx`, `src/app/rider/page.tsx`, `review-workspace.tsx`); verify `npm test`, `npm run lint`, `npm run build`, and `npm run typecheck`.
-- [ ] 5.3 Khánh · 2h · Add `src/tests/guides-persistence.integration.mjs` and run end-to-end PostgreSQL 18 integration checks (note/prep idempotency, PA4 legacy upgrade, forced audit failure rollback, replay/concurrency, server restart readback, `/api/admin/audit` metadata omission, shared navigation) alongside `pa5-storage` and `admin` regression suites; record AI log and update PR #47, Issues #55/#57, and Jira `BOOYAH-49`.
+- [x] 5.1 Khánh · 1.5h · Update `GuideRepository` (`savePreparationResult`) and `src/lib/guides/service.ts` (`crypto.randomUUID()` `requestId`, atomic preparation + AI draft persistence) and sync `createFixtureGuideRepository`; verify existing unit/F07 tests pass.
+- [x] 5.2 Khánh · 2h · Implement `PrismaGuideRepository` & `PrismaGuideAuditLogger` (`src/lib/guides/adapters/prisma-repository.ts`) against `BOOYAH-47` tables/triggers and wire `BOOYAH-48` `recordAudit` inside `approveDraftAndPublish` plus shared runtime/navigation (`src/lib/guides/runtime.ts`, `src/app/page.tsx`, `src/app/dispatch/page.tsx`, `src/app/rider/page.tsx`, `review-workspace.tsx`); verify `npm test`, `npm run lint`, `npm run build`, and `npm run typecheck`.
+- [x] 5.3 Khánh · 2h · Add `src/tests/guides-persistence.integration.mjs` and run end-to-end PostgreSQL 18 integration checks (note/prep idempotency, PA4 legacy upgrade, forced audit failure rollback, replay/concurrency, server restart readback, `/api/admin/audit` metadata omission, shared navigation) alongside `pa5-storage` and `admin` regression suites; record AI log and update PR #47, Issues #55/#57, and Jira `BOOYAH-49`.
 
 ## Workflow follow-up
 
