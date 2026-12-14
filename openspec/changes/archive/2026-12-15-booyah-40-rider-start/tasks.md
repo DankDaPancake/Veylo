@@ -8,4 +8,4 @@
 - [x] 2.2 Exercise role, version, concurrent Start and retry scenarios against PostgreSQL.
 - [x] 2.3 Check the actual UI at 360 × 800 and capture the result.
 
-See the [local verification and rerun commands](../../../docs/test/booyah-40/README.md).
+See the [local verification and rerun commands](../../../../docs/test/booyah-40/README.md).

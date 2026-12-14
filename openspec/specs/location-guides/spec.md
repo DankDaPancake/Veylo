@@ -1,10 +1,10 @@
-# Spec Delta
+# location-guides Specification
 
 ## Purpose
 
 Enable active Delivery Riders to search, view, and preview same-hub published location guides and submit raw field notes, while enabling active Hub Dispatchers to prepare, manually draft, review, edit, approve, or reject location guides through decoupled persistence, AI normalization, and audit boundaries.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Rider published guide search, direct view, and stop preview (UC15)
 
@@ -91,6 +91,11 @@ The system SHALL allow an active Dispatcher to prepare a draft from a saved raw 
 - **WHEN** a Dispatcher submits draft preparation with a `requestId` that was already recorded for the same hub and note
 - **THEN** the system returns the originally recorded preparation and linked draft without invoking the F07 adapter a second time
 
+#### Scenario: Overlapping in-flight preparations with the same requestId coalesce
+
+- **WHEN** multiple overlapping preparation requests arrive concurrently for the same hub, note, and `requestId`
+- **THEN** the service coalesces them before calling F07 normalization, invokes the F07 adapter at most once, and returns the shared persisted preparation and draft to all callers
+
 ### Requirement: Dispatcher draft editing, explicit approval, rejection, and concurrency review (UC18)
 
 The system SHALL require explicit Hub Dispatcher action to edit, reject with a mandatory reason, or approve and publish a location guide draft. Approval MUST create a new current published guide version linked to its source provenance, supersede any previous current version for the same hub and address key, reject stale draft revisions or stale published versions without overwriting newer state, and reject client-supplied actor or reviewer identities.
@@ -131,6 +136,11 @@ The system SHALL authorize every F06 route using active session role and hub mem
 
 - **WHEN** an active Dispatcher successfully approves and publishes a location guide
 - **THEN** the audit hook records an append-only `guide-publication` event with the authenticated session actor ID, hub ID, published guide ID, and server-generated UTC timestamp
+
+#### Scenario: Concurrent draft approvals produce at most one publication audit event
+
+- **WHEN** two approval requests race concurrently against the same draft revision or current guide version in either Prisma or fixture mode
+- **THEN** exactly one approval publishes and emits one `guide-publication` audit event pointing to the winning guide while the competing request returns a 409 conflict without emitting any ghost audit record
 
 ### Requirement: Persistent PostgreSQL storage, transactional N18 audit, and shared navigation
 

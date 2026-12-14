@@ -89,7 +89,7 @@ Track negative access checks separately from happy paths. Per Vision N05, missin
 ## Cross-contract alignment and open decisions
 Performed by: Gemini 4 Neon (AI-assisted review). Reviewed by: pending (Trần Lê Hải). Edited by: Gemini 4 Neon and Codex.
 
-The [BOOYAH-38 contract](../analysis-and-design/pa4/F03-F04-data-contract.md) provides the v0.1 mock baseline. The [F04 decision record](../../openspec/changes/booyah-40-delivery-resolution/design.md#approved-integration-decisions--30-november-2026) records Kiệt's 30 Nov approval of D1–D3 for BOOYAH-40. Runtime assertions below follow the integrated revision.
+The [BOOYAH-38 contract](../analysis-and-design/pa4/F03-F04-data-contract.md) provides the v0.1 mock baseline. The [F04 decision record](../../openspec/changes/archive/2026-12-15-booyah-40-delivery-resolution/design.md#approved-integration-decisions--30-november-2026) records Kiệt's 30 Nov approval of D1–D3 for BOOYAH-40. Runtime assertions below follow the integrated revision.
 
 | Item | Agreed behavior or remaining alignment | Affected QA cases | Source or owning task | Status |
 | --- | --- | --- | --- | --- |

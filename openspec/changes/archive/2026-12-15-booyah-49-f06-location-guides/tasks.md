@@ -16,7 +16,7 @@
 
 - [x] 3.1 Khánh · 2h · Add unit, `pa5-shared-data-contract-v0.1.json` oracle, `N07` 50-concurrent-write/replay, `N13` adversarial authorization (`>= 20` edge cases), `N18` audit, and 9-route HTTP handler tests (`src/tests/guides-domain.test.mjs`, `src/tests/guides-http.test.mjs`); verify all suites pass under `npm test`.
 - [x] 3.2 Khánh · 1.5h · Author `>= 10` `UC09` functional test cases in `docs/test/PA5-UC09-cases.md` for `BOOYAH-52`, run full repository verification (`npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `openspec validate --strict`, `git diff --check`), record `docs/ai-log/PA5/Cee-Ka.md` and `docs/ai-log/README.md`, push branch, open PR to `dev`, and update Jira `BOOYAH-49`.
-- [ ] 3.3 Trung · Review · Perform peer review of the `BOOYAH-49` PR and independently verify the manual F06 slice, live F07 binding, and decoupled adapter interfaces ahead of the storage/audit integration.
+- [ ] 3.3 Trung · Review · Perform peer review of the `BOOYAH-49` PR (`d138f67` reviewed, `d740ea5` rechecked) and provide final PR approval once recheck findings are verified.
 
 ## 4. F07 Hookup and PR #47 Review Remediation
 
@@ -29,6 +29,7 @@
 - [x] 5.1 Khánh · 1.5h · Update `GuideRepository` (`savePreparationResult`) and `src/lib/guides/service.ts` (`crypto.randomUUID()` `requestId`, atomic preparation + AI draft persistence) and sync `createFixtureGuideRepository`; verify existing unit/F07 tests pass.
 - [x] 5.2 Khánh · 2h · Implement `PrismaGuideRepository` & `PrismaGuideAuditLogger` (`src/lib/guides/adapters/prisma-repository.ts`) against `BOOYAH-47` tables/triggers and wire `BOOYAH-48` `recordAudit` inside `approveDraftAndPublish` plus shared runtime/navigation (`src/lib/guides/runtime.ts`, `src/app/page.tsx`, `src/app/dispatch/page.tsx`, `src/app/rider/page.tsx`, `review-workspace.tsx`); verify `npm test`, `npm run lint`, `npm run build`, and `npm run typecheck`.
 - [x] 5.3 Khánh · 2h · Add `src/tests/guides-persistence.integration.mjs` and run end-to-end PostgreSQL 18 integration checks (note/prep idempotency, PA4 legacy upgrade, forced audit failure rollback, replay/concurrency, server restart readback, `/api/admin/audit` metadata omission, shared navigation) alongside `pa5-storage` and `admin` regression suites; record AI log and update PR #47, Issues #55/#57, and Jira `BOOYAH-49`.
+- [x] 5.4 Khánh · 1h · Resolve PR #47 recheck findings from `@Yelgsef` (coalesce overlapping in-flight preparations by `(hubId, noteId, requestId)` in `src/lib/guides/service.ts`; serialize fixture-repository approval/review writes so concurrent approvals emit one audit event for the winning guide), add regression tests, and run live OpenRouter F07 smoke check on synthetic PA5 notes.
 
 ## Workflow follow-up
 
