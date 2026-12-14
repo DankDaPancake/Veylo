@@ -87,7 +87,7 @@ test('OpenRouter endpoint requires an API key, attaches Bearer auth, and rejects
     },
   });
   assert.equal(missingKey.status, 'error');
-  assert.equal(missingKey.error.code, 'INVALID_INPUT');
+  assert.equal(missingKey.error.code, 'PROVIDER_UNAVAILABLE');
   assert.equal(calls, 1);
 
   const foreignHttps = await normalizeNote(input, {
@@ -103,25 +103,80 @@ test('OpenRouter endpoint requires an API key, attaches Bearer auth, and rejects
   assert.equal(calls, 1);
 });
 
-test('OpenRouter HTTP 429 on :free falls back once to :floor; non-429 and loopback 429 do not', async () => {
-  const openRouterEndpoint = NOTE_NORMALIZATION_RUNTIME_CONFIG.endpoint;
+test('missing environment key enables manual fallback without sending a request', async () => {
+  const previous = process.env.OPENROUTER_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
+  let calls = 0;
+  try {
+    const result = await normalizeNote(input, {
+      endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+      fetchImpl: async () => { calls++; return Response.json(payload); },
+    });
+    assert.equal(result.error.code, 'PROVIDER_UNAVAILABLE');
+    assert.equal(result.manualFallback, true);
+    assert.equal(calls, 0);
+  } finally {
+    if (previous !== undefined) process.env.OPENROUTER_API_KEY = previous;
+  }
+});
+
+test('invalid saved-note references and sanitized text never reach inference', async () => {
+  let calls = 0;
+  const options = { endpoint, fetchImpl: async () => { calls++; return Response.json(payload); } };
+  for (const key of ['noteId', 'hubId', 'addressKey']) {
+    for (const value of ['', '  ']) {
+      const result = await normalizeNote({ ...input, source: { ...input.source, [key]: value } }, options);
+      assert.equal(result.error.code, 'INVALID_INPUT');
+    }
+  }
+  for (const sanitizedText of ['  ', 'x'.repeat(501)]) {
+    const result = await normalizeNote({ ...input, sanitizedText }, options);
+    assert.equal(result.error.code, 'INVALID_INPUT');
+  }
+  assert.equal(calls, 0);
+});
+
+test('OpenRouter falls back once on quota and transient gateway errors', async (t) => {
+  for (const status of [429, 502, 503, 504]) {
+    await t.test(String(status), async () => {
+      const openRouterEndpoint = NOTE_NORMALIZATION_RUNTIME_CONFIG.endpoint;
+      const models = [];
+      const providers = [];
+      const fallbackResult = await normalizeNote(input, {
+        endpoint: openRouterEndpoint,
+        apiKey: 'test-openrouter-key',
+        fetchImpl: async (_url, request) => {
+          const body = JSON.parse(request.body);
+          models.push(body.model);
+          providers.push(body.provider ?? null);
+          if (models.length === 1) return new Response('retryable', { status });
+          return Response.json(payload);
+        },
+      });
+      assert.equal(fallbackResult.status, 'draft');
+      assert.deepEqual(models, ['google/gemma-4-31b-it:free', 'google/gemma-4-31b-it:floor']);
+      assert.deepEqual(providers, [null, { require_parameters: true }]);
+    });
+  }
+});
+
+test('a failed paid fallback ends the request even on another gateway error', async () => {
   const models = [];
-  const providers = [];
-  const fallbackResult = await normalizeNote(input, {
-    endpoint: openRouterEndpoint,
+  const result = await normalizeNote(input, {
+    endpoint: NOTE_NORMALIZATION_RUNTIME_CONFIG.endpoint,
     apiKey: 'test-openrouter-key',
     fetchImpl: async (_url, request) => {
-      const body = JSON.parse(request.body);
-      models.push(body.model);
-      providers.push(body.provider ?? null);
-      if (models.length === 1) return new Response('rate limited', { status: 429 });
-      return Response.json(payload);
+      models.push(JSON.parse(request.body).model);
+      return new Response(null, { status: 503 });
     },
   });
-  assert.equal(fallbackResult.status, 'draft');
   assert.deepEqual(models, ['google/gemma-4-31b-it:free', 'google/gemma-4-31b-it:floor']);
-  assert.deepEqual(providers, [null, { require_parameters: true }]);
+  assert.equal(result.error.code, 'PROVIDER_ERROR');
+  assert.equal(result.manualFallback, true);
+});
 
+test('HTTP 500 and loopback 429 do not trigger paid fallback', async () => {
+  const openRouterEndpoint = NOTE_NORMALIZATION_RUNTIME_CONFIG.endpoint;
   let serverErrorCalls = 0;
   const serverError = await normalizeNote(input, {
     endpoint: openRouterEndpoint,

@@ -33,7 +33,9 @@ export async function normalizeNote(
   }
   if (options.signal?.aborted) return failure('CANCELLED');
   // Use one immutable value for both the request and response grounding checks.
-  const snapshot: NormalizationInput = { source, sanitizedText: input.sanitizedText };
+  // Preserve literal excerpts where possible, but never send oversized padding.
+  const text = input.sanitizedText;
+  const snapshot: NormalizationInput = { source, sanitizedText: text.length > 500 ? text.trim() : text };
 
   const controller = new AbortController();
   let stopCode: 'CANCELLED' | 'TIMEOUT' | undefined;
@@ -137,7 +139,7 @@ async function requestAndValidate(
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (isOpenRouter) {
     const apiKey = resolveOpenRouterApiKey(options);
-    if (!apiKey) throw new ControlledFailure('INVALID_INPUT');
+    if (!apiKey) throw new ControlledFailure('PROVIDER_UNAVAILABLE');
     headers.authorization = `Bearer ${apiKey}`;
   }
   const canFallback = Boolean(
@@ -165,7 +167,7 @@ async function requestAndValidate(
     input,
     signal,
   );
-  if (response.status === 429 && canFallback && !signal.aborted) {
+  if ([429, 502, 503, 504].includes(response.status) && canFallback && !signal.aborted) {
     void response.body?.cancel().catch(() => {});
     return fallbackRequest();
   }
@@ -226,7 +228,6 @@ function validOptions(options: unknown): options is NormalizationOptions {
   const url = new URL(options.endpoint);
   if (url.search || url.hash) return false;
   if (options.apiKey !== undefined && typeof options.apiKey !== 'string') return false;
-  if (isOpenRouterChatEndpoint(options.endpoint) && !resolveOpenRouterApiKey({ apiKey: options.apiKey })) return false;
   if (options.fetchImpl !== undefined && typeof options.fetchImpl !== 'function') return false;
   if (options.signal !== undefined) {
     if (!(options.signal instanceof AbortSignal)) return false;

@@ -22,12 +22,13 @@ const reportedSource = /^(?:[“"'‘(\[]\s*)?theo\s+(?:lễ tân|bảo vệ|nh�
 export function hasValidInput(input: unknown): input is NormalizationInput {
   if (!isRecord(input) || !isRecord(input.source)) return false;
   const { noteId, hubId, addressKey, rawText } = input.source;
-  if (![noteId, hubId, addressKey, rawText, input.sanitizedText].every(
-    (value) => typeof value === 'string',
-  )) return false;
-  const raw = rawText as string;
-  return raw.trim().length >= 1 && raw.trim().length <= 500 &&
-    (input.sanitizedText as string).trim().length > 0;
+  return [noteId, hubId, addressKey].every(
+    (value) => typeof value === 'string' && value.trim().length > 0,
+  ) && [rawText, input.sanitizedText].every((value) => {
+    if (typeof value !== 'string') return false;
+    const length = value.trim().length;
+    return length >= 1 && length <= 500;
+  });
 }
 
 export function isLoopbackChatEndpoint(endpoint: string): boolean {

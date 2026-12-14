@@ -390,7 +390,7 @@ These quality attributes set measurable constraints for architecture, performanc
 | **N07** | **Data Integrity** | Zero duplicate logical completions and zero dropped raw notes across 100 concurrent submissions. Delivery attempts must maintain immutable relational integrity with orders. | Automated concurrency test injecting 50 parallel note writes and 50 attempt replays. |
 | **N08** | **System Availability** | Core application shall achieve ≥ 99% request success rate during a 30-minute demonstration. In-field manual workflows shall remain usable within ≤ 10 seconds of an AI failure. | Simulated continuous test session with fault injection disabling external AI APIs. |
 | **N09** | **AI Factual Fidelity** | AI-generated guide drafts shall contain zero fabricated location facts not present in the rider source note; omission rate of stated access facts shall be ≤ 10%. | Dual-reviewer scoring of 40 synthetic Vietnamese notes against normalized drafts. |
-| **N10** | **AI Uncertainty Handling** | Ambiguous or missing context elements in raw rider notes shall be flagged with uncertainty qualifiers rather than hallucinated facts, achieving ≤ 15% missing uncertainty rate (≥ 85% recall) and ≤ 15% fact omission rate with zero invalid uncertainty or instruction-payload leakage (drafts remain subject to mandatory dispatcher review before publication). | Benchmark evaluation against 40 ambiguous note fixtures with reference ground-truth flags (plus pending human reference validation). |
+| **N10** | **AI Uncertainty Handling** | Ambiguous or missing context elements in raw rider notes shall be flagged with uncertainty qualifiers rather than hallucinated facts, achieving ≤ 15% missing uncertainty rate (≥ 85% recall) and ≤ 15% fact omission rate with zero unsupported facts against the reference, invalid uncertainty flags or instruction-payload leaks (drafts remain subject to mandatory dispatcher review before publication). | Benchmark evaluation against 40 ambiguous note fixtures with reference ground-truth flags (plus pending human reference validation). |
 | **N11** | **AI Drafting Efficiency** | Dispatchers using AI drafts shall achieve a median active review/editing time ≤ 60 seconds, representing a ≥ 20% time saving compared to manual drafting. | Timed counterbalanced user study comparing manual drafting versus AI draft review. |
 | **N12** | **AI Response Budget** | The AI normalization pipeline shall return a completed draft in ≤ 15.0 seconds at p95, with an enforced timeout threshold of 20.0 seconds triggering manual fallback. | Monotonic timer logging of 40 consecutive normalization requests. |
 | **N13** | **Publication Safety** | Zero unapproved or rejected guide drafts shall be visible to delivery riders across 20 adversarial edge-case scenarios (forged approvals, stale drafts, bypassed review). | Automated integration test verifying database publication status flags and rider view queries. |
@@ -404,7 +404,7 @@ These quality attributes set measurable constraints for architecture, performanc
 ### 6.1 Measurement conditions and delivery checkpoints
 Performed by: Thái Kiệt / Codex (BOOYAH-26 revision). Reviewed by: Trần Lê Hải and Group 09 (21 November 2026). Edited by: Antigravity.
 
-All 18 thresholds and original verification methods above are preserved verbatim from v1.6. Checkpoints indicate when evidence can exist; they do not relax a target or record a passing test. E1/D1/D2 retain their source definitions.
+PA5 amends the v1.6 baseline as described in §6.2. Checkpoints indicate when evidence can exist; they do not relax a target or record a passing test. E1/D1/D2 retain their source definitions.
 
 **N01: PA3 F02; repeat after integration.** E1/D1; record browser, commit, network and cold/warm cache. Usable means list/detail data and core actions available; measure 30 cycles and report percentile definition.
 
@@ -424,7 +424,7 @@ All 18 thresholds and original verification methods above are preserved verbatim
 
 **N09: PA5 real AI evaluation.** D2: 40 synthetic Vietnamese notes; two independent reviewers label source facts and omissions. Mock output is not evidence of AI capability.
 
-**N10: PA5 real AI evaluation.** 40 ambiguous fixtures with reference flags (human validation pending); automated gate requires ≤ 15% missing uncertainty rate (≥ 85% recall) and ≤ 15% fact omission rate with zero non-completions, zero invalid uncertainty, and zero instruction-payload leakage, reflecting mandatory dispatcher review before publication (revised per team/user approval on 2026-12-13).
+**N10: PA5 real AI evaluation.** 40 ambiguous fixtures with reference flags (human validation pending); automated gate requires ≤ 15% missing uncertainty rate (≥ 85% recall) and ≤ 15% fact omission rate with zero non-completions, zero unsupported facts against the frozen reference, zero invalid uncertainty flags and zero instruction-payload leaks. Dispatcher review remains mandatory before publication.
 
 **N11: PA5 human study.** Same tasks counterbalanced between manual and AI-assisted review; record participant count, active time and paired comparison. No invented participant data.
 
@@ -447,3 +447,7 @@ All 18 thresholds and original verification methods above are preserved verbatim
 Performed by: Thái Kiệt / Codex (BOOYAH-26 revision). Reviewed by: Trần Lê Hải and Group 09 (21 November 2026). Edited by: Antigravity.
 
 BOOYAH-26 revision 2.2-review, 19 November 2026, based on v1.6. Reviewed and accepted by Group 09 on 21 November 2026. The attribution in earlier sections applies to the v1.6 baseline and BOOYAH-27 integration. See [the change record](../Changes.md) and [the use-case model](../analysis-and-design/use-cases/UseCaseModel.md). Revision 2.2 corrects reference [4] and edits §2.1, §3.1, §3.5 and §4.2 as listed in the change record. It also extends workflow 1 with a loop over the remaining stops.
+
+**13 December 2026 · BOOYAH-50.** N10 replaced 100% flagging with the two 15% limits. The requester reported group approval of N12’s paid fallback and confirmed group approval of both N10 limits on 14 December.
+
+**14 December 2026 · BOOYAH-50.** The requester approved zero unsupported facts for automated N10 acceptance and added HTTP 502/503/504 to the single fallback triggers (429 and invalid responses).

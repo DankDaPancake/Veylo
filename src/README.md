@@ -59,7 +59,7 @@ The probe opens only an ephemeral localhost test port, performs a read-only quer
 
 ## OpenSpec workflow and handoff
 
-BOOYAH-50 retains the standalone note-normalization contract, source/context safeguards, independent scorer and frozen reference tests. Obsolete Qwen/OpenJev research runners/tests have been removed. Historical raw reports are archived outside Git; see the [normalization handoff](../docs/test/booyah-50/README.md) and [archive inventory](../docs/test/booyah-50/evidence/archive-index.md). The adapter retains its last Qwen8B runtime configuration and has no replacement model or F06/database integration. All measured AI qualification gates remain failed.
+BOOYAH-50 retains the standalone note-normalization contract, source/context safeguards, independent scorer and frozen reference tests. Obsolete Qwen/OpenJev research runners/tests have been removed. Historical raw reports are archived outside Git; see the [normalization handoff](../docs/test/booyah-50/README.md) and [archive inventory](../docs/test/booyah-50/evidence/archive-index.md). OpenRouter Gemma 4 31B prepares private drafts. The pre-v6 prompt is active again. Recorded v4 fidelity and latency passed. Rescoring v5 with the approved N10 rule leaves one unsupported fact in A-18. Human validation and F06 integration remain pending.
 
 Kiệt confirmed instructor/TA approval for OpenSpec instead of GitHub Spec Kit on 17 November 2026. The application foundation and the root OpenSpec setup were merged into `dev` in PRs #6 and #7. The `app-foundation` change was created by the pinned CLI; its artifacts were AI-authored under the approved design, not fabricated CLI-generated content or five-person training.
 

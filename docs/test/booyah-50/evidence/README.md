@@ -2,7 +2,9 @@
 
 Performed by: Codex for Yelgsef (AI-assisted consolidation). Reviewed by: pending. Edited by: Codex.
 
-## Current conclusion
+## Historical local experiments
+
+See the [current OpenRouter evaluation](../runtime.md) for Gemma 4 31B and the revised N10 decision.
 
 The last complete Qwen8B cleanup baseline failed all three automated gates. It matched 60/73 fidelity facts (13 omitted; five unsupported by proxy) and 77/93 ambiguity flags (six extra flags). Latency produced 37/40 drafts; completed-draft p95 is null because rank 38 includes a failed completion. Later prompt/thinking pilots did not qualify an improved candidate. Software checks and controlled rejection are not semantic acceptance.
 

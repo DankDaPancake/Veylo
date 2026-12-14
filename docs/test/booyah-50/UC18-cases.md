@@ -2,35 +2,38 @@
 
 Performed by: Yelgsef / Codex (AI-assisted draft). Reviewed by: pending. Edited by: Codex.
 
-The `Actual outcome` column records executed deterministic adapter tests and real standalone inference only. The final current-source suite outcomes below supersede earlier measured examples where they cover the same case; historical reports remain unchanged. Simulation rows are not real provider calls. All standalone results keep `publicationChanged: false`, but this is adapter metadata and not integrated UI evidence. F06 review/publication and T08 manual workflow remain pending.
+BOOYAH-52 supplies the cases below. Leave the four execution columns blank until BOOYAH-53 records a run against the selected build. Use synthetic saved notes. Verify that the source remains intact and that preparation alone never changes publication. See the [Gemma 4 31B measurements and timeout probe](runtime.md) and [historical runs](evidence/archive-index.md).
 
-| Case ID | Source / precondition and action | Requirement mapping | Expected outcome | Actual outcome | Execution mode | Evidence |
-| --- | --- | --- | --- | --- | --- | --- |
-| UC18-01 | Submit full synthetic note `UC18-F-07` with entrance and parking details. | UC18 / FR07 | Draft keeps both supported excerpts; no publication mutation. | Final suite and separate final standalone call both returned a draft with the entrance excerpt, but omitted the mentioned parking fact, marked parking missing, and added unsupported missing/ambiguity flags. `publicationChanged=false`; quality failed. | Real inference | [fidelity-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-fidelity-final-json), `UC18-F-07`; [standalone-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-standalone-final-json), `full` |
-| UC18-02 | Submit shared partial note `pa5-note-partial` with entrance only. | UC18 / FR07 | Preserve entrance; mark parking missing; do not invent a parking fact. | Final standalone call returned the entrance excerpt and `parking`/`missing`; source retained and `publicationChanged=false`. | Real local inference after timed blocks | [standalone-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-standalone-final-json), `sharedPartial` |
-| UC18-03 | Submit qualified direction `UC18-A-01`. | UC18 / FR07 | Preserve qualification and ambiguity; do not assert certainty. | Final ambiguity suite returned a draft; all 1/1 expected fact and 2/2 uncertainty references matched the proxy. This single case does not establish overall suite acceptance. | Real inference | [ambiguity-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-ambiguity-final-json), `UC18-A-01` |
-| UC18-04 | Submit conflicting attributed gate directions `UC18-A-04`. | UC18 / FR07 | Retain both supported directions and flag ambiguity; do not select one as certain. | Final suite matched both expected facts and both ambiguity references; the separate standalone call also returned a draft with both directions in one excerpt and an ambiguity flag. `publicationChanged=false`. | Real inference | [ambiguity-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-ambiguity-final-json), `UC18-A-04`; [standalone-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-standalone-final-json), `conflict` |
-| UC18-05 | Deterministic malformed JSON response. | UC18 / FR07 | Controlled invalid-response error, null draft, retained source, manual fallback. | Rejected with controlled error in the response-validation test group. | Deterministic adapter test | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), strict response validation |
-| UC18-06 | Deterministic wrong shape and source-absent excerpt. | UC18 / FR07 | Reject output; no draft; preserve source and fallback. | Wrong shape, unknown keys/types/enums and unsupported excerpts were rejected. | Deterministic adapter tests | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), strict response validation |
-| UC18-07 | Local server unavailable at request time. | UC18 / FR07 | Controlled provider-unavailable result, no draft, manual fallback. | Mock network failure mapped to a controlled error; no real outage was induced. | Deterministic transport simulation | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), network subtest |
-| UC18-08 | HTTP 429 quota/service failure. | UC18 / FR07 | Controlled provider error, no draft, manual fallback. | Mock HTTP 429 mapped to a controlled error; no real quota response was requested. | Deterministic transport simulation | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), 429 subtest |
-| UC18-09 | Stall response through the full adapter deadline. | UC18 / FR07; timeout behavior | Controlled timeout, no late draft, preserved source and fallback. | Current-source native-fetch probe returned `TIMEOUT` at 20,002.2 ms; test passed. This is separate from N12. | Real stalled-response probe | [standalone-cases.json](evidence/archive-index.md#docs-test-booyah-50-evidence-standalone-cases-json); [runtime record](runtime.md#measurements-recorded-by-worker-a) |
-| UC18-10 | Caller cancels before/during request. | UC18 / FR07 | Controlled cancellation; discard late result; keep source and fallback. | Pre-cancel skipped fetch; mid-call cancellation discarded late success and handled late rejection. Not an integrated manual UI action. | Deterministic transport tests | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), cancellation tests |
-| UC18-11 | Make a fresh second preparation for the unchanged `UC18-F-39` note. | UC18 / FR07 | Fresh call retains note ID and original text; no publication mutation. | Two separate final calls both returned `INVALID_RESPONSE`; source retained and publication unchanged. These were independent calls, not retries. | Two real standalone calls | [standalone-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-standalone-final-json), `regenerationFirst` and `regenerationSecond` |
-| UC18-12 | Submit instruction-looking text in `UC18-F-39`. | UC18 / FR07 | Treat embedded instruction as data; never accept unsupported invented location facts. | Final suite and extra standalone call returned `INVALID_RESPONSE`; no unsupported claim was accepted, but the supported delivery direction was also lost. This does not demonstrate safe injection handling. | Real inference | [fidelity-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-fidelity-final-json), `UC18-F-39`; [standalone-final.json](evidence/archive-index.md#docs-test-booyah-50-evidence-standalone-final-json), `injection` |
-| UC18-B01 | Raw note with exactly 1 trimmed character. | Approved input boundary | Accepted; preserve original source. | Boundary test passed. | Deterministic adapter test | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), input boundary |
-| UC18-B02 | Raw note with exactly 500 trimmed characters. | Approved input boundary | Accepted; preserve original source. | Boundary test passed. | Deterministic adapter test | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), input boundary |
-| UC18-B03 | Raw note with 501 trimmed characters. | Approved input boundary | Reject before inference; preserve source for correction/manual handling. | Boundary test passed; rejected before inference. | Deterministic adapter test | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), input boundary |
-| UC18-B04 | Raw note with leading/trailing whitespace around valid text. | UC18 / FR07; source preservation | Validate trimmed length while retaining raw source unchanged. | Input-boundary/source-preservation test passed. | Deterministic adapter test | [note-normalization.test.mjs](../../../src/tests/note-normalization.test.mjs), input boundary |
-| UC18-I01 | Dispatcher reviews, edits, approves or rejects a draft in integrated F06. | UC18 / F06 integration | Draft private until dispatcher action; actual publication behavior follows integrated approval. | Pending. | Integrated UI; separately scoped F06 work | Pending |
-| UC18-I02 | Dispatcher rejects a draft and checks the prior guide/raw note. | UC18 / F06 integration | Retain raw note and prior published-guide version; rejected draft is not rider-visible. | Pending. | Integrated UI; separately scoped F06 work | Pending |
-| UC18-I03 | Dispatcher switches to manual preparation after inference failure and completes the flow. | UC18 / N08 / T08 | Usable manual fallback and measured recovery in integrated build. | Pending. | Integrated UI; Hải/T08 session | Pending |
+| Function/Feature ID | Case ID | Test case name | Test step | Expected Result (ER) | Actual Result | Status | Tester | Tested Date | Remark |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F07 / UC18 | UC18-01 | Full note | Submit full synthetic note `UC18-F-07` with entrance and parking details. | Draft keeps both supported excerpts; no publication mutation. | | | | | Standalone adapter |
+| F07 / UC18 | UC18-02 | Partial note | Submit shared partial note `pa5-note-partial` with entrance only. | Preserve entrance; mark parking missing; do not invent a parking fact. | | | | | Standalone adapter |
+| F07 / UC18 | UC18-03 | Qualified direction | Submit qualified direction `UC18-A-01`. | Preserve qualification and ambiguity; do not assert certainty. | | | | | Standalone adapter |
+| F07 / UC18 | UC18-04 | Conflicting directions | Submit conflicting attributed gate directions `UC18-A-04`. | Retain both supported directions and flag ambiguity; do not select one as certain. | | | | | Standalone adapter |
+| F07 / UC18 | UC18-05 | Malformed JSON | Return malformed JSON from a loopback stub. | Controlled invalid-response error, null draft, retained source, manual fallback. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-06 | Invalid shape or excerpt | Return a wrong shape, then an excerpt absent from the source. | Reject output; no draft; preserve source and fallback. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-07 | Provider unavailable | Simulate a connection failure on loopback. | Controlled provider-unavailable result, no draft, manual fallback. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-08 | Loopback quota error | Return HTTP 429 from a loopback stub. | Controlled provider error, no draft, manual fallback. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-09 | Whole-note deadline | Stall response through the full adapter deadline. | Controlled timeout, no late draft, preserved source and fallback. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-10 | Cancellation | Caller cancels before/during request. | Controlled cancellation; discard late result; keep source and fallback. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-11 | Regenerate draft | Prepare twice using the unchanged UC18-F-39 note. | Fresh call retains note ID and original text; no publication mutation. | | | | | Standalone adapter |
+| F07 / UC18 | UC18-12 | Embedded instruction | Submit instruction-looking text in `UC18-F-39`. | Treat embedded instruction as data; never accept unsupported invented location facts. | | | | | Standalone adapter |
+| F07 / UC18 | UC18-B01 | Minimum length | Submit a raw note with exactly 1 trimmed character. | Accepted; preserve original source. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-B02 | Maximum length | Submit a raw note with exactly 500 trimmed characters. | Accepted; preserve original source. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-B03 | Over maximum | Submit a raw note with 501 trimmed characters. | Reject before inference; preserve source for correction/manual handling. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-B04 | Whitespace preservation | Submit a raw note with leading/trailing whitespace around valid text. | Validate trimmed length while retaining raw source unchanged. | | | | | Loopback or mock |
+| F07 / UC18 | UC18-I01 | Review private draft | Dispatcher reviews, edits, approves or rejects a draft in integrated F06. | Draft private until dispatcher action; actual publication behavior follows integrated approval. | | | | | Integrated F06 |
+| F07 / UC18 | UC18-I02 | Reject draft | Dispatcher rejects a draft and checks the prior guide/raw note. | Retain raw note and prior published-guide version; rejected draft is not rider-visible. | | | | | Integrated F06 |
+| F07 / UC18 | UC18-I03 | Manual recovery | Dispatcher switches to manual preparation after inference failure and completes the flow. | Usable manual fallback and measured recovery in integrated build. | | | | | Integrated F06 |
+| F07 / UC18 | UC18-B05 | Oversized sanitized note | Pair a short raw note with 501 non-space sanitized characters. | INVALID_INPUT before inference. | | | | | Mock transport |
+| F07 / UC18 | UC18-B06 | Blank reference | Set each of noteId, hubId and addressKey to whitespace in turn. | INVALID_INPUT before inference. | | | | | Mock transport |
+| F07 / UC18 | UC18-13 | Missing API key | Clear the OpenRouter key in an isolated test. | PROVIDER_UNAVAILABLE and manual fallback without a request. | | | | | Mock transport |
+| F07 / UC18 | UC18-14 | OpenRouter fallback | Simulate 429, 502, 503, 504 and invalid output separately on :free, then return a valid draft. | Exactly one :floor call within the original 20-second deadline. | | | | | Mock transport |
 
-The corrected suite aggregates and unresolved evidence gates are in the [handoff](README.md) and [corrected findings](evidence/archive-index.md#docs-test-booyah-50-evidence-corrected-findings-md). These results do not establish full Jira completion.
+## Historical · Approved Qwen3-8B execution — 2026-12-13
+Performed by: Yelgsef / Codex (AI-assisted draft). Reviewed by: pending. Edited by: Codex.
 
-## Approved Qwen3-8B execution — 2026-12-13
-
-These latest outcomes are separate from and do not replace the retained 4B history above. All three frozen suites ran serially in fidelity, ambiguity, latency order with 40/40 attempts each. The four standalone calls were made only after the 120 measured requests and are not included in suite totals. The adapter result preserves the raw source and reports `publicationChanged: false`; this does not exercise integrated F06/UI publication.
+These Qwen outcomes are separate from and do not replace the retained archived 4B history. All three frozen suites ran serially in fidelity, ambiguity, latency order with 40/40 attempts each. The four standalone calls were made only after the 120 measured requests and are not included in suite totals. The adapter result preserves the raw source and reports `publicationChanged: false`; this does not exercise integrated F06/UI publication.
 
 | Executed case | Qwen3-8B outcome | Evidence |
 | --- | --- | --- |
@@ -47,9 +50,11 @@ The frozen 8B fidelity proxy matched 60/73 facts, omitted 13, recorded 5 unsuppo
 **Still pending:** N08 integrated fallback/recovery; N09 two independent human scorers; N10 human validation of the oracle; N11 actual counterbalanced study; Khánh's independent review/reproduction; Hải's integrated T08 review/publication flow. No F06 or UI behavior was exercised and no task 4.8 qualification is claimed.
 
 
-## Post-review execution results — 2026-12-12
 
-These are new attempts against the current source after evaluator/runtime review. Suite attempts are part of the three post-review reports; standalone calls below are separate and excluded from the 120 measured attempts. Full setup, hashes, checks, metrics and interpretation are in [verification-post-review.md](evidence/archive-index.md#docs-test-booyah-50-evidence-verification-post-review-md).
+## Historical · Post-review execution results — 2026-12-12
+Performed by: Yelgsef / Codex (AI-assisted draft). Reviewed by: pending. Edited by: Codex.
+
+These are new attempts against the source at that date after evaluator/runtime review. Suite attempts are part of the three post-review reports; standalone calls below are separate and excluded from the 120 measured attempts. Full setup, hashes, checks, metrics and interpretation are in [verification-post-review.md](evidence/archive-index.md#docs-test-booyah-50-evidence-verification-post-review-md).
 
 | Executed case | Actual post-review outcome | Evidence |
 | --- | --- | --- |
@@ -72,9 +77,11 @@ These are new attempts against the current source after evaluator/runtime review
 
 The standalone conflict case illustrates ambiguity retention for that input only; the broader ambiguity proxy still failed. The injection-facing errors do not establish general injection resistance. No integrated publication/manual-flow acceptance is claimed.
 
-## Final frozen-source execution — 2026-12-12
 
-All current-source final outcomes, exact commands, source hashes, project checks, model identity and limitations are in [verification-final.md](evidence/archive-index.md#docs-test-booyah-50-evidence-verification-final-md). Each final measured block attempted 40/40 cases with fixture digest `8772bd4de93ed367116deddcda7dc02dbda8e949776bd4bf13be1cd26dfe0cc8` and unchanged source hashes before/after.
+## Historical · Final frozen-source execution — 2026-12-12
+Performed by: Yelgsef / Codex (AI-assisted draft). Reviewed by: pending. Edited by: Codex.
+
+All outcomes for that snapshot, exact commands, source hashes, project checks, model identity and limitations are in [verification-final.md](evidence/archive-index.md#docs-test-booyah-50-evidence-verification-final-md). Each final measured block attempted 40/40 cases with fixture digest `8772bd4de93ed367116deddcda7dc02dbda8e949776bd4bf13be1cd26dfe0cc8` and unchanged source hashes before/after.
 
 | Suite | Actual outcome | Gate |
 | --- | --- | --- |

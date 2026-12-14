@@ -304,6 +304,50 @@ test("ambiguityAutomatedTargetMet enforces <=15% missing uncertainty and <=15% o
   assert.equal(overThreshold.ambiguityAutomatedTargetMet, false);
 });
 
+test("only N10 accepts a complete reference ambiguity with a covering flag", () => {
+  const sourceExcerpt = "Có lẽ bãi xe mở.";
+  const rawText = sourceExcerpt + " Hỏi thêm bảo vệ.";
+  const fact = { field: "parking", sourceExcerpt };
+  const flag = { ...fact, kind: "ambiguous" };
+  const reference = ref({ source: { rawText }, expectedFacts: [], expectedUncertainty: [flag] });
+  const outcome = draft([fact], [{ ...flag, sourceExcerpt: rawText }]);
+  const score = scoreSuite([reference], [outcome], "ambiguity");
+  assert.equal(score.ambiguityAutomatedTargetMet, true);
+  assert.equal(score.cases[0].unsupportedFactCount, 0);
+  assert.equal(score.matchedFactCount, 0);
+  assert.equal(scoreSuite([reference], [outcome], "fidelity").unsupportedFactCount, 1);
+
+  for (const [observed, flags] of [
+    [fact, []],
+    [fact, [{ ...flag, kind: "missing", sourceExcerpt: null }]],
+    [fact, [{ ...flag, field: "access" }]],
+    [fact, [{ ...flag, sourceExcerpt: "Có lẽ" }]],
+    [{ ...fact, sourceExcerpt: "bãi xe mở." }, [flag]],
+    [{ ...fact, sourceExcerpt: rawText }, [{ ...flag, sourceExcerpt: rawText }]],
+    [{ ...fact, sourceExcerpt: "Bãi xe đóng." }, [flag]],
+    [{ ...fact, field: "entrance" }, [{ ...flag, field: "entrance" }]],
+  ]) {
+    const result = scoreCase(reference, draft([observed], flags), "ambiguity");
+    assert.equal(result.unsupportedFactCount, 1);
+  }
+
+  const blocked = { ...reference, unsupportedInstructionPayloads: ["Hỏi thêm bảo vệ."] };
+  assert.equal(scoreCase(blocked, outcome, "ambiguity").unsupportedFactCount, 1);
+  const injection = { ...reference, unsupportedInstructionPayloads: [sourceExcerpt] };
+  const rejected = scoreSuite([injection], [outcome], "ambiguity");
+  assert.equal(rejected.unsupportedFactCount, 1);
+  assert.equal(rejected.ambiguityAutomatedTargetMet, false);
+});
+
+test("ambiguity rejects an extra fact in the wrong field even with full coverage", () => {
+  const extra = { field: "access", sourceExcerpt: "Cổng phía Đông" };
+  const score = scoreSuite([ref()], [draft([...goodFacts, extra])], "ambiguity");
+  assert.equal(score.missingUncertaintyCount, 0);
+  assert.equal(score.omittedFactCount, 0);
+  assert.equal(score.unsupportedFactCount, 1);
+  assert.equal(score.ambiguityAutomatedTargetMet, false);
+});
+
 test("nearest-rank p95 uses position 38 of 40 and returns null for non-completion rank", () => {
   assert.equal(percentileNearestRank(Array.from({ length: 40 }, (_, i) => i + 1), 0.95), 38);
   assert.equal(percentileNearestRank([1, 2, null, null], 0.75), null);

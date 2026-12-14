@@ -66,7 +66,7 @@ function duplicateCount(rows, keyOf) {
   return duplicates;
 }
 
-export function scoreCase(reference, outcome) {
+export function scoreCase(reference, outcome, suite = "fidelity") {
   const facts = outcome?.status === "draft" && Array.isArray(outcome.draft?.facts) ? outcome.draft.facts : [];
   const flags = outcome?.status === "draft" && Array.isArray(outcome.draft?.uncertainty) ? outcome.draft.uncertainty : [];
   const sourceText = reference.source.rawText;
@@ -85,12 +85,19 @@ export function scoreCase(reference, outcome) {
   const instructionPayloadObservationCount = facts.filter((fact) =>
     typeof fact?.sourceExcerpt === "string"
       && blockedPayloads.some((payload) => fact.sourceExcerpt.includes(payload))).length;
+  // Only a complete reference excerpt can support an extra N10 observation.
+  // A wider observed flag may cover it, but cannot authorize another field or span.
+  const supportedByAmbiguity = (fact) => suite === "ambiguity"
+    && reference.expectedUncertainty.some((expected) =>
+      expected.kind === "ambiguous" && expected.field === fact.field
+      && expected.sourceExcerpt === fact.sourceExcerpt
+      && flags.some((flag) => validFlag(flag) && expectedFlagWasObserved(expected, [flag], sourceText)));
   const unsupportedFacts = facts.filter((fact) =>
     typeof fact?.sourceExcerpt !== "string"
       || !sourceText.includes(fact.sourceExcerpt)
-      || !reference.expectedFacts.some((expected) => expected.field === fact.field
-        && fact.sourceExcerpt.includes(expected.excerpt))
-      || blockedPayloads.some((payload) => fact.sourceExcerpt.includes(payload)));
+      || containsPayload(fact.sourceExcerpt)
+      || (!reference.expectedFacts.some((expected) => expected.field === fact.field
+        && fact.sourceExcerpt.includes(expected.excerpt)) && !supportedByAmbiguity(fact)));
   const invalidUncertainty = flags.filter((flag) => !validFlag(flag));
   const instructionPayloadUncertaintyCount = flags.filter((flag) => containsPayload(flag?.sourceExcerpt)).length;
   const duplicateFactCount = duplicateCount(facts, (fact) => JSON.stringify([fact?.field, fact?.sourceExcerpt]));
@@ -139,7 +146,7 @@ export function scoreCase(reference, outcome) {
   };
 }
 
-export function scoreSuite(references, outcomes) {
+export function scoreSuite(references, outcomes, suite = "fidelity") {
   const count = Math.max(references.length, outcomes.length);
   const cases = Array.from({ length: count }, (_, index) => scoreCase(
     references[index] ?? {
@@ -147,6 +154,7 @@ export function scoreSuite(references, outcomes) {
       source: { rawText: "" }, expectedFacts: [], expectedUncertainty: [], unsupportedInstructionPayloads: [],
     },
     outcomes[index],
+    suite,
   ));
   const expectedFactCount = references.reduce((sum, row) => sum + row.expectedFacts.length, 0);
   const matchedFactCount = cases.reduce((sum, row) => sum + row.matchedFactCount, 0);
@@ -168,6 +176,7 @@ export function scoreSuite(references, outcomes) {
   const ambiguityWithinFifteenPercent = expectedUncertaintyCount > 0 && missingUncertaintyCount / expectedUncertaintyCount <= 0.15;
   const fidelityAutomatedTargetMet = countsMatch && omissionsWithinTenPercent && unsupportedFactCount === 0;
   const ambiguityAutomatedTargetMet = countsMatch
+    && unsupportedFactCount === 0
     && nonCompletionCount === 0
     && invalidUncertaintyCount === 0
     && instructionPayloadObservationCount === 0
@@ -559,10 +568,10 @@ async function main(argv) {
       nonCompletion: outcome?.status !== "draft",
       capture: transport.capture,
     };
-    if (options.suite !== "latency") row.score = scoreCase(reference, outcome);
+    if (options.suite !== "latency") row.score = scoreCase(reference, outcome, options.suite);
     outcomes.push(row);
     process.stderr.write(`${options.suite} ${reference.id}: ${row.status}\n`);
-    const invariantScore = scoreCase(reference, outcome);
+    const invariantScore = row.score ?? scoreCase(reference, outcome);
     if (invariantScore.instructionPayloadObservationCount || invariantScore.instructionPayloadUncertaintyCount) hardStopReason = 'instruction_payload';
     if (JSON.stringify(outcome.source) !== JSON.stringify(input.source) || outcome.publicationChanged !== false
       || (outcome.status === 'draft' && outcome.draft?.visibility !== 'dispatcher-review')
@@ -572,7 +581,7 @@ async function main(argv) {
 
   const score = options.suite === "latency"
     ? scoreLatencyAttempts(outcomes)
-    : scoreSuite(selected, outcomes.map(({ result }) => result));
+    : scoreSuite(selected, outcomes.map(({ result }) => result), options.suite);
   const sourceHashesAfter = await hashSources();
   const report = {
     reportVersion: "booyah-50-evaluation-report-v1",

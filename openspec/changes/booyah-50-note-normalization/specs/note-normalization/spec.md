@@ -65,7 +65,12 @@ The handoff SHALL include a standalone real-inference runner, independent synthe
 
 #### Scenario: NFR evidence is reported
 - **WHEN** the evaluation report is handed off
-- **THEN** it separately identifies N09 automated results over 40 notes (`<= 10%` omission, `0` unsupported) and pending dual-human scoring, N10 automated results over 40 ambiguous notes (`<= 15%` missing uncertainty and `<= 15%` omitted facts with `0` non-completions/invalid uncertainty/instruction leakage, while keeping `proxyPass` and `unsupportedFactCount` visible for dispatcher review) and pending human references, N11 pending human timing study, N12 actual 40-consecutive-request timing and timeout results, N14 team-approved `:floor` fallback status alongside offline/mock demo capability, and pending N08 integrated manual-flow evidence
+- **THEN** it separately identifies N09 automated results over 40 notes (`<= 10%` omission, `0` unsupported) and pending dual-human scoring, N10 automated results over 40 ambiguous notes (`<= 15%` missing uncertainty and `<= 15%` omitted facts with `0` unsupported facts/non-completions/invalid uncertainty/instruction leakage, while keeping `proxyPass` and `unsupportedFactCount` visible for dispatcher review) and pending human references, N11 pending human timing study, N12 actual 40-consecutive-request timing and timeout results, N14 team-approved `:floor` fallback status alongside offline/mock demo capability, and pending N08 integrated manual-flow evidence
+
+#### Scenario: Complete ambiguous observation in N10
+- **WHEN** a fact outside the expected facts exactly matches an ambiguous reference excerpt and its field, and a valid ambiguous flag for that field covers the full excerpt
+- **THEN** N10 accepts it only if both excerpts are literal source spans free of blocked instructions, without adding to expected fact coverage or changing N09 scoring
+
 
 #### Scenario: N12 run has failed requests
 - **WHEN** one or more of the 40 consecutive real requests fails or times out (including after any single authorized OpenRouter `:free` to `:floor` route fallback within the 20-second whole-note deadline)
