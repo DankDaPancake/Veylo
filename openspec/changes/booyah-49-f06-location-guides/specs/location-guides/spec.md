@@ -132,17 +132,26 @@ The system SHALL authorize every F06 route using active session role and hub mem
 - **WHEN** an active Dispatcher successfully approves and publishes a location guide
 - **THEN** the audit hook records an append-only `guide-publication` event with the authenticated session actor ID, hub ID, published guide ID, and server-generated UTC timestamp
 
-### Requirement: Decoupled Phase 1 contract readiness and UC09 regression cases
+### Requirement: Persistent PostgreSQL storage, transactional N18 audit, and shared navigation
 
-The system SHALL isolate persistence, AI normalization, and audit side effects behind typed interfaces backed in Phase 1 by `docs/test/pa5-fixtures/pa5-shared-data-contract-v0.1.json` (`v0.1.1`) and read-only PA4 `PublishedGuide` compatibility without modifying the shared database schema, shared seeds, or shared navigation. The change SHALL also deliver at least 10 functional test cases for `UC09` in `docs/test/PA5-UC09-cases.md` for `BOOYAH-52` consolidation.
+The system SHALL persist F06 notes, preparations, drafts, review decisions, guide versions, PA4 projections, and `guide-publication` audit events in PostgreSQL via typed adapter interfaces without modifying `src/prisma/` or shared seeds. Shared workspace pages SHALL link to `/dispatch/guides` and `/rider/guides`, alongside `>= 10` `UC09` cases in `docs/test/PA5-UC09-cases.md`.
 
-#### Scenario: Phase 1 operates without shared Prisma schema changes
+#### Scenario: Restart preserves persisted notes, preparations, drafts, decisions, and guides
 
-- **WHEN** the Phase 1 verification suite and application build run against the PA4 baseline schema
-- **THEN** all F06 unit, contract, authorization, concurrency, and HTTP checks pass using fixture-backed adapters and read-only PA4 guide compatibility
-- **AND** shared schema, migrations, seeds, and navigation files remain unmodified
+- **WHEN** an active Rider submits a note, an active Dispatcher prepares an AI or manual draft, rejects or approves a guide, and the application server restarts against the same PostgreSQL database
+- **THEN** Rider search, direct guide lookups, stop previews, and the Dispatcher queue return the persisted PostgreSQL state without loss and PA4 legacy guides upgrade cleanly to superseded version 1 snapshots
 
-#### Scenario: UC09 functional test cases are ready for BOOYAH-52 handoff
+#### Scenario: Forced N18 audit failure rolls back guide publication atomically
 
-- **WHEN** QA reviews `docs/test/PA5-UC09-cases.md`
-- **THEN** the document provides at least 10 structured `UC09` test cases covering basic and alternative flows with preconditions, steps, expected results, and attribution metadata
+- **WHEN** an active Dispatcher approves a draft and inserting the `guide-publication` `AuditEvent` fails inside the database transaction
+- **THEN** PostgreSQL rolls back the draft status, review decision, `GuidePublication`, and `PublishedGuide` update together, leaving published guidance unchanged for safe retry
+
+#### Scenario: Authorized Admin inspects F06 guide-publication audit without raw metadata
+
+- **WHEN** an active Administrator queries `/admin/audit` or `GET /api/admin/audit` for `action=guide-publication` after a publication succeeds
+- **THEN** the response includes the operating hub's `GuidePublication` audit event with authenticated Dispatcher `actorId`, server `occurredAt`, and `resourceId`, while omitting raw `metadata`
+
+#### Scenario: Shared workspace navigation and UC09 cases remain accessible and valid
+
+- **WHEN** an authorized user visits `/`, `/dispatch`, or `/rider`, or QA inspects `docs/test/PA5-UC09-cases.md`
+- **THEN** shared links reach `/dispatch/guides` and `/rider/guides` with active-role guards enforced on access and `docs/test/PA5-UC09-cases.md` provides at least 10 structured `UC09` test cases

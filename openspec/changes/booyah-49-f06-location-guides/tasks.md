@@ -24,7 +24,12 @@
 - [x] 4.2 Khánh · 2h · Resolve PR #47 findings in domain/service/HTTP (precedence-before-filter search merge, canonical `sourceGuideId` resolution, atomic publication/audit rollback boundary, and user-scoped pending-note helper `src/lib/guides/pending-note.ts`); verify with `npm test`.
 - [x] 4.3 Khánh · 1.5h · Update Rider/Dispatcher UIs (non-destructive `409` compare & reload error handling, `401` session recovery, structured uncertainty display, live vs fixture UI controls) and align `docs/test/PA5-UC09-cases.md` (`UC09-06` + `BOOYAH-46` `TestPlan`); run full gates, append `docs/ai-log/PA5/Cee-Ka.md`, push PR #47, reply to review threads, and update Jira `BOOYAH-49`.
 
+## 5. Persistent Storage (`BOOYAH-47`), Transactional N18 Audit (`BOOYAH-48`), and Shared Navigation
+
+- [ ] 5.1 Khánh · 1.5h · Update `GuideRepository` (`savePreparationResult`) and `src/lib/guides/service.ts` (`crypto.randomUUID()` `requestId`, atomic preparation + AI draft persistence) and sync `createFixtureGuideRepository`; verify existing unit/F07 tests pass.
+- [ ] 5.2 Khánh · 2h · Implement `PrismaGuideRepository` & `PrismaGuideAuditLogger` (`src/lib/guides/adapters/prisma-repository.ts`) against `BOOYAH-47` tables/triggers and wire `BOOYAH-48` `recordAudit` inside `approveDraftAndPublish` plus shared runtime/navigation (`src/lib/guides/runtime.ts`, `src/app/page.tsx`, `src/app/dispatch/page.tsx`, `src/app/rider/page.tsx`, `review-workspace.tsx`); verify `npm test`, `npm run lint`, `npm run build`, and `npm run typecheck`.
+- [ ] 5.3 Khánh · 2h · Add `src/tests/guides-persistence.integration.mjs` and run end-to-end PostgreSQL 18 integration checks (note/prep idempotency, PA4 legacy upgrade, forced audit failure rollback, replay/concurrency, server restart readback, `/api/admin/audit` metadata omission, shared navigation) alongside `pa5-storage` and `admin` regression suites; record AI log and update PR #47, Issues #55/#57, and Jira `BOOYAH-49`.
+
 ## Workflow follow-up
 
 - Keep `openspec/changes/booyah-49-f06-location-guides/` active during PR review; after review feedback is resolved, run `openspec-sync-specs` and `openspec-archive-change`, fix relative links after moving into `openspec/changes/archive/YYYY-MM-DD-booyah-49-f06-location-guides/`, re-run checks, and push the archive commit.
-- Once Đăng's `BOOYAH-47` (PR #49) and `BOOYAH-48` (PR #50) land, swap in Prisma `GuideRepository`, live `GuideAuditLogger`, and shared navigation in `src/lib/guides/runtime.ts`.
