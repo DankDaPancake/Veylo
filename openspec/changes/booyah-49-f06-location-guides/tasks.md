@@ -16,9 +16,15 @@
 
 - [x] 3.1 Khánh · 2h · Add unit, `pa5-shared-data-contract-v0.1.json` oracle, `N07` 50-concurrent-write/replay, `N13` adversarial authorization (`>= 20` edge cases), `N18` audit, and 9-route HTTP handler tests (`src/tests/guides-domain.test.mjs`, `src/tests/guides-http.test.mjs`); verify all suites pass under `npm test`.
 - [x] 3.2 Khánh · 1.5h · Author `>= 10` `UC09` functional test cases in `docs/test/PA5-UC09-cases.md` for `BOOYAH-52`, run full repository verification (`npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `openspec validate --strict`, `git diff --check`), record `docs/ai-log/PA5/Cee-Ka.md` and `docs/ai-log/README.md`, push branch, open PR to `dev`, and update Jira `BOOYAH-49`.
-- [ ] 3.3 Trung · Review · Perform peer review of the `BOOYAH-49` PR and independently verify the Phase 1 manual F06 slice and decoupled adapter interfaces ahead of the 14 December integration.
+- [ ] 3.3 Trung · Review · Perform peer review of the `BOOYAH-49` PR and independently verify the manual F06 slice, live F07 binding, and decoupled adapter interfaces ahead of the storage/audit integration.
+
+## 4. F07 Hookup and PR #47 Review Remediation
+
+- [ ] 4.1 Khánh · 2h · Bind `BOOYAH-50` `normalizeNote` adapter (`src/lib/guides/adapters/f07-normalizer.ts`) with lossless `uncertaintyFlags`, explicit error categories, preparation `requestId` idempotency, and live-vs-fixture runtime selection (`src/lib/guides/runtime.ts`); verify with `src/tests/guides-f07-integration.test.mjs`.
+- [ ] 4.2 Khánh · 2h · Resolve PR #47 findings in domain/service/HTTP (precedence-before-filter search merge, canonical `sourceGuideId` resolution, atomic publication/audit rollback boundary, and user-scoped pending-note helper `src/lib/guides/pending-note.ts`); verify with `npm test`.
+- [ ] 4.3 Khánh · 1.5h · Update Rider/Dispatcher UIs (non-destructive `409` compare & reload error handling, `401` session recovery, structured uncertainty display, live vs fixture UI controls) and align `docs/test/PA5-UC09-cases.md` (`UC09-06` + `BOOYAH-46` `TestPlan`); run full gates, append `docs/ai-log/PA5/Cee-Ka.md`, push PR #47, reply to review threads, and update Jira `BOOYAH-49`.
 
 ## Workflow follow-up
 
 - Keep `openspec/changes/booyah-49-f06-location-guides/` active during PR review; after review feedback is resolved, run `openspec-sync-specs` and `openspec-archive-change`, fix relative links after moving into `openspec/changes/archive/YYYY-MM-DD-booyah-49-f06-location-guides/`, re-run checks, and push the archive commit.
-- At the 14 December hookup, swap in `BOOYAH-47` Prisma persistence, `BOOYAH-48` audit persistence, and `BOOYAH-50` live F07 adapter in `src/lib/guides/runtime.ts`.
+- Once Đăng's `BOOYAH-47` (PR #49) and `BOOYAH-48` (PR #50) land, swap in Prisma `GuideRepository`, live `GuideAuditLogger`, and shared navigation in `src/lib/guides/runtime.ts`.

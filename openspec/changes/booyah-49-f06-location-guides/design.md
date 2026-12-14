@@ -58,9 +58,17 @@ Shared helpers `src/lib/auth/require-hub-role.ts` and `src/lib/auth/require-role
 - **Node 24 native TypeScript test execution vs Next.js bundling** → Enforcing relative `.ts` imports and erasable syntax in `src/lib/guides/` (excluding `auth.ts`/`runtime.ts`) guarantees `npm test`, `npm run typecheck`, and `npm run build` all pass cleanly.
 - **Dual fixture hubs vs demo database hubs** → Mapping operating hub codes (`hub-a`, `pa4-a`) lazily while excluding `hub-b`/`pa5-hub-b` enables both contract unit tests (`pa5-hub-a`/`pa5-hub-b`) and local `/sign-in` manual demos (`dispatcher-a@example.test`, `rider@example.test`) without touching shared seeds.
 
-## Hookup Plan (Phase 2 — 14 December)
+### 6. Live F07 Binding (`BOOYAH-50`) & PR #47 Review Hardening
 
-1. Implement Prisma-backed `GuideRepository` against the approved `BOOYAH-47` schema/migrations.
-2. Implement live `GuideAuditLogger` writing to `BOOYAH-48`'s audit log store.
-3. Plug in Trung's `BOOYAH-50` `GuideNormalizationAdapter` implementation.
-4. Wire shared navigation entries once `BOOYAH-47` integration closes out.
+- **`f07-normalizer.ts` (`BOOYAH-50` Integration)**: `src/lib/guides/adapters/f07-normalizer.ts` adapts `normalizeNote` from `src/lib/ai/note-normalization/index.ts`. `src/lib/guides/runtime.ts` selects this live adapter by default (using `OPENROUTER_API_KEY` and `VEYLO_F07_ENDPOINT` defaulting to `OPENROUTER_CHAT_ENDPOINT`) and uses `createFixtureNormalizationAdapter` only when `VEYLO_F07_MODE=fixture`. In live mode, `simulateOutcome` overrides are rejected with `400 VALIDATION_ERROR`.
+- **Lossless Uncertainty Representation**: `GuideUncertaintyFlag` (`{ field, kind: "missing" | "ambiguous", sourceExcerpt: string | null }`) is persisted on drafts and preparations alongside reversible string projections (`formatUncertaintyFlag` / `parseUncertaintyFlagString`) so neither missing nor ambiguous evidence is lost.
+- **Explicit Error Categories & Preparation Idempotency**: F07 error codes (`TIMEOUT`, `INVALID_RESPONSE`, `INVALID_INPUT`, `PROVIDER_UNAVAILABLE`, `PROVIDER_ERROR`, `CANCELLED`) map one-to-one to `GuidePreparationOutcome` plus `errorCode` and `elapsedMs`. Supplying a `requestId` deduplicates retries via `findPreparationByRequestId`.
+- **Atomic Publication & Audit Boundary**: `approveDraftAndPublish(input, recordAudit)` invokes the `guide-publication` audit hook before committing draft/guide state changes so a logger failure prevents silent unaudited publication and keeps the draft `UNAPPROVED` for safe retry.
+- **Precedence-Before-Filter Search Merge**: `mergeAndFilterRiderGuideViews` resolves F06 vs legacy PA4 `PublishedGuide` precedence across all hub guides before applying search queries, preventing superseded PA4 guidance from leaking on terms removed in newer F06 revisions.
+- **Canonical `sourceGuideId` & `401`/`409` Client Recovery**: Note submissions from a guide carry `sourceGuideId` so unchanged locations map back to the canonical `addressKey`. Rider note forms persist pending drafts in user-scoped `sessionStorage` (`src/lib/guides/pending-note.ts`) across `401` sign-in redirects, and Dispatcher `409` reloads compare server revisions without overwriting unsaved edits.
+
+## Hookup Plan (Remaining — BOOYAH-47 / BOOYAH-48)
+
+1. Implement Prisma-backed `GuideRepository` against the approved `BOOYAH-47` schema/migrations once PR #49 lands.
+2. Implement live `GuideAuditLogger` writing to `BOOYAH-48`'s audit log store once PR #50 lands.
+3. Wire shared navigation entries once `BOOYAH-47` integration closes out.

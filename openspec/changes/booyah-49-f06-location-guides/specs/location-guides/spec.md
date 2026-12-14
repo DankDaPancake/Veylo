@@ -27,6 +27,11 @@ The system SHALL allow an active Rider to search same-hub published guides (incl
 - **THEN** the stop view displays the published guidance preview while keeping delivery controls usable
 - **AND** the full-guide view provides a validated Back link back to the originating assigned stop
 
+#### Scenario: Precedence suppresses superseded legacy guidance across all search queries
+
+- **WHEN** an approved F06 guide supersedes a legacy PA4 `PublishedGuide` for the same hub and address key and a Rider searches with a term that matches only the old PA4 text
+- **THEN** the system resolves F06 precedence before filtering and omits the superseded PA4 guidance from search results
+
 #### Scenario: Missing, cross-hub, draft, or rejected guide is requested
 
 - **WHEN** no current guide exists or a Rider requests a cross-hub, unapproved draft, or rejected guide via search, stop preview, or direct link
@@ -49,6 +54,16 @@ The system SHALL allow an active Delivery Rider in their hub to capture a raw fi
 - **THEN** the system rejects the request with a structured validation error
 - **AND** the UI retains the entered location and note text so the Rider can correct or retry
 
+#### Scenario: Correction submitted from a published guide retains canonical location identity
+
+- **WHEN** a Rider opens note submission from a same-hub published guide whose location display label differs from its canonical address key (such as `Atrium A` vs `synthetic-atrium-a`) without changing the location
+- **THEN** the system resolves and persists the raw note under that guide's canonical `addressKey` so approval increments the guide version cleanly
+
+#### Scenario: Interrupted 401 submission restores user-scoped note state across reauthentication
+
+- **WHEN** a Rider's note save receives HTTP 401 due to an expired session and the Rider signs back in as the same user
+- **THEN** the form restores the pending location, note text, `sourceGuideId`, and original `clientRequestId` for that user so retrying remains idempotent
+
 #### Scenario: Duplicate retry with identical client request key
 
 - **WHEN** the Rider retries the same submission with the same client request key and identical note payload after an interrupted response
@@ -57,19 +72,24 @@ The system SHALL allow an active Delivery Rider in their hub to capture a raw fi
 
 ### Requirement: Dispatcher AI preparation adapter boundary and manual fallback (UC18)
 
-The system SHALL allow an active Hub Dispatcher to inspect same-hub saved raw notes and invoke an abstract AI normalization boundary supporting `success`, `missing-fact`, and `timeout` outcomes aligned with `pa5-shared-data-contract-v0.1.json`. Raw notes MUST remain intact across all outcomes, and manual drafting from the preserved source MUST remain available whenever AI times out, fails, or is skipped.
+The system SHALL allow an active Dispatcher to prepare a draft from a saved raw note using the F07 adapter (or opt-in fixture mode), preserving lossless `uncertaintyFlags` (`field`, `kind`, `sourceExcerpt`), explicit error categories, and `requestId` idempotency. Raw notes MUST remain intact across all failures, with manual drafting always available.
 
-#### Scenario: Normalization succeeds or flags missing facts
+#### Scenario: Normalization succeeds or flags structured missing/ambiguous context
 
-- **WHEN** the normalization adapter returns `success` or `missing-fact` for a saved raw note
-- **THEN** the system stores the preparation outcome and creates a private unapproved draft linked to the source note
-- **AND** surfaces extracted facts and any flagged missing-context uncertainty items for Dispatcher comparison against the verbatim raw note
+- **WHEN** the F07 adapter returns a grounded draft with or without `missing` and `ambiguous` uncertainty flags
+- **THEN** the system stores `uncertaintyFlags` and `requestId` on the preparation record and creates a private unapproved draft linked to the source note
+- **AND** renders each flag's field, kind, and nullable source excerpt alongside the verbatim raw note
 
-#### Scenario: Normalization times out or fails safely
+#### Scenario: Normalization fails, times out, or is cancelled safely
 
-- **WHEN** the normalization adapter returns `timeout` or encounters an error
-- **THEN** the system records the preparation failure outcome, leaves any existing published guide unchanged, and preserves the raw note
+- **WHEN** the F07 adapter returns `TIMEOUT`, `INVALID_RESPONSE`, `INVALID_INPUT`, `PROVIDER_UNAVAILABLE`, `PROVIDER_ERROR`, or `CANCELLED` (or throws unexpectedly)
+- **THEN** the system records the mapped preparation outcome and error code with no draft, leaves any published guide unchanged, and preserves the raw note
 - **AND** allows the Dispatcher to open and save a manual draft immediately from the preserved source note
+
+#### Scenario: Preparation request key deduplicates retries without re-invoking AI
+
+- **WHEN** a Dispatcher submits draft preparation with a `requestId` that was already recorded for the same hub and note
+- **THEN** the system returns the originally recorded preparation and linked draft without invoking the F07 adapter a second time
 
 ### Requirement: Dispatcher draft editing, explicit approval, rejection, and concurrency review (UC18)
 
@@ -89,18 +109,23 @@ The system SHALL require explicit Hub Dispatcher action to edit, reject with a m
 #### Scenario: Stale draft revision or concurrent published guide change blocks publication
 
 - **WHEN** another Dispatcher has already reviewed or updated the draft or published a newer guide version for the same location before the current Dispatcher submits
-- **THEN** the system rejects the mutation with a conflict response
-- **AND** the UI preserves unsaved local edits and lets the Dispatcher reload and compare the latest state
+- **THEN** the system rejects the mutation with HTTP 409
+- **AND** the UI preserves unsaved local edits while loading the latest server revision for side-by-side comparison, keeping the conflict alert and retry control if reload fails
 
 ### Requirement: Active role, hub authorization, and audit hook enforcement
 
-The system SHALL authorize every F06 route using server-resolved active session state, role, and hub assignment. Administrators MUST NOT implicitly inherit Dispatcher or Rider access, inactive, hub-less, or cross-hub callers MUST be denied, and approved publications MUST emit an immutable `guide-publication` audit event with session actor ID, hub ID, resource ID, and server UTC timestamp.
+The system SHALL authorize every F06 route using active session role and hub membership, denying Administrators, inactive, hub-less, and cross-hub callers. Approved publications MUST enforce an atomic publication and `guide-publication` audit boundary so an audit failure rolls back or blocks publication rather than leaving an unaudited guide.
 
 #### Scenario: Unauthorized, inactive, Administrator, or cross-hub actors are denied
 
 - **WHEN** an unauthenticated caller, an active or inactive Administrator, an inactive Rider, an inactive Dispatcher, a Rider calling Dispatcher routes, a Dispatcher calling Rider routes, or a cross-hub caller requests an F06 operation
 - **THEN** unauthenticated callers receive 401 (or sign-in redirect on page routes) and authenticated unauthorized or inactive callers receive 403 (or generic unavailability on cross-hub Rider direct lookups)
 - **AND** no private drafts, raw notes, or cross-hub guides are disclosed
+
+#### Scenario: Publication rolls back cleanly when audit hook fails
+
+- **WHEN** an active Dispatcher approves a draft and the `guide-publication` audit logger throws or rejects
+- **THEN** the system leaves the draft `UNAPPROVED`, leaves published guides unchanged, and lets the Dispatcher retry once the audit logger recovers
 
 #### Scenario: Guide publication emits an immutable audit hook event
 
