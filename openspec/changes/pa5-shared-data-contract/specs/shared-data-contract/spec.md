@@ -83,6 +83,21 @@ The change SHALL preserve PA4 records in the upgrade lane, use isolated syntheti
 - **WHEN** the approved PA5 migrations run over a PA4-seeded database
 - **THEN** the pre-migration order, shift, stop and attempt IDs and their relationships remain readable
 
+### Requirement: Storage integrity for guide publication and preparation
+The database SHALL permit at most one current publication per hub and address, preserve preparation history, protect versioned Rider projections, and reject blank or over-limit stored guide input.
+
+#### Scenario: Competing publications for the same address
+- **WHEN** two writes would create current versions for the same hub and address
+- **THEN** at most one succeeds; replacing a current version and moving the Rider projection can commit together in one transaction
+
+#### Scenario: Historical preparation or projection is removed
+- **WHEN** a write tries to change or remove a preparation or delete a versioned Rider projection
+- **THEN** the database rejects it; the rule does not prevent deletion of an unversioned PA4 projection
+
+#### Scenario: Stored guide input is invalid
+- **WHEN** a location, address key, raw note, title or guidance is blank by the database whitespace check, or a location, raw note, title or guidance exceeds 200, 500, 120 or 1,000 Unicode code points respectively
+- **THEN** the database rejects the write without modifying raw evidence
+
 ### Requirement: Shared integration readiness
 The shared seed SHALL expose the agreed synthetic inputs to integrated QA. Common navigation may link to a feature after the owning route exists, its role rules are known and its integration check passes.
 

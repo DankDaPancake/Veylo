@@ -19,6 +19,7 @@
     "db:seed": "node --env-file-if-exists=.env prisma/seed.ts",
     "db:seed:pa4": "node --env-file-if-exists=.env prisma/seed-pa4.ts",
     "db:seed:rider": "node --env-file-if-exists=.env prisma/seed-rider.ts",
+    "db:seed:pa5": "node --env-file-if-exists=.env prisma/seed-pa5.ts",
     "spec:validate": "openspec validate app-foundation --strict"
   },
   "dependencies": {

@@ -39,7 +39,7 @@ On 11 December 2026, a disposable local PostgreSQL 18.6 cluster applied all four
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 3 | 11 | 11 | 57 | 2 | 2 | 1 | 0 |
 
-The seeded baseline contained zero attempts. The upgrade lane needs a retained synthetic attempt and an approved PA5 migration.
+The original PA4 seed created zero attempts. The [13 December PA5 verification](PA5-storage-verification.md) added a synthetic Attempt and StartReceipt on the isolated upgrade database before applying the approved migration.
 
 ### Setup
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
@@ -51,7 +51,7 @@ Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm
 
 1. Prepare the repository revision under test and install its locked dependencies with `npm ci` in `src`.
 2. Set the private test environment and run `node node_modules/prisma/build/index.js generate`, `node node_modules/prisma/build/index.js validate`, `npm run db:migrate` and `npm run db:check`.
-3. Run `npm run db:seed`, `npm run db:seed:pa4` and `npm run db:seed:rider` in that order. On the approved PA5 change, also run its reviewed seed entry point exactly as documented at approval.
+3. Run `npm run db:seed`, `npm run db:seed:pa4` and `npm run db:seed:rider` in that order. On the local PA5 candidate run `npm run db:seed:pa5` with the [private environment variables](PA5-storage-verification.md#reproduction).
 4. Record the migration history and expected identity and business-row counts. Replay the migrations and seed sequence and compare stable IDs, relationships and counts. Any change to prior rows requires an explanation and a matching requirement.
 
 ### PA4 upgrade lane
@@ -65,4 +65,4 @@ Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm
 ## Handoff and approval
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
 
-See the [OpenSpec design](../../../openspec/changes/pa5-shared-data-contract/design.md) for the schema proposal and the [plan](../../management/pa5/BOOYAH-47-Implementation-Plan.md) for milestones. T02 hands off examples on 12 December. The schema and seed target is 13 December, subject to approval. Integration runs on 14–15 December, with shared navigation and T02 due on 15 December. The final ZIP is due on 17 December.
+See the [OpenSpec design](../../../openspec/changes/pa5-shared-data-contract/design.md) for the schema proposal and the [plan](../../management/pa5/BOOYAH-47-Implementation-Plan.md) for milestones. T02 hands off examples on 12 December. Đăng approved the local schema and seed on 13 December. Integration runs on 14–15 December, with shared navigation and T02 due on 15 December. The final ZIP is due on 17 December.

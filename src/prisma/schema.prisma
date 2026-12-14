@@ -15,6 +15,10 @@ enum Role {
 }
 
 model Hub {
+  serviceArea String?
+  rawNotes LocationRawNote[]
+  publications GuidePublication[]
+  auditEvents AuditEvent[]
   publishedGuides PublishedGuide[]
   id    String @id @default(cuid())
   code  String @unique
@@ -26,6 +30,11 @@ model Hub {
 }
 
 model User {
+  rawNotes LocationRawNote[]
+  draftsCreated GuideDraft[] @relation("DraftAuthor")
+  draftsUpdated GuideDraft[] @relation("DraftEditor")
+  guideDecisions GuideReviewDecision[]
+  auditEvents AuditEvent[]
   resolutions FailureResolution[]
   id            String    @id @default(cuid())
   name          String
@@ -243,6 +252,120 @@ model PublishedGuide {
   hub Hub @relation(fields: [hubId], references: [id])
   addressKey String
   guidance String
+  currentPublicationId String?
+  currentPublication GuidePublication? @relation(fields: [currentPublicationId, hubId, addressKey], references: [id, hubId, addressKey], onDelete: Restrict, onUpdate: Restrict)
 
   @@id([hubId, addressKey])
+}
+
+model LocationRawNote {
+  id              String   @id @default(cuid())
+  hubId           String
+  hub             Hub      @relation(fields: [hubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  authorId        String
+  author          User     @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  location        String
+  addressKey      String
+  rawText         String
+  clientRequestId String?
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  drafts          GuideDraft[]
+  preparations    GuidePreparation[]
+
+  @@unique([id, hubId])
+  @@unique([hubId, authorId, clientRequestId])
+  @@index([hubId, createdAt, id])
+}
+
+model GuideDraft {
+  id           String   @id @default(cuid())
+  hubId        String
+  noteId       String
+  note         LocationRawNote @relation(fields: [noteId, hubId], references: [id, hubId], onDelete: Restrict, onUpdate: Restrict)
+  origin       String
+  status       String   @default("UNAPPROVED")
+  title        String
+  guidance     String
+  facts        Json     @db.JsonB
+  uncertainty  String[]
+  revision     Int      @default(1)
+  createdById  String
+  createdBy    User     @relation("DraftAuthor", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updatedById  String
+  updatedBy    User     @relation("DraftEditor", fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  preparations GuidePreparation[]
+  decisions    GuideReviewDecision[]
+
+  @@unique([id, noteId, hubId])
+  @@unique([id, hubId, revision])
+}
+
+model GuidePreparation {
+  id             String   @id @default(cuid())
+  hubId          String
+  noteId         String
+  note           LocationRawNote @relation(fields: [noteId, hubId], references: [id, hubId], onDelete: Restrict, onUpdate: Restrict)
+  requestId      String
+  adapterName    String
+  mode           String
+  outcome        String
+  draftId        String?
+  draft          GuideDraft? @relation(fields: [draftId, noteId, hubId], references: [id, noteId, hubId], onDelete: Restrict, onUpdate: Restrict)
+  manualFallback Boolean
+  uncertainty    String[]
+  errorMessage   String?
+  preparedAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([hubId, noteId, requestId])
+}
+
+model GuideReviewDecision {
+  id            String   @id @default(cuid())
+  hubId         String
+  draftId       String   @unique
+  draftRevision Int
+  draft         GuideDraft @relation(fields: [draftId, hubId, draftRevision], references: [id, hubId, revision], onDelete: Restrict, onUpdate: Restrict)
+  reviewerId    String
+  reviewer      User     @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  outcome       String
+  reason        String?
+  decidedAt     DateTime @default(now()) @db.Timestamptz(3)
+  publication   GuidePublication?
+}
+
+model GuidePublication {
+  id           String   @id @default(cuid())
+  hubId        String
+  hub          Hub      @relation(fields: [hubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  addressKey   String
+  version      Int
+  location     String?
+  title        String?
+  guidance     String
+  decisionId   String?  @unique
+  decision     GuideReviewDecision? @relation(fields: [decisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  publishedAt  DateTime? @db.Timestamptz(3)
+  supersededAt DateTime? @db.Timestamptz(3)
+  projections  PublishedGuide[]
+
+  @@unique([id, hubId, addressKey])
+  @@unique([hubId, addressKey, version])
+}
+
+model AuditEvent {
+  id           String   @id @default(cuid())
+  actorId      String
+  actor        User     @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  hubId        String?
+  hub          Hub?     @relation(fields: [hubId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  action       String
+  resourceType String
+  resourceId   String
+  occurredAt   DateTime @default(now()) @db.Timestamptz(3)
+  metadata     Json?    @db.JsonB
+
+  @@index([hubId, occurredAt, id])
+  @@index([actorId, occurredAt])
 }

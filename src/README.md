@@ -35,7 +35,9 @@ Compose uses project `veylo-local`, a dedicated volume and **127.0.0.1:54339**. 
 
 Docker Desktop was unavailable on the verification workstation. The real connection check therefore used the free Windows PostgreSQL binary archive linked by [postgresql.org](https://www.postgresql.org/download/windows/) via [EDB](https://productsdl.enterprisedb.com/download-postgresql-binaries). Compose execution remains unverified. A dedicated native cluster on the same localhost port is an alternative; do not run both simultaneously. On Windows, launch background helpers hidden. If starting `pg_ctl` with PowerShell, use `Start-Process -PassThru`, then the returned process's `.WaitForExit()`; `Start-Process -Wait` also waits for the long-running PostgreSQL descendants.
 
-The Prisma probe runs **SELECT 1** only. Invalid/missing URL, unavailable DB and a 20-second subprocess timeout exit nonzero with no connection-string output. `npm run db:migrate` applies the approved shared initial migration; `npm run db:seed` initializes synthetic fixtures under the explicit restrictions below. Do not apply migrations to shared/production data without database-change authorization. Full N15 (independent clean machine plus synthetic seed in ≤30 minutes) remains pending a second member's verification.
+The Prisma probe runs **SELECT 1** only. Invalid/missing URL, unavailable DB and a 20-second subprocess timeout exit nonzero with no connection-string output. `npm run db:migrate` applies every pending migration. `npm run db:seed` initializes synthetic fixtures under the explicit restrictions below. Do not apply migrations to shared/production data without database-change authorization. Full N15 (independent clean machine plus synthetic seed in ≤30 minutes) remains pending a second member's verification.
+
+For BOOYAH-47 use the [PA5 storage procedure](../docs/test/pa5-fixtures/PA5-storage-verification.md#reproduction) on isolated local databases only. Run `npm run db:seed:pa5` after the three baseline seeds. The integration test replays all four seeds and writes synthetic data.
 
 ## Verification
 
