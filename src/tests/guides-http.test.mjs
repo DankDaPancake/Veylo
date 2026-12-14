@@ -141,7 +141,7 @@ test("HTTP end-to-end flow: note retry -> timeout fallback -> manual draft -> ed
   assert.equal(saved2.created, false);
   assert.equal(saved2.note.id, saved1.note.id);
 
-  // 2. Dispatcher prepares with timeout -> manual fallback required, no draft created.
+  // 2. Dispatcher prepares with timeout -> manual fallback required, no draft created; requestId replay returns 200.
   const prepTimeout = await handlers.dispatchPrepareNote(
     req(`http://localhost/api/dispatch/guides/notes/${saved1.note.id}/prepare`, {
       actor: "dispatcher",
@@ -154,6 +154,26 @@ test("HTTP end-to-end flow: note retry -> timeout fallback -> manual draft -> ed
   const prepBody = await prepTimeout.json();
   assert.equal(prepBody.manualFallbackRequired, true);
   assert.equal(prepBody.draft, null);
+
+  const prepFirst = await handlers.dispatchPrepareNote(
+    req(`http://localhost/api/dispatch/guides/notes/${saved1.note.id}/prepare`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: { requestId: "http-prep-idemp-1", simulateOutcome: "success" },
+    }),
+    saved1.note.id,
+  );
+  assert.equal(prepFirst.status, 201);
+  const prepReplay = await handlers.dispatchPrepareNote(
+    req(`http://localhost/api/dispatch/guides/notes/${saved1.note.id}/prepare`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: { requestId: "http-prep-idemp-1", simulateOutcome: "success" },
+    }),
+    saved1.note.id,
+  );
+  assert.equal(prepReplay.status, 200);
+  assert.equal((await prepReplay.json()).replayed, true);
 
   // 3. Dispatcher creates manual draft (201) -> edits (200) -> stale edit fails (409) -> publishes v1 (200).
   const manualRes = await handlers.dispatchCreateManualDraft(

@@ -197,6 +197,11 @@ export type ApproveDraftRepoInput = {
   now: string;
 };
 
+export type SavePreparationResultInput = {
+  preparation: Omit<GuidePreparationRecord, "id" | "draftId">;
+  draft: CreateDraftRepoInput | null;
+};
+
 export type RejectDraftRepoInput = {
   hubId: string;
   draftId: string;
@@ -212,6 +217,11 @@ export type GuideRepository = {
   listRawNotes(hubId: string): Promise<LocationRawNote[]>;
   findPreparationByRequestId(hubId: string, noteId: string, requestId: string): Promise<GuidePreparationRecord | null>;
   recordPreparation(input: Omit<GuidePreparationRecord, "id">): Promise<GuidePreparationRecord>;
+  savePreparationResult(input: SavePreparationResultInput): Promise<{
+    preparation: GuidePreparationRecord;
+    draft: GuideDraft | null;
+    replayed: boolean;
+  }>;
   listPreparations(hubId: string): Promise<GuidePreparationRecord[]>;
   listPreparationsByNote(hubId: string, noteId: string): Promise<GuidePreparationRecord[]>;
   createDraft(input: CreateDraftRepoInput): Promise<GuideDraft>;

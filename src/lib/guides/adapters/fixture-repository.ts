@@ -11,6 +11,7 @@ import type {
   LocationRawNote,
   PublishedLocationGuide,
   RejectDraftRepoInput,
+  SavePreparationResultInput,
   UpdateDraftRepoInput,
 } from "../types.ts";
 import { GuideError } from "../validation.ts";
@@ -222,6 +223,67 @@ export function createFixtureGuideRepository(options?: {
       };
       preparations.push(record);
       return structuredClone(record);
+    },
+
+    async savePreparationResult(input: SavePreparationResultInput) {
+      const existing = preparations.find(
+        (item) =>
+          item.hubId === input.preparation.hubId &&
+          item.noteId === input.preparation.noteId &&
+          item.requestId === input.preparation.requestId,
+      );
+      if (existing) {
+        const existingDraft = existing.draftId ? drafts.get(existing.draftId) : undefined;
+        return {
+          preparation: structuredClone(existing),
+          draft: existingDraft ? structuredClone(existingDraft) : null,
+          replayed: true,
+        };
+      }
+
+      const note = notes.get(input.preparation.noteId);
+      if (!note || note.hubId !== input.preparation.hubId) {
+        throw new GuideError(404, "NOTE_NOT_FOUND", [
+          { field: "noteId", message: "Location raw note not found in this hub" },
+        ]);
+      }
+
+      let createdDraft: GuideDraft | null = null;
+      if (input.draft) {
+        createdDraft = {
+          id: nextId("draft"),
+          hubId: input.draft.hubId,
+          noteId: input.draft.noteId,
+          addressKey: input.draft.addressKey,
+          location: input.draft.location,
+          origin: input.draft.origin,
+          visibility: "dispatcher-review",
+          status: "UNAPPROVED",
+          title: input.draft.title,
+          guidance: input.draft.guidance,
+          facts: structuredClone(input.draft.facts),
+          uncertainty: [...input.draft.uncertainty],
+          uncertaintyFlags: structuredClone(input.draft.uncertaintyFlags),
+          revision: 1,
+          createdById: input.draft.actorId,
+          updatedById: input.draft.actorId,
+          createdAt: input.draft.now,
+          updatedAt: input.draft.now,
+        };
+        drafts.set(createdDraft.id, createdDraft);
+      }
+
+      const preparation: GuidePreparationRecord = {
+        id: nextId("prep"),
+        ...structuredClone(input.preparation),
+        draftId: createdDraft ? createdDraft.id : null,
+      };
+      preparations.push(preparation);
+      return {
+        preparation: structuredClone(preparation),
+        draft: createdDraft ? structuredClone(createdDraft) : null,
+        replayed: false,
+      };
     },
 
     async listPreparations(hubId: string) {

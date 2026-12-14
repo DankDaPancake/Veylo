@@ -1,23 +1,33 @@
 import "server-only";
 import { OPENROUTER_CHAT_ENDPOINT } from "@/lib/ai/note-normalization/runtime-config";
+import { recordAudit } from "@/lib/audit/record";
 import { getPrisma } from "@/lib/db";
 import { loadPa5ContractFixture } from "./adapters/contract-fixture.ts";
 import { createF07NormalizationAdapter } from "./adapters/f07-normalizer.ts";
 import { createFixtureNormalizationAdapter } from "./adapters/fixture-normalizer.ts";
 import { createFixtureGuideRepository, type FixtureRepositoryHandle } from "./adapters/fixture-repository.ts";
 import { createInMemoryGuideAuditLogger } from "./adapters/memory-audit.ts";
+import { createPrismaGuideAuditLogger, createPrismaGuideRepository } from "./adapters/prisma-repository.ts";
 import { resolveGuideActor } from "./auth.ts";
 import { createGuideHttpHandlers, mergeAndFilterRiderGuideViews } from "./http.ts";
 import { assertActiveRider, toRiderPublishedGuideView } from "./policy.ts";
 import { createGuideService, type GuideService } from "./service.ts";
-import type { GuideActor, GuideAuditLogger, GuideNormalizationAdapter, RiderPublishedGuideView } from "./types.ts";
+import type {
+  GuideActor,
+  GuideAuditLogger,
+  GuideNormalizationAdapter,
+  GuideRepository,
+  RiderPublishedGuideView,
+} from "./types.ts";
 import { GuideError, normalizeAddressKey, validateResourceId, validateSearchQuery } from "./validation.ts";
 
 const OPERATING_HUB_CODES = new Set(["hub-a", "pa4-a", "pa5-hub-a"]);
 const PA4_GUIDE_PREFIX = "pa4-guide:";
 
 type GuideRuntimeContainer = {
-  repository: FixtureRepositoryHandle;
+  storageMode: "prisma" | "fixture";
+  repository: GuideRepository;
+  fixtureHandle: FixtureRepositoryHandle | null;
   normalizer: GuideNormalizationAdapter;
   auditLogger: GuideAuditLogger;
   service: GuideService;
@@ -27,6 +37,11 @@ type GuideRuntimeContainer = {
 const globalForGuides = globalThis as typeof globalThis & {
   __veyloGuideRuntime?: GuideRuntimeContainer;
 };
+
+function selectStorageMode(): "prisma" | "fixture" {
+  const mode = process.env.VEYLO_GUIDES_STORAGE?.trim().toLowerCase();
+  return mode === "fixture" ? "fixture" : "prisma";
+}
 
 function selectNormalizationAdapter(): GuideNormalizationAdapter {
   const mode = process.env.VEYLO_F07_MODE?.trim().toLowerCase();
@@ -40,20 +55,56 @@ function selectNormalizationAdapter(): GuideNormalizationAdapter {
 }
 
 function getRuntimeContainer(): GuideRuntimeContainer {
-  if (!globalForGuides.__veyloGuideRuntime) {
-    const contract = loadPa5ContractFixture();
-    const repository = createFixtureGuideRepository({ contract, seedDefaultHub: true });
+  const storageMode = selectStorageMode();
+  if (!globalForGuides.__veyloGuideRuntime || globalForGuides.__veyloGuideRuntime.storageMode !== storageMode) {
     const normalizer = selectNormalizationAdapter();
-    const auditLogger = createInMemoryGuideAuditLogger({ contract, seedFromContract: true });
-    const service = createGuideService({ repository, normalizer, auditLogger });
 
-    globalForGuides.__veyloGuideRuntime = {
-      repository,
-      normalizer,
-      auditLogger,
-      service,
-      checkedHubIds: new Set(["pa5-hub-a"]),
-    };
+    if (storageMode === "fixture") {
+      const contract = loadPa5ContractFixture();
+      const fixtureHandle = createFixtureGuideRepository({ contract, seedDefaultHub: true });
+      const auditLogger = createInMemoryGuideAuditLogger({ contract, seedFromContract: true });
+      const service = createGuideService({
+        repository: fixtureHandle,
+        normalizer,
+        auditLogger,
+        storageMode: "fixture",
+      });
+
+      globalForGuides.__veyloGuideRuntime = {
+        storageMode: "fixture",
+        repository: fixtureHandle,
+        fixtureHandle,
+        normalizer,
+        auditLogger,
+        service,
+        checkedHubIds: new Set(["pa5-hub-a"]),
+      };
+    } else {
+      const prisma = getPrisma();
+      const repository = createPrismaGuideRepository({
+        prisma,
+        writePublicationAudit: async (tx, actorId, event) => {
+          await recordAudit(tx, actorId, event);
+        },
+      });
+      const auditLogger = createPrismaGuideAuditLogger(prisma);
+      const service = createGuideService({
+        repository,
+        normalizer,
+        auditLogger,
+        storageMode: "prisma",
+      });
+
+      globalForGuides.__veyloGuideRuntime = {
+        storageMode: "prisma",
+        repository,
+        fixtureHandle: null,
+        normalizer,
+        auditLogger,
+        service,
+        checkedHubIds: new Set(),
+      };
+    }
   }
   return globalForGuides.__veyloGuideRuntime;
 }
@@ -61,7 +112,10 @@ function getRuntimeContainer(): GuideRuntimeContainer {
 export async function ensureOperatingHubSeeded(hubId: string | null | undefined): Promise<void> {
   if (!hubId) return;
   const runtime = getRuntimeContainer();
-  if (runtime.checkedHubIds.has(hubId) || runtime.repository.hasHubSeeded(hubId)) {
+  if (runtime.storageMode === "prisma" || !runtime.fixtureHandle) {
+    return;
+  }
+  if (runtime.checkedHubIds.has(hubId) || runtime.fixtureHandle.hasHubSeeded(hubId)) {
     runtime.checkedHubIds.add(hubId);
     return;
   }
@@ -72,7 +126,7 @@ export async function ensureOperatingHubSeeded(hubId: string | null | undefined)
     });
     runtime.checkedHubIds.add(hubId);
     if (hub && OPERATING_HUB_CODES.has(hub.code.toLowerCase())) {
-      runtime.repository.seedOperatingHub(hubId);
+      runtime.fixtureHandle.seedOperatingHub(hubId);
     }
   } catch {
     // Allow fixture/in-memory mode to remain functional even if DB lookup is unavailable.
@@ -171,22 +225,30 @@ export function getPhase1GuideHttpHandlers() {
   return createGuideHttpHandlers({
     resolveActor: async (requestHeaders) => {
       const actor = await resolveGuideActor(requestHeaders);
-      if (actor?.isActive && actor.hubId) {
+      if (runtime.storageMode === "fixture" && actor?.isActive && actor.hubId) {
         await ensureOperatingHubSeeded(actor.hubId);
       }
       return actor;
     },
     service: runtime.service,
-    listLegacyGuides: listLegacyGuidesForHub,
-    findLegacyGuideById: findLegacyGuideForHub,
+    ...(runtime.storageMode === "fixture"
+      ? {
+          listLegacyGuides: listLegacyGuidesForHub,
+          findLegacyGuideById: findLegacyGuideForHub,
+        }
+      : {}),
   });
 }
 
 export async function readMergedRiderGuides(actor: GuideActor | null, rawQuery = ""): Promise<RiderPublishedGuideView[]> {
   const rider = assertActiveRider(actor);
-  await ensureOperatingHubSeeded(rider.hubId);
   const query = validateSearchQuery(rawQuery);
   const runtime = getRuntimeContainer();
+  if (runtime.storageMode === "prisma") {
+    return runtime.service.searchPublishedGuides(rider, query);
+  }
+
+  await ensureOperatingHubSeeded(rider.hubId);
   const [primaryAll, legacyAll] = await Promise.all([
     runtime.service.searchPublishedGuides(rider, ""),
     listLegacyGuidesForHub(rider.hubId, ""),
@@ -196,9 +258,13 @@ export async function readMergedRiderGuides(actor: GuideActor | null, rawQuery =
 
 export async function readMergedRiderGuideById(actor: GuideActor | null, rawGuideId: string): Promise<RiderPublishedGuideView> {
   const rider = assertActiveRider(actor);
-  await ensureOperatingHubSeeded(rider.hubId);
   const guideId = validateResourceId(rawGuideId, "guideId");
   const runtime = getRuntimeContainer();
+  if (runtime.storageMode === "prisma") {
+    return runtime.service.getPublishedGuide(rider, guideId);
+  }
+
+  await ensureOperatingHubSeeded(rider.hubId);
   try {
     return await runtime.service.getPublishedGuide(rider, guideId);
   } catch (error) {
@@ -215,8 +281,12 @@ export async function readMergedStopPreview(
   rawAddress: string,
 ): Promise<RiderPublishedGuideView | null> {
   const rider = assertActiveRider(actor);
-  await ensureOperatingHubSeeded(rider.hubId);
   const runtime = getRuntimeContainer();
+  if (runtime.storageMode === "prisma") {
+    return runtime.service.getStopGuidePreview(rider, rawAddress);
+  }
+
+  await ensureOperatingHubSeeded(rider.hubId);
   const fromService = await runtime.service.getStopGuidePreview(rider, rawAddress);
   if (fromService) return fromService;
 

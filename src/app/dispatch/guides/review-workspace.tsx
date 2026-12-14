@@ -90,6 +90,7 @@ export function ReviewWorkspace({ initialData }: Props) {
   const [conflictComparison, setConflictComparison] = useState<ConflictComparison | null>(null);
 
   const isFixtureMode = data.adapter.mode === "fixture";
+  const isPrismaStorage = data.storageMode === "prisma";
 
   const currentPublishedForNote: PublishedLocationGuide | undefined = activeNote
     ? data.publishedGuides.find((item) => item.addressKey === activeNote.addressKey && item.isCurrent)
@@ -416,19 +417,32 @@ export function ReviewWorkspace({ initialData }: Props) {
       </div>
 
       <section className={s.notice} role="note" data-screen-id={isFixtureMode ? "S18-06" : "S18-01"}>
-        {isFixtureMode ? (
+        {isPrismaStorage ? (
+          isFixtureMode ? (
+            <>
+              <strong>PostgreSQL + Fixture Normalizer Active (<code>VEYLO_F07_MODE=fixture</code>):</strong> Notes,
+              preparations, drafts, guide versions, PA4 projections, and N18 <code>guide-publication</code> audit
+              events persist in PostgreSQL, using <code>{data.adapter.name}</code> fixture normalization.
+            </>
+          ) : (
+            <>
+              <strong>Live F07 Adapter + PostgreSQL Storage Active:</strong> Using <code>{data.adapter.name}</code>{" "}
+              (<code>BOOYAH-50</code>) with durable PostgreSQL storage (<code>BOOYAH-47</code>) and transactional N18{" "}
+              <code>guide-publication</code> audit logging (<code>BOOYAH-48</code>). Manual drafting remains available on
+              any AI timeout or error.
+            </>
+          )
+        ) : isFixtureMode ? (
           <>
-            <strong>Fixture Mode Active (<code>VEYLO_F07_MODE=fixture</code>):</strong> Using{" "}
+            <strong>Fixture Mode Active (<code>VEYLO_GUIDES_STORAGE=fixture</code>):</strong> Using{" "}
             <code>{data.adapter.name}</code> and in-memory fixture storage aligned with{" "}
-            <code>pa5-shared-data-contract-v0.1.json</code>. Durable storage (<code>BOOYAH-47</code>) and F01 audit
-            table (<code>BOOYAH-48</code>) hook up next.
+            <code>pa5-shared-data-contract-v0.1.json</code>.
           </>
         ) : (
           <>
-            <strong>Live F07 Adapter Active:</strong> Using <code>{data.adapter.name}</code> (<code>BOOYAH-50</code>)
-            for note normalization, with fixture-backed in-memory storage until <code>BOOYAH-47</code>/
-            <code>BOOYAH-48</code> storage and audit PRs land. Manual drafting remains available on any AI timeout or
-            error.
+            <strong>Live F07 Adapter + Fixture Storage (<code>VEYLO_GUIDES_STORAGE=fixture</code>):</strong> Using{" "}
+            <code>{data.adapter.name}</code> (<code>BOOYAH-50</code>) with in-memory fixture storage. Manual drafting
+            remains available on any AI timeout or error.
           </>
         )}
       </section>

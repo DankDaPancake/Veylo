@@ -21,7 +21,9 @@ export default async function Home() {
           <Link href="/orders" className="hover:underline">Orders</Link>
           <Link href="/shifts" className="hover:underline">Shifts</Link>
           <Link href="/rider" className="hover:underline">My shifts</Link>
+          <Link href="/rider/guides" className="hover:underline">Rider guides</Link>
           <Link href="/dispatch" className="hover:underline">Delivery monitoring</Link>
+          <Link href="/dispatch/guides" className="hover:underline">Location guides</Link>
           <Link href="/rider/shift" className="hover:underline">Rider shift</Link>
         </nav>
         <AccountControl />

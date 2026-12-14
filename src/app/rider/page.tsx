@@ -8,6 +8,10 @@ export default async function RiderPage() {
   const shifts = await listShifts(await riderForPage("/rider"));
   return <>
     <p className={s.label}>Rider workspace</p><h1>My shifts</h1>
+    <nav aria-label="Rider location guides" className="flex flex-wrap gap-4">
+      <Link className={s.back} href="/rider/guides">Location guides</Link>
+      <Link className={s.back} href="/rider/guides/notes">Submit location note</Link>
+    </nav>
     {shifts.length ? <ul className={s.list}>{shifts.map(shift => <li key={shift.id}>
       <Link className={s.row} href={`/rider/shifts/${shift.id}`}>
         <span><strong>{day(shift.startsAt)}</strong><small>{shift.hub.name} · {clock(shift.startsAt)}–{clock(shift.endsAt)}</small></span>

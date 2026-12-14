@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   assertActiveDispatcher,
   assertActiveRider,
@@ -34,11 +35,13 @@ export type GuideServiceDeps = {
   repository: GuideRepository;
   normalizer: GuideNormalizationAdapter;
   auditLogger: GuideAuditLogger;
+  storageMode?: "prisma" | "fixture";
   clock?: () => Date;
 };
 
 export type DispatcherGuideQueuePayload = {
   hubId: string;
+  storageMode: "prisma" | "fixture";
   adapter: { name: string; mode: "fixture" | "live" };
   notes: LocationRawNote[];
   preparations: GuidePreparationRecord[];
@@ -65,10 +68,10 @@ export function createGuideService({
   repository,
   normalizer,
   auditLogger,
+  storageMode = "fixture",
   clock = () => new Date(),
 }: GuideServiceDeps) {
   const nowIso = () => clock().toISOString();
-  let prepSeq = 0;
 
   return {
     async submitLocationNote(actor: GuideActor | null, input: unknown, options?: SubmitNoteOptions) {
@@ -147,6 +150,7 @@ export function createGuideService({
       ]);
       return {
         hubId: dispatcher.hubId,
+        storageMode,
         adapter: { name: normalizer.name, mode: normalizer.mode },
         notes,
         preparations,
@@ -194,8 +198,7 @@ export function createGuideService({
         }
       }
 
-      prepSeq += 1;
-      const requestId = explicitRequestId ?? `prep-${prepSeq}`;
+      const requestId = explicitRequestId ?? `prep-${randomUUID()}`;
 
       let result: GuideNormalizationResult;
       try {
@@ -223,47 +226,46 @@ export function createGuideService({
       }
 
       const timestamp = nowIso();
-      let draft: GuideDraft | null = null;
-      if (result.draft) {
-        draft = await repository.createDraft({
-          hubId: dispatcher.hubId,
+      const saved = await repository.savePreparationResult({
+        draft: result.draft
+          ? {
+              hubId: dispatcher.hubId,
+              noteId: note.id,
+              addressKey: note.addressKey,
+              location: note.location,
+              origin: "AI",
+              title: result.draft.title,
+              guidance: result.draft.guidance,
+              facts: result.draft.facts,
+              uncertainty: result.draft.uncertainty,
+              uncertaintyFlags: result.draft.uncertaintyFlags,
+              actorId: dispatcher.userId,
+              now: timestamp,
+            }
+          : null,
+        preparation: {
+          requestId,
           noteId: note.id,
-          addressKey: note.addressKey,
-          location: note.location,
-          origin: "AI",
-          title: result.draft.title,
-          guidance: result.draft.guidance,
-          facts: result.draft.facts,
-          uncertainty: result.draft.uncertainty,
-          uncertaintyFlags: result.draft.uncertaintyFlags,
-          actorId: dispatcher.userId,
-          now: timestamp,
-        });
-      }
-
-      const preparation = await repository.recordPreparation({
-        requestId,
-        noteId: note.id,
-        hubId: dispatcher.hubId,
-        adapterName: normalizer.name,
-        mode: result.mode,
-        outcome: result.outcome,
-        errorCode: result.errorCode,
-        elapsedMs: result.elapsedMs,
-        draftId: draft ? draft.id : null,
-        manualFallback: result.manualFallback,
-        uncertainty: result.draft ? [...result.draft.uncertainty] : [],
-        uncertaintyFlags: result.draft ? structuredClone(result.draft.uncertaintyFlags) : [],
-        errorMessage: result.errorMessage,
-        preparedAt: timestamp,
+          hubId: dispatcher.hubId,
+          adapterName: normalizer.name,
+          mode: result.mode,
+          outcome: result.outcome,
+          errorCode: result.errorCode,
+          elapsedMs: result.elapsedMs,
+          manualFallback: result.manualFallback,
+          uncertainty: result.draft ? [...result.draft.uncertainty] : [],
+          uncertaintyFlags: result.draft ? structuredClone(result.draft.uncertaintyFlags) : [],
+          errorMessage: result.errorMessage,
+          preparedAt: timestamp,
+        },
       });
 
       return {
         note,
-        preparation,
-        draft,
-        manualFallbackRequired: result.manualFallback || !draft,
-        replayed: false,
+        preparation: saved.preparation,
+        draft: saved.draft,
+        manualFallbackRequired: saved.preparation.manualFallback || !saved.draft,
+        replayed: saved.replayed,
       };
     },
 

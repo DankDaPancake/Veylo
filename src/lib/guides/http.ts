@@ -144,7 +144,7 @@ export function createGuideHttpHandlers({
         const result = await service.prepareDraftFromNote(actor, noteId, body, {
           signal: request.signal,
         });
-        return Response.json(result, { status: result.draft ? 201 : 200 });
+        return Response.json(result, { status: !result.replayed && result.draft ? 201 : 200 });
       });
     },
 
