@@ -28,4 +28,6 @@ Copy [the template](TEMPLATE.md) for each new task. Record the actual date, tool
 - [PA4 — thepenguinguy123](PA4/thepenguinguy123.md)
 - [PA5 — DankDaPancake](PA5/DankDaPancake.md)
 
+- [PA5 — Yelgsef](PA5/Yelgsef.md)
+
 Add links here when new member/phase logs are created. A log file or template is not proof of completed work or human review.
