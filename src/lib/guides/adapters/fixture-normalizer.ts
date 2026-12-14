@@ -2,6 +2,7 @@ import type {
   GuideNormalizationAdapter,
   GuideNormalizationRequest,
   GuideNormalizationResult,
+  GuideUncertaintyFlag,
   StructuredGuideFact,
 } from "../types.ts";
 import {
@@ -14,6 +15,14 @@ import {
 function stripHubPrefix(noteId: string): string {
   const idx = noteId.indexOf("::");
   return idx === -1 ? noteId : noteId.slice(idx + 2);
+}
+
+function toMissingFlags(fields: readonly string[]): GuideUncertaintyFlag[] {
+  return fields.map((field) => ({
+    field,
+    kind: "missing" as const,
+    sourceExcerpt: null,
+  }));
 }
 
 function extractGroundedDraft(request: GuideNormalizationRequest): {
@@ -80,6 +89,8 @@ export function createFixtureNormalizationAdapter(options?: {
       if (request.simulateOutcome === "timeout") {
         return {
           outcome: "timeout",
+          errorCode: "TIMEOUT",
+          elapsedMs: 0,
           mode: "fixture",
           draft: null,
           manualFallback: true,
@@ -98,6 +109,8 @@ export function createFixtureNormalizationAdapter(options?: {
         if (contractPrep.outcome === "timeout" || !contractPrep.draft) {
           return {
             outcome: "timeout",
+            errorCode: "TIMEOUT",
+            elapsedMs: 0,
             mode: "fixture",
             draft: null,
             manualFallback: true,
@@ -109,6 +122,8 @@ export function createFixtureNormalizationAdapter(options?: {
         const label = formatContractLocationLabel(request.addressKey);
         return {
           outcome: contractPrep.outcome,
+          errorCode: null,
+          elapsedMs: 0,
           mode: "fixture",
           draft: {
             visibility: contractPrep.draft.visibility,
@@ -116,6 +131,7 @@ export function createFixtureNormalizationAdapter(options?: {
             guidance: formatFactGuidance(contractPrep.draft.facts),
             facts: structuredClone(contractPrep.draft.facts),
             uncertainty: [...contractPrep.draft.uncertainty],
+            uncertaintyFlags: toMissingFlags(contractPrep.draft.uncertainty),
           },
           manualFallback: contractPrep.expected.manualFallback,
           publicationChanged: false,
@@ -136,6 +152,8 @@ export function createFixtureNormalizationAdapter(options?: {
 
       return {
         outcome,
+        errorCode: null,
+        elapsedMs: 0,
         mode: "fixture",
         draft: {
           visibility: "dispatcher-review",
@@ -143,6 +161,7 @@ export function createFixtureNormalizationAdapter(options?: {
           guidance: extracted.guidance,
           facts: extracted.facts,
           uncertainty,
+          uncertaintyFlags: toMissingFlags(uncertainty),
         },
         manualFallback: false,
         publicationChanged: false,

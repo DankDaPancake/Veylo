@@ -20,9 +20,9 @@
 
 ## 4. F07 Hookup and PR #47 Review Remediation
 
-- [ ] 4.1 Khánh · 2h · Bind `BOOYAH-50` `normalizeNote` adapter (`src/lib/guides/adapters/f07-normalizer.ts`) with lossless `uncertaintyFlags`, explicit error categories, preparation `requestId` idempotency, and live-vs-fixture runtime selection (`src/lib/guides/runtime.ts`); verify with `src/tests/guides-f07-integration.test.mjs`.
-- [ ] 4.2 Khánh · 2h · Resolve PR #47 findings in domain/service/HTTP (precedence-before-filter search merge, canonical `sourceGuideId` resolution, atomic publication/audit rollback boundary, and user-scoped pending-note helper `src/lib/guides/pending-note.ts`); verify with `npm test`.
-- [ ] 4.3 Khánh · 1.5h · Update Rider/Dispatcher UIs (non-destructive `409` compare & reload error handling, `401` session recovery, structured uncertainty display, live vs fixture UI controls) and align `docs/test/PA5-UC09-cases.md` (`UC09-06` + `BOOYAH-46` `TestPlan`); run full gates, append `docs/ai-log/PA5/Cee-Ka.md`, push PR #47, reply to review threads, and update Jira `BOOYAH-49`.
+- [x] 4.1 Khánh · 2h · Bind `BOOYAH-50` `normalizeNote` adapter (`src/lib/guides/adapters/f07-normalizer.ts`) with lossless `uncertaintyFlags`, explicit error categories, preparation `requestId` idempotency, and live-vs-fixture runtime selection (`src/lib/guides/runtime.ts`); verify with `src/tests/guides-f07-integration.test.mjs`.
+- [x] 4.2 Khánh · 2h · Resolve PR #47 findings in domain/service/HTTP (precedence-before-filter search merge, canonical `sourceGuideId` resolution, atomic publication/audit rollback boundary, and user-scoped pending-note helper `src/lib/guides/pending-note.ts`); verify with `npm test`.
+- [x] 4.3 Khánh · 1.5h · Update Rider/Dispatcher UIs (non-destructive `409` compare & reload error handling, `401` session recovery, structured uncertainty display, live vs fixture UI controls) and align `docs/test/PA5-UC09-cases.md` (`UC09-06` + `BOOYAH-46` `TestPlan`); run full gates, append `docs/ai-log/PA5/Cee-Ka.md`, push PR #47, reply to review threads, and update Jira `BOOYAH-49`.
 
 ## Workflow follow-up
 

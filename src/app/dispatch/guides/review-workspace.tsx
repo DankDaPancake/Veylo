@@ -7,6 +7,7 @@ import type {
   GuideDraft,
   GuidePreparationRecord,
   GuideSimulatedOutcome,
+  GuideUncertaintyFlag,
   LocationRawNote,
   PublishedLocationGuide,
 } from "@/lib/guides/types";
@@ -17,6 +18,11 @@ type Props = {
 };
 
 type ConfirmMode = "none" | "approve" | "reject";
+
+type ConflictComparison = {
+  latestDraft: GuideDraft | null;
+  latestPublished: PublishedLocationGuide | null;
+};
 
 function parseUncertaintyText(raw: string): string[] {
   return raw
@@ -33,6 +39,29 @@ function outcomeBadgeClass(outcome: string): string {
   if (outcome === "success" || outcome === "APPROVED" || outcome === "approved") return s.badge;
   if (outcome === "missing-fact" || outcome === "UNAPPROVED") return `${s.badge} ${s.badgeWarn}`;
   return `${s.badge} ${s.badgeDanger}`;
+}
+
+function makePrepRequestId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `prep-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+}
+
+function renderUncertaintyFlagList(flags: readonly GuideUncertaintyFlag[]) {
+  if (!flags.length) return null;
+  return (
+    <ul className="mt-1 space-y-1 text-sm">
+      {flags.map((flag, idx) => (
+        <li key={`${flag.field}-${flag.kind}-${idx}`}>
+          <span className={outcomeBadgeClass(flag.kind === "missing" ? "missing-fact" : "ambiguous")}>
+            {flag.field} · {flag.kind}
+          </span>
+          {flag.sourceExcerpt ? ` — “${flag.sourceExcerpt}”` : " — omitted in source note"}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function ReviewWorkspace({ initialData }: Props) {
@@ -58,6 +87,9 @@ export function ReviewWorkspace({ initialData }: Props) {
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [conflictActive, setConflictActive] = useState(false);
+  const [conflictComparison, setConflictComparison] = useState<ConflictComparison | null>(null);
+
+  const isFixtureMode = data.adapter.mode === "fixture";
 
   const currentPublishedForNote: PublishedLocationGuide | undefined = activeNote
     ? data.publishedGuides.find((item) => item.addressKey === activeNote.addressKey && item.isCurrent)
@@ -84,37 +116,46 @@ export function ReviewWorkspace({ initialData }: Props) {
     setConfirmMode("none");
     setRejectReason("");
     setConflictActive(false);
+    setConflictComparison(null);
   }
 
-  function openManualDraftForNote(note: LocationRawNote) {
+  function openManualDraftForNote(note: LocationRawNote, keepInputs = false) {
     setSelectedNoteId(note.id);
     setSelectedDraftId("");
     setManualModeNoteId(note.id);
-    setTitleInput(`${note.location} Access Guide`);
-    setGuidanceInput(note.rawText);
-    setUncertaintyInput("");
+    if (!keepInputs) {
+      setTitleInput(`${note.location} Access Guide`);
+      setGuidanceInput(note.rawText);
+      setUncertaintyInput("");
+    }
     setConfirmMode("none");
     setRejectReason("");
     setConflictActive(false);
+    setConflictComparison(null);
     setErrorMessage("");
     setStatusMessage(`Manual drafting started from preserved raw note ${note.id}.`);
   }
 
-  async function reloadQueue(preserveEditor: boolean) {
-    const response = await fetch("/api/dispatch/guides", { cache: "no-store" });
-    if (!response.ok) {
-      setErrorMessage("Failed to reload Dispatcher review queue.");
+  async function reloadQueue(preserveEditor: boolean): Promise<DispatcherGuideQueuePayload | null> {
+    try {
+      const response = await fetch("/api/dispatch/guides", { cache: "no-store" });
+      if (!response.ok) {
+        setErrorMessage("Failed to reload Dispatcher review queue. Retry reload.");
+        return null;
+      }
+      const fresh = (await response.json()) as DispatcherGuideQueuePayload;
+      setData(fresh);
+      if (!preserveEditor && selectedDraftId) {
+        const updated = fresh.drafts.find((item) => item.id === selectedDraftId);
+        if (updated) {
+          loadDraftIntoEditor(updated);
+        }
+      }
+      return fresh;
+    } catch {
+      setErrorMessage("Network error while reloading Dispatcher review queue. Retry reload.");
       return null;
     }
-    const fresh = (await response.json()) as DispatcherGuideQueuePayload;
-    setData(fresh);
-    if (!preserveEditor && selectedDraftId) {
-      const updated = fresh.drafts.find((item) => item.id === selectedDraftId);
-      if (updated) {
-        loadDraftIntoEditor(updated);
-      }
-    }
-    return fresh;
   }
 
   async function handlePrepareNote(note: LocationRawNote) {
@@ -122,8 +163,12 @@ export function ReviewWorkspace({ initialData }: Props) {
     setErrorMessage("");
     setStatusMessage("");
     setConflictActive(false);
+    setConflictComparison(null);
     try {
-      const body = simulateOutcome ? { simulateOutcome } : {};
+      const body: Record<string, string> = { requestId: makePrepRequestId() };
+      if (isFixtureMode && simulateOutcome) {
+        body.simulateOutcome = simulateOutcome;
+      }
       const response = await fetch(`/api/dispatch/guides/notes/${encodeURIComponent(note.id)}/prepare`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -144,12 +189,14 @@ export function ReviewWorkspace({ initialData }: Props) {
       if (payload.draft) {
         loadDraftIntoEditor(payload.draft);
         setStatusMessage(
-          `Prepared ${payload.preparation.outcome} draft ${payload.draft.id} (rev ${payload.draft.revision}). Compare with source note before publishing.`,
+          `Prepared ${payload.preparation.outcome} draft ${payload.draft.id} (rev ${payload.draft.revision}) via ${payload.preparation.adapterName}. Compare with source note before publishing.`,
         );
       } else {
         openManualDraftForNote(note);
         setStatusMessage(
-          `Preparation returned "${payload.preparation.outcome}". Raw note ${note.id} is intact and ready for manual drafting.`,
+          `Preparation returned "${payload.preparation.outcome}"` +
+            (payload.preparation.errorCode ? ` (${payload.preparation.errorCode})` : "") +
+            `. Raw note ${note.id} is intact and ready for manual drafting.`,
         );
       }
     } catch {
@@ -200,6 +247,7 @@ export function ReviewWorkspace({ initialData }: Props) {
     setErrorMessage("");
     setStatusMessage("");
     setConflictActive(false);
+    setConflictComparison(null);
     try {
       const response = await fetch(`/api/dispatch/guides/drafts/${encodeURIComponent(activeDraft.id)}`, {
         method: "PATCH",
@@ -216,11 +264,10 @@ export function ReviewWorkspace({ initialData }: Props) {
         errors?: Array<{ message?: string }>;
       };
       if (response.status === 409) {
-        // Preserve unsaved local edits in titleInput/guidanceInput/uncertaintyInput (S18-14 / S18-15).
         setConflictActive(true);
         setErrorMessage(
           payload.errors?.[0]?.message ??
-            "Conflict detected: your local edits are preserved. Reload latest state and compare before retrying.",
+            "Conflict detected: your local edits are preserved. Reload latest state to compare before saving.",
         );
         return;
       }
@@ -244,6 +291,7 @@ export function ReviewWorkspace({ initialData }: Props) {
     setErrorMessage("");
     setStatusMessage("");
     setConflictActive(false);
+    setConflictComparison(null);
     try {
       const expectedPublishedVersion = currentPublishedForNote ? currentPublishedForNote.version : 0;
       const response = await fetch(`/api/dispatch/guides/drafts/${encodeURIComponent(activeDraft.id)}/approve`, {
@@ -293,6 +341,7 @@ export function ReviewWorkspace({ initialData }: Props) {
     setErrorMessage("");
     setStatusMessage("");
     setConflictActive(false);
+    setConflictComparison(null);
     try {
       const response = await fetch(`/api/dispatch/guides/drafts/${encodeURIComponent(activeDraft.id)}/reject`, {
         method: "POST",
@@ -330,6 +379,32 @@ export function ReviewWorkspace({ initialData }: Props) {
     }
   }
 
+  async function handleReloadLatestForComparison() {
+    setBusy(true);
+    try {
+      // Preserve unsaved local editor values while fetching the newest server state (Review #3).
+      const fresh = await reloadQueue(true);
+      if (!fresh) {
+        setConflictActive(true);
+        return;
+      }
+      const latestDraft = selectedDraftId
+        ? fresh.drafts.find((item) => item.id === selectedDraftId) ?? null
+        : null;
+      const latestPublished = activeNote
+        ? fresh.publishedGuides.find((item) => item.addressKey === activeNote.addressKey && item.isCurrent) ?? null
+        : null;
+      setConflictActive(false);
+      setErrorMessage("");
+      setConflictComparison({ latestDraft, latestPublished });
+      setStatusMessage(
+        "Loaded latest server revision for comparison while keeping your local edits in the editor below.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className={s.workspace}>
       <div>
@@ -340,11 +415,22 @@ export function ReviewWorkspace({ initialData }: Props) {
         <h1 className="text-2xl font-bold text-slate-900">Location notes, guide review and publication</h1>
       </div>
 
-      <section className={s.notice} role="note" data-screen-id="S18-06">
-        <strong>Phase 1 Fixture Mode:</strong> Using <code>{data.adapter.name}</code> ({data.adapter.mode}) and
-        fixture-backed storage aligned with <code>pa5-shared-data-contract-v0.1.json</code>. Persistence schema (
-        <code>BOOYAH-47</code>), audit table (<code>BOOYAH-48</code>), and live AI inference (<code>BOOYAH-50</code>)
-        connect at the 14 Dec hookup.
+      <section className={s.notice} role="note" data-screen-id={isFixtureMode ? "S18-06" : "S18-01"}>
+        {isFixtureMode ? (
+          <>
+            <strong>Fixture Mode Active (<code>VEYLO_F07_MODE=fixture</code>):</strong> Using{" "}
+            <code>{data.adapter.name}</code> and in-memory fixture storage aligned with{" "}
+            <code>pa5-shared-data-contract-v0.1.json</code>. Durable storage (<code>BOOYAH-47</code>) and F01 audit
+            table (<code>BOOYAH-48</code>) hook up next.
+          </>
+        ) : (
+          <>
+            <strong>Live F07 Adapter Active:</strong> Using <code>{data.adapter.name}</code> (<code>BOOYAH-50</code>)
+            for note normalization, with fixture-backed in-memory storage until <code>BOOYAH-47</code>/
+            <code>BOOYAH-48</code> storage and audit PRs land. Manual drafting remains available on any AI timeout or
+            error.
+          </>
+        )}
       </section>
 
       {statusMessage && (
@@ -362,15 +448,7 @@ export function ReviewWorkspace({ initialData }: Props) {
                 type="button"
                 className={s.btn}
                 disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void reloadQueue(false).finally(() => {
-                    setBusy(false);
-                    setConflictActive(false);
-                    setErrorMessage("");
-                    setStatusMessage("Reloaded latest server state for comparison.");
-                  });
-                }}
+                onClick={() => void handleReloadLatestForComparison()}
               >
                 Reload latest &amp; compare
               </button>
@@ -379,22 +457,113 @@ export function ReviewWorkspace({ initialData }: Props) {
         </section>
       )}
 
+      {conflictComparison && (
+        <section className={s.card} aria-labelledby="conflict-compare-heading" data-screen-id="S18-14">
+          <h2 id="conflict-compare-heading">Compare unsaved local edits with latest server state</h2>
+          <div className={s.compare}>
+            <div className={s.box}>
+              <p className={s.meta}>Your unsaved local edits</p>
+              <p className="mt-1 font-semibold">{titleInput}</p>
+              <p className="mt-1 text-sm whitespace-pre-wrap">{guidanceInput}</p>
+              <p className={`${s.meta} mt-2`}>Uncertainty: {uncertaintyInput || "None"}</p>
+            </div>
+            <div className={s.box}>
+              <p className={s.meta}>
+                Latest server state{" "}
+                {conflictComparison.latestDraft
+                  ? `(${conflictComparison.latestDraft.id} · ${conflictComparison.latestDraft.status} · rev ${conflictComparison.latestDraft.revision})`
+                  : ""}
+              </p>
+              {conflictComparison.latestDraft ? (
+                <>
+                  <p className="mt-1 font-semibold">{conflictComparison.latestDraft.title}</p>
+                  <p className="mt-1 text-sm whitespace-pre-wrap">{conflictComparison.latestDraft.guidance}</p>
+                  <p className={`${s.meta} mt-2`}>
+                    Uncertainty: {conflictComparison.latestDraft.uncertainty.join(", ") || "None"}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-slate-600">Draft no longer found on server.</p>
+              )}
+              {conflictComparison.latestPublished && (
+                <p className={`${s.meta} mt-2`}>
+                  Current published: v{conflictComparison.latestPublished.version} —{" "}
+                  {conflictComparison.latestPublished.guidance}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className={`${s.rowActions} mt-2`}>
+            {conflictComparison.latestDraft?.status === "UNAPPROVED" && (
+              <>
+                <button
+                  type="button"
+                  className={s.btnPrimary}
+                  disabled={busy}
+                  onClick={() => {
+                    setConflictComparison(null);
+                    setStatusMessage(
+                      `Keeping your local edits targeted at latest revision ${conflictComparison.latestDraft?.revision}. Save edits to apply them.`,
+                    );
+                  }}
+                >
+                  Keep my edits on rev {conflictComparison.latestDraft.revision}
+                </button>
+                <button
+                  type="button"
+                  className={s.btn}
+                  disabled={busy}
+                  onClick={() => loadDraftIntoEditor(conflictComparison.latestDraft!)}
+                >
+                  Discard my edits &amp; load rev {conflictComparison.latestDraft.revision}
+                </button>
+              </>
+            )}
+            {conflictComparison.latestDraft && conflictComparison.latestDraft.status !== "UNAPPROVED" && (
+              <>
+                {activeNote && (
+                  <button
+                    type="button"
+                    className={s.btnPrimary}
+                    disabled={busy}
+                    onClick={() => openManualDraftForNote(activeNote, true)}
+                  >
+                    Start new manual draft keeping my edits
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={s.btn}
+                  disabled={busy}
+                  onClick={() => loadDraftIntoEditor(conflictComparison.latestDraft!)}
+                >
+                  Discard local edits &amp; view recorded outcome
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
       <div className={s.grid}>
         <section className={s.card} aria-labelledby="notes-queue-heading">
           <h2 id="notes-queue-heading">Saved raw notes ({data.notes.length})</h2>
-          <label className={s.field}>
-            <span>AI adapter fixture outcome</span>
-            <select
-              aria-label="AI adapter fixture outcome"
-              value={simulateOutcome}
-              onChange={(event) => setSimulateOutcome(event.target.value as "" | GuideSimulatedOutcome)}
-            >
-              <option value="">Contract default (per note)</option>
-              <option value="success">Simulate success</option>
-              <option value="missing-fact">Simulate missing-fact</option>
-              <option value="timeout">Simulate timeout (manual fallback)</option>
-            </select>
-          </label>
+          {isFixtureMode && (
+            <label className={s.field}>
+              <span>AI adapter fixture outcome</span>
+              <select
+                aria-label="AI adapter fixture outcome"
+                value={simulateOutcome}
+                onChange={(event) => setSimulateOutcome(event.target.value as "" | GuideSimulatedOutcome)}
+              >
+                <option value="">Contract default (per note)</option>
+                <option value="success">Simulate success</option>
+                <option value="missing-fact">Simulate missing-fact</option>
+                <option value="timeout">Simulate timeout (manual fallback)</option>
+              </select>
+            </label>
+          )}
 
           <ul className={s.noteList}>
             {data.notes.map((note) => {
@@ -412,6 +581,8 @@ export function ReviewWorkspace({ initialData }: Props) {
                   {latestPrep && (
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className={outcomeBadgeClass(latestPrep.outcome)}>Prep: {latestPrep.outcome}</span>
+                      {latestPrep.errorCode && <span className={s.meta}>Code: {latestPrep.errorCode}</span>}
+                      {latestPrep.elapsedMs !== null && <span className={s.meta}>{latestPrep.elapsedMs} ms</span>}
                       {latestPrep.manualFallback && <span className={s.meta}>Manual fallback required</span>}
                     </div>
                   )}
@@ -488,7 +659,10 @@ export function ReviewWorkspace({ initialData }: Props) {
               </div>
 
               {latestPrepForNote?.errorMessage && (
-                <p className={`${s.notice} text-sm`}>{latestPrepForNote.errorMessage}</p>
+                <p className={`${s.notice} text-sm`}>
+                  {latestPrepForNote.errorMessage}
+                  {latestPrepForNote.errorCode ? ` [${latestPrepForNote.errorCode}]` : ""}
+                </p>
               )}
 
               {manualModeNoteId && !activeDraft && (
@@ -518,7 +692,7 @@ export function ReviewWorkspace({ initialData }: Props) {
                       type="text"
                       value={uncertaintyInput}
                       onChange={(event) => setUncertaintyInput(event.target.value)}
-                      placeholder="e.g. parking, reception"
+                      placeholder="e.g. parking [missing], entrance [ambiguous]: nghe nói cổng sau"
                     />
                   </label>
                   <div className={`${s.rowActions} mt-3`}>
@@ -553,9 +727,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                     </div>
                   )}
 
-                  {activeDraft.uncertainty.length > 0 && (
+                  {activeDraft.uncertaintyFlags.length > 0 && (
                     <div className={`${s.notice} mt-3 text-sm`}>
-                      <strong>Flagged missing/uncertain context:</strong> {activeDraft.uncertainty.join(", ")}
+                      <strong>Flagged missing/ambiguous context:</strong>
+                      {renderUncertaintyFlagList(activeDraft.uncertaintyFlags)}
                     </div>
                   )}
 

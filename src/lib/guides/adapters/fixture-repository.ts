@@ -2,6 +2,8 @@ import type {
   ApproveDraftRepoInput,
   CreateDraftRepoInput,
   CreateRawNoteRepoInput,
+  GuideAuditEventInput,
+  GuideAuditRecord,
   GuideDraft,
   GuidePreparationRecord,
   GuideRepository,
@@ -111,6 +113,7 @@ export function createFixtureGuideRepository(options?: {
       guidance: "Entrance: cổng phía đông.",
       facts: [{ field: "entrance", sourceExcerpt: "cổng phía đông" }],
       uncertainty: ["parking"],
+      uncertaintyFlags: [{ field: "parking", kind: "missing", sourceExcerpt: null }],
       revision: rejected.draft.revision,
       createdById: rejected.decision.reviewerId,
       updatedById: rejected.decision.reviewerId,
@@ -205,6 +208,13 @@ export function createFixtureGuideRepository(options?: {
         .map((note) => structuredClone(note));
     },
 
+    async findPreparationByRequestId(hubId: string, noteId: string, requestId: string) {
+      const found = preparations.find(
+        (item) => item.hubId === hubId && item.noteId === noteId && item.requestId === requestId,
+      );
+      return found ? structuredClone(found) : null;
+    },
+
     async recordPreparation(input: Omit<GuidePreparationRecord, "id">) {
       const record: GuidePreparationRecord = {
         id: nextId("prep"),
@@ -246,6 +256,7 @@ export function createFixtureGuideRepository(options?: {
         guidance: input.guidance,
         facts: structuredClone(input.facts),
         uncertainty: [...input.uncertainty],
+        uncertaintyFlags: structuredClone(input.uncertaintyFlags),
         revision: 1,
         createdById: input.actorId,
         updatedById: input.actorId,
@@ -288,6 +299,7 @@ export function createFixtureGuideRepository(options?: {
       if (input.title !== undefined) draft.title = input.title;
       if (input.guidance !== undefined) draft.guidance = input.guidance;
       if (input.uncertainty !== undefined) draft.uncertainty = [...input.uncertainty];
+      if (input.uncertaintyFlags !== undefined) draft.uncertaintyFlags = structuredClone(input.uncertaintyFlags);
       draft.revision += 1;
       draft.updatedById = input.actorId;
       draft.updatedAt = input.now;
@@ -295,7 +307,10 @@ export function createFixtureGuideRepository(options?: {
       return structuredClone(draft);
     },
 
-    async approveDraftAndPublish(input: ApproveDraftRepoInput) {
+    async approveDraftAndPublish(
+      input: ApproveDraftRepoInput,
+      recordAudit: (event: GuideAuditEventInput) => Promise<GuideAuditRecord>,
+    ) {
       const draft = drafts.get(input.draftId);
       if (!draft || draft.hubId !== input.hubId) {
         throw new GuideError(404, "DRAFT_NOT_FOUND", [{ field: "draftId", message: "Draft not found in this hub" }]);
@@ -322,30 +337,66 @@ export function createFixtureGuideRepository(options?: {
         ]);
       }
 
+      const candidateGuideId = nextId("guide");
+      const nextDraftRevision = draft.revision + 1;
+      const nextGuideVersion = currentVersion + 1;
+
+      // Record the immutable N18 audit event before committing publication state so any audit failure rolls back atomically.
+      const auditEvent = await recordAudit({
+        action: "guide-publication",
+        actorId: input.reviewerId,
+        hubId: input.hubId,
+        resourceId: candidateGuideId,
+        occurredAt: input.now,
+        metadata: {
+          guideVersion: nextGuideVersion,
+          addressKey: draft.addressKey,
+          sourceNoteId: draft.noteId,
+          sourceDraftId: draft.id,
+          sourceDraftRevision: nextDraftRevision,
+        },
+      });
+
+      // Re-verify invariants after awaiting audit recording to protect against concurrent approvals.
+      const latestCurrent = findCurrentPublishedSync(input.hubId, draft.addressKey);
+      if (draft.status !== "UNAPPROVED" || draft.revision !== input.expectedDraftRevision) {
+        throw new GuideError(409, "DRAFT_CONFLICT", [
+          { field: "expectedDraftRevision", message: "Draft changed concurrently; reload and compare before approving" },
+        ]);
+      }
+      if ((latestCurrent ? latestCurrent.version : 0) !== input.expectedPublishedVersion) {
+        throw new GuideError(409, "GUIDE_VERSION_CONFLICT", [
+          {
+            field: "expectedPublishedVersion",
+            message: "Published guide changed during review; reload and compare with the current published version",
+          },
+        ]);
+      }
+
       draft.status = "APPROVED";
-      draft.revision += 1;
+      draft.revision = nextDraftRevision;
       draft.updatedById = input.reviewerId;
       draft.updatedAt = input.now;
 
       let supersededGuide: PublishedLocationGuide | null = null;
-      if (currentGuide) {
-        currentGuide.isCurrent = false;
-        currentGuide.supersededAt = input.now;
-        supersededGuide = structuredClone(currentGuide);
+      if (latestCurrent) {
+        latestCurrent.isCurrent = false;
+        latestCurrent.supersededAt = input.now;
+        supersededGuide = structuredClone(latestCurrent);
       }
 
       const publishedGuide: PublishedLocationGuide = {
-        id: nextId("guide"),
+        id: candidateGuideId,
         hubId: input.hubId,
         addressKey: draft.addressKey,
         location: draft.location,
         title: draft.title,
         guidance: draft.guidance,
-        version: currentVersion + 1,
+        version: nextGuideVersion,
         isCurrent: true,
         sourceNoteId: draft.noteId,
         sourceDraftId: draft.id,
-        sourceDraftRevision: draft.revision,
+        sourceDraftRevision: nextDraftRevision,
         publishedById: input.reviewerId,
         publishedAt: input.now,
         supersededAt: null,
@@ -356,7 +407,7 @@ export function createFixtureGuideRepository(options?: {
         id: nextId("decision"),
         hubId: input.hubId,
         draftId: draft.id,
-        draftRevision: draft.revision,
+        draftRevision: nextDraftRevision,
         reviewerId: input.reviewerId,
         outcome: "approved",
         reason: null,
@@ -371,6 +422,7 @@ export function createFixtureGuideRepository(options?: {
         decision: structuredClone(decision),
         publishedGuide: structuredClone(publishedGuide),
         supersededGuide,
+        auditEvent: structuredClone(auditEvent),
       };
     },
 

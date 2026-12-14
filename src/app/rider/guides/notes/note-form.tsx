@@ -1,14 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { MAX_NOTE_LENGTH } from "@/lib/guides/validation";
+import { clearPendingNote, restorePendingNote, savePendingNote } from "@/lib/guides/pending-note";
 import type { LocationRawNote } from "@/lib/guides/types";
+import { MAX_NOTE_LENGTH, normalizeAddressKey } from "@/lib/guides/validation";
 import s from "@/app/delivery.module.css";
 
 type Props = {
+  userId: string;
   initialAddress: string;
+  initialSourceGuideId: string | null;
   returnTo: string;
+  currentPath: string;
 };
 
 function makeClientRequestId(): string {
@@ -18,20 +22,44 @@ function makeClientRequestId(): string {
   return `req-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
-export function NoteForm({ initialAddress, returnTo }: Props) {
+export function NoteForm({
+  userId,
+  initialAddress,
+  initialSourceGuideId,
+  returnTo,
+  currentPath,
+}: Props) {
   const [location, setLocation] = useState(initialAddress);
   const [rawText, setRawText] = useState("");
+  const [sourceGuideId, setSourceGuideId] = useState<string | null>(initialSourceGuideId);
   const [clientRequestId, setClientRequestId] = useState<string>(() => makeClientRequestId());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [restoredNotice, setRestoredNotice] = useState("");
   const [unauthenticated, setUnauthenticated] = useState(false);
   const [savedResult, setSavedResult] = useState<{ created: boolean; note: LocationRawNote } | null>(null);
+  const dirtyRef = useRef(false);
+
+  useEffect(() => {
+    const saved = restorePendingNote(window.sessionStorage, userId);
+    if (!saved || dirtyRef.current) return;
+    queueMicrotask(() => {
+      if (dirtyRef.current) return;
+      setLocation(saved.location);
+      setRawText(saved.rawText);
+      setClientRequestId(saved.clientRequestId);
+      setSourceGuideId(saved.sourceGuideId);
+      setRestoredNotice("Restored your pending observation and retry key after sign-in. Review and tap Save note.");
+    });
+  }, [userId]);
 
   const trimmedLength = rawText.trim().length;
   const tooLong = trimmedLength > MAX_NOTE_LENGTH;
+  const signInHref = `/sign-in?next=${encodeURIComponent(currentPath)}`;
 
   async function submitNote() {
     setError("");
+    setRestoredNotice("");
     setUnauthenticated(false);
 
     if (!location.trim()) {
@@ -47,6 +75,13 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
       return;
     }
 
+    const effectiveSourceGuideId =
+      sourceGuideId && normalizeAddressKey(location) === normalizeAddressKey(initialAddress)
+        ? sourceGuideId
+        : sourceGuideId && !initialAddress
+          ? sourceGuideId
+          : null;
+
     setSubmitting(true);
     try {
       const response = await fetch("/api/rider/guides/notes", {
@@ -56,6 +91,7 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
           location: location.trim(),
           rawText: rawText.trim(),
           clientRequestId,
+          ...(effectiveSourceGuideId ? { sourceGuideId: effectiveSourceGuideId } : {}),
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -65,14 +101,21 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
         errors?: Array<{ message?: string }>;
       };
       if (response.status === 401) {
+        savePendingNote(window.sessionStorage, userId, {
+          location: location.trim(),
+          rawText,
+          clientRequestId,
+          sourceGuideId: effectiveSourceGuideId,
+        });
         setUnauthenticated(true);
-        setError("Your session expired. Sign in again and retry — your note text is preserved.");
+        setError("Your session expired. Sign in again and retry — your note text and retry key are preserved.");
         return;
       }
       if (!response.ok || !payload.note) {
         setError(payload.errors?.[0]?.message ?? "Could not save raw note. Your entered text is preserved for retry.");
         return;
       }
+      clearPendingNote(window.sessionStorage, userId);
       setSavedResult({ created: Boolean(payload.created), note: payload.note });
     } catch {
       setError("Network error before confirmation. Your note text is preserved — tap Retry to send safely.");
@@ -87,9 +130,11 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
   }
 
   function handleWriteAnother() {
+    clearPendingNote(window.sessionStorage, userId);
     setSavedResult(null);
     setRawText("");
     setError("");
+    setRestoredNotice("");
     setClientRequestId(makeClientRequestId());
   }
 
@@ -103,6 +148,12 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
         </p>
       </section>
 
+      {restoredNotice && (
+        <section className={s.card} role="status">
+          <p>{restoredNotice}</p>
+        </section>
+      )}
+
       <form className={`${s.card} ${s.controls}`} onSubmit={handleSubmit}>
         <label>
           <span>Location</span>
@@ -111,7 +162,14 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
             name="location"
             value={location}
             onChange={(event) => {
-              setLocation(event.target.value);
+              dirtyRef.current = true;
+              const nextLoc = event.target.value;
+              setLocation(nextLoc);
+              if (initialAddress && normalizeAddressKey(nextLoc) !== normalizeAddressKey(initialAddress)) {
+                setSourceGuideId(null);
+              } else if (initialSourceGuideId && normalizeAddressKey(nextLoc) === normalizeAddressKey(initialAddress)) {
+                setSourceGuideId(initialSourceGuideId);
+              }
               if (savedResult) {
                 setSavedResult(null);
                 setClientRequestId(makeClientRequestId());
@@ -130,6 +188,7 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
             rows={4}
             value={rawText}
             onChange={(event) => {
+              dirtyRef.current = true;
               setRawText(event.target.value);
               if (savedResult) {
                 setSavedResult(null);
@@ -149,9 +208,14 @@ export function NoteForm({ initialAddress, returnTo }: Props) {
           <div role="alert">
             <p>{error}</p>
             {unauthenticated && (
-              <Link className={s.back} href="/sign-in?next=%2Frider%2Fguides%2Fnotes">
-                Sign in
-              </Link>
+              <div className="flex flex-wrap gap-4">
+                <Link className={s.back} href={signInHref}>
+                  Sign in and return
+                </Link>
+                <a className={s.back} href={signInHref} target="_blank" rel="noopener noreferrer">
+                  Sign in in new tab
+                </a>
+              </div>
             )}
           </div>
         )}

@@ -1,5 +1,5 @@
 import { hasNul } from "../orders/validation.ts";
-import type { GuideSimulatedOutcome } from "./types.ts";
+import type { GuideSimulatedOutcome, GuideUncertaintyFlag, GuideUncertaintyKind } from "./types.ts";
 
 export type GuideFieldError = { field: string; message: string };
 
@@ -25,6 +25,7 @@ export const MAX_CLIENT_REQUEST_ID_LENGTH = 100;
 export const MAX_SEARCH_QUERY_LENGTH = 120;
 const POSTGRES_INT4_MAX = 2_147_483_647;
 const SIMULATED_OUTCOMES: readonly GuideSimulatedOutcome[] = ["success", "missing-fact", "timeout"];
+const UNCERTAINTY_KINDS: readonly GuideUncertaintyKind[] = ["missing", "ambiguous"];
 
 export function normalizeAddressKey(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -41,6 +42,53 @@ export function sanitizeRiderReturnTo(raw: string | null | undefined, fallback =
   if (pathPart.split("/").includes("..")) return fallback;
   if (pathPart !== "/rider" && !pathPart.startsWith("/rider/")) return fallback;
   return trimmed;
+}
+
+export function formatUncertaintyFlag(flag: GuideUncertaintyFlag): string {
+  const field = flag.field.trim();
+  const excerpt = flag.sourceExcerpt?.trim() || null;
+  if (flag.kind === "missing" && !excerpt) return field;
+  if (!excerpt) return `${field} [${flag.kind}]`;
+  return `${field} [${flag.kind}]: ${excerpt}`;
+}
+
+export function parseUncertaintyFlagString(raw: string): GuideUncertaintyFlag {
+  const trimmed = raw.trim();
+  const withExcerpt = /^([^\[\]:]+?)\s*\[(missing|ambiguous)\]\s*:\s*(.+)$/i.exec(trimmed);
+  if (withExcerpt) {
+    return {
+      field: withExcerpt[1].trim(),
+      kind: withExcerpt[2].toLowerCase() as GuideUncertaintyKind,
+      sourceExcerpt: withExcerpt[3].trim() || null,
+    };
+  }
+  const withoutExcerpt = /^([^\[\]:]+?)\s*\[(missing|ambiguous)\]$/i.exec(trimmed);
+  if (withoutExcerpt) {
+    return {
+      field: withoutExcerpt[1].trim(),
+      kind: withoutExcerpt[2].toLowerCase() as GuideUncertaintyKind,
+      sourceExcerpt: null,
+    };
+  }
+  return { field: trimmed, kind: "missing", sourceExcerpt: null };
+}
+
+function dedupeUncertaintyFlags(flags: readonly GuideUncertaintyFlag[]): GuideUncertaintyFlag[] {
+  const seen = new Set<string>();
+  const out: GuideUncertaintyFlag[] = [];
+  for (const item of flags) {
+    const normalized: GuideUncertaintyFlag = {
+      field: item.field.trim(),
+      kind: item.kind,
+      sourceExcerpt: item.sourceExcerpt?.trim() ? item.sourceExcerpt.trim() : null,
+    };
+    const key = `${normalized.field.toLowerCase()}|${normalized.kind}|${normalized.sourceExcerpt ?? ""}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(normalized);
+    }
+  }
+  return out;
 }
 
 function requireObject(value: unknown): Record<string, unknown> {
@@ -92,9 +140,9 @@ function parseUncertaintyList(value: unknown): string[] {
     }
     const trimmed = entry.trim();
     if (!trimmed) continue;
-    if (trimmed.length > 120) {
+    if (trimmed.length > 260) {
       throw new GuideError(400, "VALIDATION_ERROR", [
-        { field: "uncertainty", message: "Each uncertainty flag must not exceed 120 characters" },
+        { field: "uncertainty", message: "Each uncertainty flag must not exceed 260 characters" },
       ]);
     }
     if (!seen.has(trimmed)) {
@@ -103,6 +151,68 @@ function parseUncertaintyList(value: unknown): string[] {
     }
   }
   return items;
+}
+
+export function parseUncertaintyFlagsInput(value: unknown): GuideUncertaintyFlag[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new GuideError(400, "VALIDATION_ERROR", [
+      { field: "uncertaintyFlags", message: "uncertaintyFlags must be an array of structured flags" },
+    ]);
+  }
+  const parsed: GuideUncertaintyFlag[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new GuideError(400, "VALIDATION_ERROR", [
+        { field: "uncertaintyFlags", message: "Each uncertainty flag entry must be an object" },
+      ]);
+    }
+    const record = entry as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      if (!["field", "kind", "sourceExcerpt"].includes(key)) {
+        throw new GuideError(400, "VALIDATION_ERROR", [
+          { field: "uncertaintyFlags", message: `Field "${key}" is not permitted on uncertaintyFlags` },
+        ]);
+      }
+    }
+    const field = requireTrimmedString(record.field, "uncertaintyFlags", "Uncertainty field", 64);
+    if (typeof record.kind !== "string" || !UNCERTAINTY_KINDS.includes(record.kind as GuideUncertaintyKind)) {
+      throw new GuideError(400, "VALIDATION_ERROR", [
+        { field: "uncertaintyFlags", message: "Uncertainty kind must be missing or ambiguous" },
+      ]);
+    }
+    let sourceExcerpt: string | null = null;
+    if (record.sourceExcerpt !== undefined && record.sourceExcerpt !== null) {
+      if (typeof record.sourceExcerpt !== "string" || hasNul(record.sourceExcerpt)) {
+        throw new GuideError(400, "VALIDATION_ERROR", [
+          { field: "uncertaintyFlags", message: "sourceExcerpt must be a string or null" },
+        ]);
+      }
+      const trimmed = record.sourceExcerpt.trim();
+      if (trimmed.length > MAX_NOTE_LENGTH) {
+        throw new GuideError(400, "VALIDATION_ERROR", [
+          { field: "uncertaintyFlags", message: `sourceExcerpt must not exceed ${MAX_NOTE_LENGTH} characters` },
+        ]);
+      }
+      sourceExcerpt = trimmed || null;
+    }
+    parsed.push({ field, kind: record.kind as GuideUncertaintyKind, sourceExcerpt });
+  }
+  return dedupeUncertaintyFlags(parsed);
+}
+
+function normalizeDraftUncertainty(
+  rawStrings: unknown,
+  rawFlags: unknown,
+): { uncertainty: string[]; uncertaintyFlags: GuideUncertaintyFlag[] } | null {
+  if (rawStrings === undefined && rawFlags === undefined) return null;
+  if (rawFlags !== undefined) {
+    const flags = parseUncertaintyFlagsInput(rawFlags);
+    return { uncertainty: flags.map(formatUncertaintyFlag), uncertaintyFlags: flags };
+  }
+  const strings = parseUncertaintyList(rawStrings);
+  const flags = dedupeUncertaintyFlags(strings.map(parseUncertaintyFlagString));
+  return { uncertainty: flags.map(formatUncertaintyFlag), uncertaintyFlags: flags };
 }
 
 function requireSafeInt(value: unknown, field: string, min: number, message: string): number {
@@ -135,14 +245,16 @@ export function validateSubmitNoteInput(value: unknown): {
   addressKey: string;
   rawText: string;
   clientRequestId: string | null;
+  sourceGuideId: string | null;
 } {
   const body = requireObject(value);
-  rejectUnknownKeys(body, ["location", "rawText", "clientRequestId"]);
+  rejectUnknownKeys(body, ["location", "rawText", "clientRequestId", "sourceGuideId"]);
 
   const errors: GuideFieldError[] = [];
   let location = "";
   let rawText = "";
   let clientRequestId: string | null = null;
+  let sourceGuideId: string | null = null;
 
   try {
     location = requireTrimmedString(body.location, "location", "Location", MAX_LOCATION_LENGTH);
@@ -172,6 +284,15 @@ export function validateSubmitNoteInput(value: unknown): {
     }
   }
 
+  if (body.sourceGuideId !== undefined && body.sourceGuideId !== null && body.sourceGuideId !== "") {
+    try {
+      sourceGuideId = requireTrimmedString(body.sourceGuideId, "sourceGuideId", "Source guide ID", 160);
+    } catch (err) {
+      if (err instanceof GuideError) errors.push(...err.errors);
+      else throw err;
+    }
+  }
+
   if (errors.length) {
     throw new GuideError(400, "VALIDATION_ERROR", errors);
   }
@@ -181,41 +302,60 @@ export function validateSubmitNoteInput(value: unknown): {
     addressKey: normalizeAddressKey(location),
     rawText,
     clientRequestId,
+    sourceGuideId,
   };
 }
 
 export function validatePrepareNoteInput(value: unknown): {
   simulateOutcome?: GuideSimulatedOutcome;
+  requestId?: string;
 } {
   if (value === undefined || value === null) return {};
   const body = requireObject(value);
-  rejectUnknownKeys(body, ["simulateOutcome"]);
-  if (body.simulateOutcome === undefined || body.simulateOutcome === null || body.simulateOutcome === "") {
-    return {};
+  rejectUnknownKeys(body, ["simulateOutcome", "requestId"]);
+
+  const result: { simulateOutcome?: GuideSimulatedOutcome; requestId?: string } = {};
+
+  if (body.simulateOutcome !== undefined && body.simulateOutcome !== null && body.simulateOutcome !== "") {
+    if (
+      typeof body.simulateOutcome !== "string" ||
+      !SIMULATED_OUTCOMES.includes(body.simulateOutcome as GuideSimulatedOutcome)
+    ) {
+      throw new GuideError(400, "VALIDATION_ERROR", [
+        { field: "simulateOutcome", message: "simulateOutcome must be one of: success, missing-fact, timeout" },
+      ]);
+    }
+    result.simulateOutcome = body.simulateOutcome as GuideSimulatedOutcome;
   }
-  if (
-    typeof body.simulateOutcome !== "string" ||
-    !SIMULATED_OUTCOMES.includes(body.simulateOutcome as GuideSimulatedOutcome)
-  ) {
-    throw new GuideError(400, "VALIDATION_ERROR", [
-      { field: "simulateOutcome", message: "simulateOutcome must be one of: success, missing-fact, timeout" },
-    ]);
+
+  if (body.requestId !== undefined && body.requestId !== null && body.requestId !== "") {
+    result.requestId = requireTrimmedString(
+      body.requestId,
+      "requestId",
+      "Preparation request ID",
+      MAX_CLIENT_REQUEST_ID_LENGTH,
+    );
   }
-  return { simulateOutcome: body.simulateOutcome as GuideSimulatedOutcome };
+
+  return result;
 }
 
 export function validateCreateManualDraftInput(value: unknown): {
   title: string;
   guidance: string;
   uncertainty: string[];
+  uncertaintyFlags: GuideUncertaintyFlag[];
 } {
   const body = requireObject(value);
-  rejectUnknownKeys(body, ["title", "guidance", "uncertainty"]);
+  rejectUnknownKeys(body, ["title", "guidance", "uncertainty", "uncertaintyFlags"]);
 
   const errors: GuideFieldError[] = [];
   let title = "";
   let guidance = "";
-  let uncertainty: string[] = [];
+  let normalizedUncertainty: { uncertainty: string[]; uncertaintyFlags: GuideUncertaintyFlag[] } = {
+    uncertainty: [],
+    uncertaintyFlags: [],
+  };
 
   try {
     title = requireTrimmedString(body.title, "title", "Guide title", MAX_TITLE_LENGTH);
@@ -232,7 +372,8 @@ export function validateCreateManualDraftInput(value: unknown): {
   }
 
   try {
-    uncertainty = parseUncertaintyList(body.uncertainty);
+    const resolved = normalizeDraftUncertainty(body.uncertainty, body.uncertaintyFlags);
+    if (resolved) normalizedUncertainty = resolved;
   } catch (err) {
     if (err instanceof GuideError) errors.push(...err.errors);
     else throw err;
@@ -241,7 +382,7 @@ export function validateCreateManualDraftInput(value: unknown): {
   if (errors.length) {
     throw new GuideError(400, "VALIDATION_ERROR", errors);
   }
-  return { title, guidance, uncertainty };
+  return { title, guidance, ...normalizedUncertainty };
 }
 
 export function validateUpdateDraftInput(value: unknown): {
@@ -249,9 +390,10 @@ export function validateUpdateDraftInput(value: unknown): {
   title?: string;
   guidance?: string;
   uncertainty?: string[];
+  uncertaintyFlags?: GuideUncertaintyFlag[];
 } {
   const body = requireObject(value);
-  rejectUnknownKeys(body, ["expectedRevision", "title", "guidance", "uncertainty"]);
+  rejectUnknownKeys(body, ["expectedRevision", "title", "guidance", "uncertainty", "uncertaintyFlags"]);
 
   const expectedRevision = requireSafeInt(
     body.expectedRevision,
@@ -265,6 +407,7 @@ export function validateUpdateDraftInput(value: unknown): {
     title?: string;
     guidance?: string;
     uncertainty?: string[];
+    uncertaintyFlags?: GuideUncertaintyFlag[];
   } = { expectedRevision };
 
   const errors: GuideFieldError[] = [];
@@ -284,13 +427,15 @@ export function validateUpdateDraftInput(value: unknown): {
       else throw err;
     }
   }
-  if (body.uncertainty !== undefined) {
-    try {
-      result.uncertainty = parseUncertaintyList(body.uncertainty);
-    } catch (err) {
-      if (err instanceof GuideError) errors.push(...err.errors);
-      else throw err;
+  try {
+    const resolved = normalizeDraftUncertainty(body.uncertainty, body.uncertaintyFlags);
+    if (resolved) {
+      result.uncertainty = resolved.uncertainty;
+      result.uncertaintyFlags = resolved.uncertaintyFlags;
     }
+  } catch (err) {
+    if (err instanceof GuideError) errors.push(...err.errors);
+    else throw err;
   }
 
   if (result.title === undefined && result.guidance === undefined && result.uncertainty === undefined) {

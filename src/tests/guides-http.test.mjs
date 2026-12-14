@@ -249,4 +249,56 @@ test("HTTP end-to-end flow: note retry -> timeout fallback -> manual draft -> ed
   assert.equal(oldLinkBody.guide.version, 2);
   assert.equal(oldLinkBody.guide.superseded, true);
   assert.equal(oldLinkBody.guide.supersededFromVersion, 1);
+
+  // 7. Review #1 regression: searching for a term unique to superseded PA4 guidance must NOT return stale PA4 guide.
+  legacyStore.push({
+    id: "pa4-guide:east-plaza",
+    hubId: "pa5-hub-a",
+    addressKey: "east plaza",
+    location: "East Plaza",
+    title: "East Plaza Access Guide",
+    guidance: "Use old kiosk gate only.",
+    version: 1,
+    publishedAt: "2026-11-30T00:00:00.000Z",
+    superseded: false,
+    supersededFromVersion: null,
+  });
+  const eastNote = await handlers.riderSubmitNote(
+    req("http://localhost/api/rider/guides/notes", {
+      actor: "rider",
+      method: "POST",
+      body: { location: "East Plaza", rawText: "Use new north loading bay.", sourceGuideId: "pa4-guide:east-plaza" },
+    }),
+  );
+  const eastNoteBody = await eastNote.json();
+  assert.equal(eastNoteBody.note.addressKey, "east plaza");
+  const eastDraftRes = await handlers.dispatchCreateManualDraft(
+    req(`http://localhost/api/dispatch/guides/notes/${eastNoteBody.note.id}/drafts`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: { title: "East Plaza Guide", guidance: "Use new north loading bay." },
+    }),
+    eastNoteBody.note.id,
+  );
+  const eastDraft = (await eastDraftRes.json()).draft;
+  await handlers.dispatchApproveDraft(
+    req(`http://localhost/api/dispatch/guides/drafts/${eastDraft.id}/approve`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: { expectedDraftRevision: 1, expectedPublishedVersion: 0 },
+    }),
+    eastDraft.id,
+  );
+
+  const staleTermSearch = await handlers.riderSearchGuides(
+    req("http://localhost/api/rider/guides?q=kiosk", { actor: "rider" }),
+  );
+  assert.equal(staleTermSearch.status, 200);
+  assert.deepEqual((await staleTermSearch.json()).guides, []);
+
+  const currentTermSearch = await handlers.riderSearchGuides(
+    req("http://localhost/api/rider/guides?q=north%20loading%20bay", { actor: "rider" }),
+  );
+  assert.equal(currentTermSearch.status, 200);
+  assert.equal((await currentTermSearch.json()).guides.length, 1);
 });

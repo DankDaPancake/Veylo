@@ -5,6 +5,7 @@ import { createFixtureNormalizationAdapter } from "../lib/guides/adapters/fixtur
 import { createFixtureGuideRepository } from "../lib/guides/adapters/fixture-repository.ts";
 import { createInMemoryGuideAuditLogger } from "../lib/guides/adapters/memory-audit.ts";
 import { canRiderReadGuide } from "../lib/guides/policy.ts";
+import { clearPendingNote, restorePendingNote, savePendingNote } from "../lib/guides/pending-note.ts";
 import { createGuideService } from "../lib/guides/service.ts";
 import { GuideError, normalizeAddressKey, sanitizeRiderReturnTo } from "../lib/guides/validation.ts";
 
@@ -406,4 +407,110 @@ test("N13 & N05 adversarial authorization matrix enforces 24+ negative role, act
   assert.equal(sanitizeRiderReturnTo("//evil.example"), "/rider/guides");
   assert.equal(sanitizeRiderReturnTo("/rider/../dispatch/guides"), "/rider/guides");
   assert.equal(sanitizeRiderReturnTo("/dispatch/guides"), "/rider/guides");
+});
+
+test("PR #47 regressions: audit rollback atomicity, canonical sourceGuideId, and user-scoped 401 recovery", async () => {
+  // 1. Throwing auditLogger rolls back publication cleanly so no guide publishes without an N18 audit record.
+  const repository = createFixtureGuideRepository({ contract, seedDefaultHub: true });
+  const normalizer = createFixtureNormalizationAdapter({ contract });
+  const baseAudit = createInMemoryGuideAuditLogger({ contract, seedFromContract: true });
+  let shouldFailAudit = true;
+  const flakyAudit = {
+    async record(event) {
+      if (shouldFailAudit) {
+        throw new Error("Audit store temporarily unavailable");
+      }
+      return baseAudit.record(event);
+    },
+    listByHub: (hubId) => baseAudit.listByHub(hubId),
+  };
+  const service = createGuideService({
+    repository,
+    normalizer,
+    auditLogger: flakyAudit,
+    clock: () => new Date(Date.UTC(2026, 11, 21, 7, 0, 0)),
+  });
+
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+  const rider = actorFromContract("pa5-rider-a");
+
+  // 2. Canonical sourceGuideId preserves seeded synthetic-atrium-a even when Rider displays "Atrium A".
+  const correction = await service.submitLocationNote(rider, {
+    location: "Atrium A",
+    rawText: "Cổng đông bảo trì, đi cổng bắc tạm thời.",
+    sourceGuideId: "pa5-guide-full",
+  });
+  assert.equal(correction.note.addressKey, "synthetic-atrium-a");
+
+  // Submitting with a changed location does NOT inherit the old guide's addressKey.
+  const differentPlace = await service.submitLocationNote(rider, {
+    location: "Atrium Z",
+    rawText: "Tòa nhà khác hoàn toàn.",
+    sourceGuideId: "pa5-guide-full",
+  });
+  assert.equal(differentPlace.note.addressKey, "atrium z");
+
+  const draftRes = await service.createManualDraft(dispatcher, correction.note.id, {
+    title: "Atrium A Access Guide",
+    guidance: "Cổng đông bảo trì, đi cổng bắc tạm thời.",
+  });
+
+  // Audit failure aborts approval cleanly without leaving draft APPROVED or publishing v2.
+  await assert.rejects(() =>
+    service.approveDraft(dispatcher, draftRes.draft.id, {
+      expectedDraftRevision: 1,
+      expectedPublishedVersion: 1,
+    }),
+  );
+  const retainedDraft = await repository.getDraftById("pa5-hub-a", draftRes.draft.id);
+  assert.equal(retainedDraft?.status, "UNAPPROVED");
+  assert.equal(retainedDraft?.revision, 1);
+  assert.equal(
+    (await repository.findCurrentPublishedGuideByAddress("pa5-hub-a", "synthetic-atrium-a"))?.version,
+    1,
+  );
+  assert.equal((await service.getPublishedGuide(rider, "pa5-guide-full")).version, 1);
+
+  // Once audit logger recovers, retrying approval with the original revision succeeds cleanly.
+  shouldFailAudit = false;
+  const recovered = await service.approveDraft(dispatcher, draftRes.draft.id, {
+    expectedDraftRevision: 1,
+    expectedPublishedVersion: 1,
+  });
+  assert.equal(recovered.publishedGuide.version, 2);
+  assert.equal(recovered.auditEvent.resourceId, recovered.publishedGuide.id);
+
+  // Old guide link pa5-guide-full now redirects to v2 with update notice.
+  const redirected = await service.getPublishedGuide(rider, "pa5-guide-full");
+  assert.equal(redirected.version, 2);
+  assert.equal(redirected.superseded, true);
+  assert.equal(redirected.supersededFromVersion, 1);
+
+  // 3. User-scoped pending note storage restores 401 interrupted submission only for the same user.
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => {
+      store.set(k, v);
+    },
+    removeItem: (k) => {
+      store.delete(k);
+    },
+  };
+  savePendingNote(mockStorage, rider.userId, {
+    location: "Atrium A",
+    rawText: "Cổng bắc mở 24/7",
+    clientRequestId: "retry-after-401",
+    sourceGuideId: "pa5-guide-full",
+  });
+  assert.equal(restorePendingNote(mockStorage, "pa5-rider-b"), null);
+  const restored = restorePendingNote(mockStorage, rider.userId);
+  assert.deepEqual(restored, {
+    location: "Atrium A",
+    rawText: "Cổng bắc mở 24/7",
+    clientRequestId: "retry-after-401",
+    sourceGuideId: "pa5-guide-full",
+  });
+  clearPendingNote(mockStorage, rider.userId);
+  assert.equal(restorePendingNote(mockStorage, rider.userId), null);
 });

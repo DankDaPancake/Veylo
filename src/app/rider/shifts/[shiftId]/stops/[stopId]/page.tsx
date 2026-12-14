@@ -19,6 +19,10 @@ export default async function StopPage({ params }: PageProps<"/rider/shifts/[shi
   </>;
   const { order, activeAttempt } = stop;
   const guide = await readMergedStopPreview(rider, order.deliveryAddress);
+  const noteHref =
+    `/rider/guides/notes?address=${encodeURIComponent(order.deliveryAddress)}` +
+    (guide ? `&guideId=${encodeURIComponent(guide.id)}` : "") +
+    `&returnTo=${encodeURIComponent(stopPath)}`;
   return <>
     <Link className={s.back} href={`/rider/shifts/${shiftId}`}>← Assigned stops</Link>
     <p className={s.label}>Stop {stop.sequence} · {order.orderCode}</p><h1>{order.deliveryAddress}</h1>
@@ -29,7 +33,7 @@ export default async function StopPage({ params }: PageProps<"/rider/shifts/[shi
       {order.note && <><dt>Order note</dt><dd>{order.note}</dd></>}
     </dl></details>
     {guide && <details className={s.card} open={!activeAttempt}><summary>Published location guide</summary><p>{guide.guidance}</p><Link className={s.back} href={`/rider/guides/${encodeURIComponent(guide.id)}?returnTo=${encodeURIComponent(stopPath)}`}>Open full guide</Link></details>}
-    <p><Link className={s.back} href={`/rider/guides/notes?address=${encodeURIComponent(order.deliveryAddress)}&returnTo=${encodeURIComponent(stopPath)}`}>Submit location note</Link></p>
+    <p><Link className={s.back} href={noteHref}>Submit location note</Link></p>
     {stop.lastOutcome && <section className={s.card} role="status"><h2>Last attempt</h2><p>{stop.lastOutcome === "SUCCESSFUL" ? "Delivered" : stop.lastOutcome === "FAILED" ? "Failed · awaiting Dispatcher resolution" : "Aborted"}</p></section>}
     <StartDelivery key={stop.id} shiftId={shiftId} stopId={stopId} shiftVersion={shift.version} stopVersion={stop.version}
       eligible={order.eligible} activeAttempt={activeAttempt && { id: activeAttempt.id, startedAt: activeAttempt.startedAt.toISOString(), arrivedAt: activeAttempt.arrivedAt?.toISOString() ?? null, state: activeAttempt.state }} />

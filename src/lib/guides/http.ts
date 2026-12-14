@@ -1,6 +1,6 @@
 import type { GuideService } from "./service.ts";
 import type { GuideActor, RiderPublishedGuideView } from "./types.ts";
-import { GuideError } from "./validation.ts";
+import { GuideError, normalizeAddressKey, validateSearchQuery } from "./validation.ts";
 
 export type GuideHttpDeps = {
   resolveActor: (headers: Headers) => Promise<GuideActor | null>;
@@ -36,19 +36,42 @@ async function handleAction(fn: () => Promise<Response>): Promise<Response> {
   }
 }
 
-export function mergeRiderGuideViews(
-  primary: RiderPublishedGuideView[],
-  legacy: RiderPublishedGuideView[],
+export function filterRiderGuideViews(
+  guides: readonly RiderPublishedGuideView[],
+  rawQuery: string,
 ): RiderPublishedGuideView[] {
-  const seenAddressKeys = new Set(primary.map((item) => item.addressKey));
-  const merged = [...primary];
-  for (const item of legacy) {
-    if (!seenAddressKeys.has(item.addressKey)) {
-      seenAddressKeys.add(item.addressKey);
+  const needle = rawQuery.trim().toLowerCase();
+  if (!needle) return [...guides];
+  return guides.filter(
+    (guide) =>
+      guide.location.toLowerCase().includes(needle) ||
+      guide.addressKey.toLowerCase().includes(needle) ||
+      guide.title.toLowerCase().includes(needle) ||
+      guide.guidance.toLowerCase().includes(needle),
+  );
+}
+
+/**
+ * Resolve precedence between current F06 guides and legacy PA4 PublishedGuide rows
+ * across the hub BEFORE applying search filtering so superseded PA4 guidance never
+ * resurfaces on terms removed in a newer F06 revision.
+ */
+export function mergeAndFilterRiderGuideViews(
+  primaryAll: readonly RiderPublishedGuideView[],
+  legacyAll: readonly RiderPublishedGuideView[],
+  rawQuery = "",
+): RiderPublishedGuideView[] {
+  const seenAddressKeys = new Set(primaryAll.map((item) => normalizeAddressKey(item.addressKey)));
+  const merged = [...primaryAll];
+  for (const item of legacyAll) {
+    const key = normalizeAddressKey(item.addressKey);
+    if (!seenAddressKeys.has(key)) {
+      seenAddressKeys.add(key);
       merged.push(item);
     }
   }
-  return merged.sort((a, b) => a.location.localeCompare(b.location) || a.id.localeCompare(b.id));
+  merged.sort((a, b) => a.location.localeCompare(b.location) || a.id.localeCompare(b.id));
+  return filterRiderGuideViews(merged, rawQuery);
 }
 
 export function createGuideHttpHandlers({
@@ -61,13 +84,14 @@ export function createGuideHttpHandlers({
     riderSearchGuides(request: Request) {
       return handleAction(async () => {
         const actor = await resolveActor(request.headers);
-        const query = new URL(request.url).searchParams.get("q") ?? "";
-        const guides = await service.searchPublishedGuides(actor, query);
+        const rawQuery = new URL(request.url).searchParams.get("q") ?? "";
+        const query = validateSearchQuery(rawQuery);
+        const primaryAll = await service.searchPublishedGuides(actor, "");
         if (!listLegacyGuides || !actor?.hubId) {
-          return Response.json({ guides });
+          return Response.json({ guides: filterRiderGuideViews(primaryAll, query) });
         }
-        const legacy = await listLegacyGuides(actor.hubId, query);
-        return Response.json({ guides: mergeRiderGuideViews(guides, legacy) });
+        const legacyAll = await listLegacyGuides(actor.hubId, "");
+        return Response.json({ guides: mergeAndFilterRiderGuideViews(primaryAll, legacyAll, query) });
       });
     },
 
@@ -98,7 +122,9 @@ export function createGuideHttpHandlers({
       return handleAction(async () => {
         const actor = await resolveActor(request.headers);
         const body = await readJsonBody(request, false);
-        const result = await service.submitLocationNote(actor, body);
+        const result = await service.submitLocationNote(actor, body, {
+          resolveCanonicalGuide: findLegacyGuideById,
+        });
         return Response.json(result, { status: result.created ? 201 : 200 });
       });
     },
@@ -115,7 +141,9 @@ export function createGuideHttpHandlers({
       return handleAction(async () => {
         const actor = await resolveActor(request.headers);
         const body = await readJsonBody(request, true);
-        const result = await service.prepareDraftFromNote(actor, noteId, body);
+        const result = await service.prepareDraftFromNote(actor, noteId, body, {
+          signal: request.signal,
+        });
         return Response.json(result, { status: result.draft ? 201 : 200 });
       });
     },

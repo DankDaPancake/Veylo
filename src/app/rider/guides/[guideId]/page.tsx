@@ -80,7 +80,7 @@ export default async function RiderGuideDetailPage({ params, searchParams }: Pag
       <div className="flex flex-wrap gap-4">
         <Link
           className={s.back}
-          href={`/rider/guides/notes?address=${encodeURIComponent(guide.location)}&returnTo=${encodeURIComponent(returnTo)}`}
+          href={`/rider/guides/notes?address=${encodeURIComponent(guide.location)}&guideId=${encodeURIComponent(guide.id)}&returnTo=${encodeURIComponent(returnTo)}`}
         >
           Submit location note
         </Link>

@@ -1,11 +1,13 @@
 import "server-only";
+import { OPENROUTER_CHAT_ENDPOINT } from "@/lib/ai/note-normalization/runtime-config";
 import { getPrisma } from "@/lib/db";
 import { loadPa5ContractFixture } from "./adapters/contract-fixture.ts";
+import { createF07NormalizationAdapter } from "./adapters/f07-normalizer.ts";
 import { createFixtureNormalizationAdapter } from "./adapters/fixture-normalizer.ts";
 import { createFixtureGuideRepository, type FixtureRepositoryHandle } from "./adapters/fixture-repository.ts";
 import { createInMemoryGuideAuditLogger } from "./adapters/memory-audit.ts";
 import { resolveGuideActor } from "./auth.ts";
-import { createGuideHttpHandlers, mergeRiderGuideViews } from "./http.ts";
+import { createGuideHttpHandlers, mergeAndFilterRiderGuideViews } from "./http.ts";
 import { assertActiveRider, toRiderPublishedGuideView } from "./policy.ts";
 import { createGuideService, type GuideService } from "./service.ts";
 import type { GuideActor, GuideAuditLogger, GuideNormalizationAdapter, RiderPublishedGuideView } from "./types.ts";
@@ -26,11 +28,22 @@ const globalForGuides = globalThis as typeof globalThis & {
   __veyloGuideRuntime?: GuideRuntimeContainer;
 };
 
+function selectNormalizationAdapter(): GuideNormalizationAdapter {
+  const mode = process.env.VEYLO_F07_MODE?.trim().toLowerCase();
+  if (mode === "fixture") {
+    return createFixtureNormalizationAdapter({ contract: loadPa5ContractFixture() });
+  }
+  return createF07NormalizationAdapter({
+    endpoint: process.env.VEYLO_F07_ENDPOINT?.trim() || OPENROUTER_CHAT_ENDPOINT,
+    ...(process.env.OPENROUTER_API_KEY !== undefined ? { apiKey: process.env.OPENROUTER_API_KEY } : {}),
+  });
+}
+
 function getRuntimeContainer(): GuideRuntimeContainer {
   if (!globalForGuides.__veyloGuideRuntime) {
     const contract = loadPa5ContractFixture();
     const repository = createFixtureGuideRepository({ contract, seedDefaultHub: true });
-    const normalizer = createFixtureNormalizationAdapter({ contract });
+    const normalizer = selectNormalizationAdapter();
     const auditLogger = createInMemoryGuideAuditLogger({ contract, seedFromContract: true });
     const service = createGuideService({ repository, normalizer, auditLogger });
 
@@ -62,7 +75,7 @@ export async function ensureOperatingHubSeeded(hubId: string | null | undefined)
       runtime.repository.seedOperatingHub(hubId);
     }
   } catch {
-    // Allow Phase 1 fixture mode to remain functional even if DB lookup is unavailable.
+    // Allow fixture/in-memory mode to remain functional even if DB lookup is unavailable.
   }
 }
 
@@ -172,12 +185,13 @@ export function getPhase1GuideHttpHandlers() {
 export async function readMergedRiderGuides(actor: GuideActor | null, rawQuery = ""): Promise<RiderPublishedGuideView[]> {
   const rider = assertActiveRider(actor);
   await ensureOperatingHubSeeded(rider.hubId);
+  const query = validateSearchQuery(rawQuery);
   const runtime = getRuntimeContainer();
-  const [primary, legacy] = await Promise.all([
-    runtime.service.searchPublishedGuides(rider, rawQuery),
-    listLegacyGuidesForHub(rider.hubId, rawQuery),
+  const [primaryAll, legacyAll] = await Promise.all([
+    runtime.service.searchPublishedGuides(rider, ""),
+    listLegacyGuidesForHub(rider.hubId, ""),
   ]);
-  return mergeRiderGuideViews(primary, legacy);
+  return mergeAndFilterRiderGuideViews(primaryAll, legacyAll, query);
 }
 
 export async function readMergedRiderGuideById(actor: GuideActor | null, rawGuideId: string): Promise<RiderPublishedGuideView> {

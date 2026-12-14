@@ -48,6 +48,17 @@ export type DispatcherGuideQueuePayload = {
   auditEvents: GuideAuditRecord[];
 };
 
+export type SubmitNoteOptions = {
+  resolveCanonicalGuide?: (
+    hubId: string,
+    guideId: string,
+  ) => Promise<{ hubId: string; addressKey: string; location: string } | null>;
+};
+
+export type PrepareDraftOptions = {
+  signal?: AbortSignal;
+};
+
 export type GuideService = ReturnType<typeof createGuideService>;
 
 export function createGuideService({
@@ -57,16 +68,34 @@ export function createGuideService({
   clock = () => new Date(),
 }: GuideServiceDeps) {
   const nowIso = () => clock().toISOString();
+  let prepSeq = 0;
 
   return {
-    async submitLocationNote(actor: GuideActor | null, input: unknown) {
+    async submitLocationNote(actor: GuideActor | null, input: unknown, options?: SubmitNoteOptions) {
       const rider = assertActiveRider(actor);
       const valid = validateSubmitNoteInput(input);
+      let resolvedAddressKey = valid.addressKey;
+
+      if (valid.sourceGuideId) {
+        const repoGuide = await repository.findPublishedGuideById(rider.hubId, valid.sourceGuideId);
+        const canonical =
+          repoGuide ??
+          (options?.resolveCanonicalGuide ? await options.resolveCanonicalGuide(rider.hubId, valid.sourceGuideId) : null);
+
+        if (
+          canonical &&
+          canonical.hubId === rider.hubId &&
+          normalizeAddressKey(canonical.location) === valid.addressKey
+        ) {
+          resolvedAddressKey = canonical.addressKey;
+        }
+      }
+
       // Persist raw field note strictly before any AI preparation runs (FR-06-2).
       return repository.createRawNote({
         hubId: rider.hubId,
         location: valid.location,
-        addressKey: valid.addressKey,
+        addressKey: resolvedAddressKey,
         authorId: rider.userId,
         rawText: valid.rawText,
         clientRequestId: valid.clientRequestId,
@@ -128,14 +157,45 @@ export function createGuideService({
       };
     },
 
-    async prepareDraftFromNote(actor: GuideActor | null, rawNoteId: unknown, rawBody?: unknown) {
+    async prepareDraftFromNote(
+      actor: GuideActor | null,
+      rawNoteId: unknown,
+      rawBody?: unknown,
+      options?: PrepareDraftOptions,
+    ) {
       const dispatcher = assertActiveDispatcher(actor);
       const noteId = validateResourceId(rawNoteId, "noteId");
-      const { simulateOutcome } = validatePrepareNoteInput(rawBody);
+      const { simulateOutcome, requestId: explicitRequestId } = validatePrepareNoteInput(rawBody);
+
+      if (normalizer.mode === "live" && simulateOutcome !== undefined) {
+        throw new GuideError(400, "VALIDATION_ERROR", [
+          { field: "simulateOutcome", message: "simulateOutcome is only permitted in fixture mode" },
+        ]);
+      }
+
       const note = await repository.getRawNoteById(dispatcher.hubId, noteId);
       if (!note) {
         throw new GuideError(404, "NOTE_NOT_FOUND", [{ field: "noteId", message: "Location raw note not found in this hub" }]);
       }
+
+      if (explicitRequestId) {
+        const existingPrep = await repository.findPreparationByRequestId(dispatcher.hubId, note.id, explicitRequestId);
+        if (existingPrep) {
+          const existingDraft = existingPrep.draftId
+            ? await repository.getDraftById(dispatcher.hubId, existingPrep.draftId)
+            : null;
+          return {
+            note,
+            preparation: existingPrep,
+            draft: existingDraft,
+            manualFallbackRequired: existingPrep.manualFallback || !existingDraft,
+            replayed: true,
+          };
+        }
+      }
+
+      prepSeq += 1;
+      const requestId = explicitRequestId ?? `prep-${prepSeq}`;
 
       let result: GuideNormalizationResult;
       try {
@@ -145,11 +205,15 @@ export function createGuideService({
           location: note.location,
           addressKey: note.addressKey,
           rawText: note.rawText,
+          requestId,
           simulateOutcome,
+          signal: options?.signal,
         });
       } catch {
         result = {
           outcome: "unavailable",
+          errorCode: "PROVIDER_ERROR",
+          elapsedMs: 0,
           mode: normalizer.mode,
           draft: null,
           manualFallback: true,
@@ -171,20 +235,25 @@ export function createGuideService({
           guidance: result.draft.guidance,
           facts: result.draft.facts,
           uncertainty: result.draft.uncertainty,
+          uncertaintyFlags: result.draft.uncertaintyFlags,
           actorId: dispatcher.userId,
           now: timestamp,
         });
       }
 
       const preparation = await repository.recordPreparation({
+        requestId,
         noteId: note.id,
         hubId: dispatcher.hubId,
         adapterName: normalizer.name,
         mode: result.mode,
         outcome: result.outcome,
+        errorCode: result.errorCode,
+        elapsedMs: result.elapsedMs,
         draftId: draft ? draft.id : null,
         manualFallback: result.manualFallback,
         uncertainty: result.draft ? [...result.draft.uncertainty] : [],
+        uncertaintyFlags: result.draft ? structuredClone(result.draft.uncertaintyFlags) : [],
         errorMessage: result.errorMessage,
         preparedAt: timestamp,
       });
@@ -194,6 +263,7 @@ export function createGuideService({
         preparation,
         draft,
         manualFallbackRequired: result.manualFallback || !draft,
+        replayed: false,
       };
     },
 
@@ -216,6 +286,7 @@ export function createGuideService({
         guidance: valid.guidance,
         facts: [],
         uncertainty: valid.uncertainty,
+        uncertaintyFlags: valid.uncertaintyFlags,
         actorId: dispatcher.userId,
         now: nowIso(),
       });
@@ -234,6 +305,7 @@ export function createGuideService({
         title: valid.title,
         guidance: valid.guidance,
         uncertainty: valid.uncertainty,
+        uncertaintyFlags: valid.uncertaintyFlags,
         actorId: dispatcher.userId,
         now: nowIso(),
       });
@@ -246,31 +318,17 @@ export function createGuideService({
       const valid = validateApproveDraftInput(rawBody);
       const timestamp = nowIso();
 
-      const approved = await repository.approveDraftAndPublish({
-        hubId: dispatcher.hubId,
-        draftId,
-        expectedDraftRevision: valid.expectedDraftRevision,
-        expectedPublishedVersion: valid.expectedPublishedVersion,
-        reviewerId: dispatcher.userId,
-        now: timestamp,
-      });
-
-      const auditEvent = await auditLogger.record({
-        action: "guide-publication",
-        actorId: dispatcher.userId,
-        hubId: dispatcher.hubId,
-        resourceId: approved.publishedGuide.id,
-        occurredAt: timestamp,
-        metadata: {
-          guideVersion: approved.publishedGuide.version,
-          addressKey: approved.publishedGuide.addressKey,
-          sourceNoteId: approved.publishedGuide.sourceNoteId,
-          sourceDraftId: approved.publishedGuide.sourceDraftId,
-          sourceDraftRevision: approved.publishedGuide.sourceDraftRevision,
+      return repository.approveDraftAndPublish(
+        {
+          hubId: dispatcher.hubId,
+          draftId,
+          expectedDraftRevision: valid.expectedDraftRevision,
+          expectedPublishedVersion: valid.expectedPublishedVersion,
+          reviewerId: dispatcher.userId,
+          now: timestamp,
         },
-      });
-
-      return { ...approved, auditEvent };
+        (event) => auditLogger.record(event),
+      );
     },
 
     async rejectDraft(actor: GuideActor | null, rawDraftId: unknown, rawBody: unknown) {

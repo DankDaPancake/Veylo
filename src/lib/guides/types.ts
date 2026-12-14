@@ -40,6 +40,14 @@ export type StructuredGuideFact = {
   sourceExcerpt: string;
 };
 
+export type GuideUncertaintyKind = "missing" | "ambiguous";
+
+export type GuideUncertaintyFlag = {
+  field: string;
+  kind: GuideUncertaintyKind;
+  sourceExcerpt: string | null;
+};
+
 export type GuideDraftOrigin = "AI" | "MANUAL";
 export type GuideDraftStatus = "UNAPPROVED" | "APPROVED" | "REJECTED";
 export type GuidePreparationOutcome =
@@ -47,6 +55,10 @@ export type GuidePreparationOutcome =
   | "missing-fact"
   | "timeout"
   | "invalid-json"
+  | "invalid-input"
+  | "provider-unavailable"
+  | "provider-error"
+  | "cancelled"
   | "quota-exhausted"
   | "unavailable";
 
@@ -54,14 +66,18 @@ export type GuideSimulatedOutcome = "success" | "missing-fact" | "timeout";
 
 export type GuidePreparationRecord = {
   id: string;
+  requestId: string;
   noteId: string;
   hubId: string;
   adapterName: string;
   mode: "fixture" | "live";
   outcome: GuidePreparationOutcome;
+  errorCode: string | null;
+  elapsedMs: number | null;
   draftId: string | null;
   manualFallback: boolean;
   uncertainty: string[];
+  uncertaintyFlags: GuideUncertaintyFlag[];
   errorMessage: string | null;
   preparedAt: string;
 };
@@ -79,6 +95,7 @@ export type GuideDraft = {
   guidance: string;
   facts: StructuredGuideFact[];
   uncertainty: string[];
+  uncertaintyFlags: GuideUncertaintyFlag[];
   revision: number;
   createdById: string;
   updatedById: string;
@@ -154,6 +171,7 @@ export type CreateDraftRepoInput = {
   guidance: string;
   facts: StructuredGuideFact[];
   uncertainty: string[];
+  uncertaintyFlags: GuideUncertaintyFlag[];
   actorId: string;
   now: string;
 };
@@ -165,6 +183,7 @@ export type UpdateDraftRepoInput = {
   title?: string;
   guidance?: string;
   uncertainty?: string[];
+  uncertaintyFlags?: GuideUncertaintyFlag[];
   actorId: string;
   now: string;
 };
@@ -191,6 +210,7 @@ export type GuideRepository = {
   createRawNote(input: CreateRawNoteRepoInput): Promise<{ created: boolean; note: LocationRawNote }>;
   getRawNoteById(hubId: string, noteId: string): Promise<LocationRawNote | null>;
   listRawNotes(hubId: string): Promise<LocationRawNote[]>;
+  findPreparationByRequestId(hubId: string, noteId: string, requestId: string): Promise<GuidePreparationRecord | null>;
   recordPreparation(input: Omit<GuidePreparationRecord, "id">): Promise<GuidePreparationRecord>;
   listPreparations(hubId: string): Promise<GuidePreparationRecord[]>;
   listPreparationsByNote(hubId: string, noteId: string): Promise<GuidePreparationRecord[]>;
@@ -198,11 +218,15 @@ export type GuideRepository = {
   getDraftById(hubId: string, draftId: string): Promise<GuideDraft | null>;
   listDrafts(hubId: string): Promise<GuideDraft[]>;
   updateDraft(input: UpdateDraftRepoInput): Promise<GuideDraft>;
-  approveDraftAndPublish(input: ApproveDraftRepoInput): Promise<{
+  approveDraftAndPublish(
+    input: ApproveDraftRepoInput,
+    recordAudit: (event: GuideAuditEventInput) => Promise<GuideAuditRecord>,
+  ): Promise<{
     draft: GuideDraft;
     decision: GuideReviewDecision;
     publishedGuide: PublishedLocationGuide;
     supersededGuide: PublishedLocationGuide | null;
+    auditEvent: GuideAuditRecord;
   }>;
   rejectDraft(input: RejectDraftRepoInput): Promise<{
     draft: GuideDraft;
@@ -221,11 +245,15 @@ export type GuideNormalizationRequest = {
   location: string;
   addressKey: string;
   rawText: string;
+  requestId?: string;
   simulateOutcome?: GuideSimulatedOutcome;
+  signal?: AbortSignal;
 };
 
 export type GuideNormalizationResult = {
   outcome: GuidePreparationOutcome;
+  errorCode: string | null;
+  elapsedMs: number | null;
   mode: "fixture" | "live";
   draft: {
     visibility: "dispatcher-review";
@@ -233,6 +261,7 @@ export type GuideNormalizationResult = {
     guidance: string;
     facts: StructuredGuideFact[];
     uncertainty: string[];
+    uncertaintyFlags: GuideUncertaintyFlag[];
   } | null;
   manualFallback: boolean;
   publicationChanged: false;
