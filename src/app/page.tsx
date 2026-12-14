@@ -7,7 +7,7 @@ import { AccountControl } from "./account-control";
 export default async function Home() {
   const requestHeaders = await headers();
   const canManage = demoAccountsEnabled() && process.env.BETTER_AUTH_SECRET && process.env.BETTER_AUTH_URL &&
-    (await requireStaffRole(requestHeaders, "ADMIN")).ok;
+    await requireStaffRole(requestHeaders, "ADMIN").then(access => access.ok).catch(() => false);
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-6 py-10 sm:px-12">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/20 pb-6">

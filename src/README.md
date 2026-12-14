@@ -96,13 +96,14 @@ Use the PA5 storage procedure above on a disposable loopback `veylo_demo` databa
 
 An active Administrator may operate without a hub. Dispatchers and Riders need a hub. The account form creates a credential with an initial password. Edit changes the role and hub. Deactivation requires confirmation and revokes all target sessions. An Administrator cannot change their own role or deactivate themselves. Resolve a Rider's draft and published shifts before changing their assignment or deactivating them.
 
-`/admin/hub` edits only the configured hub's name and optional service area. `/admin/audit` shows that hub's events and hubless staff operations. Filter by exact actor ID, action and inclusive ICT dates. Missing or unknown hub codes block both views and hub writes. Staff and hub changes commit with their audit records. The tests below temporarily change a fixture code and install a test-only failing constraint for rollback verification; use a fresh, disposable cluster with no concurrent users. Discard it after testing.
+`/admin/hub` edits only the configured hub's name and optional service area. `/admin/audit` shows that hub's events and hubless staff operations. Filter by exact actor ID, action and inclusive ICT dates. The UI links to **Older events** after 100 results when another page exists; the API returns a JSON array and a `Link: rel="next"` header when more results are available. Missing or unknown hub codes block both views and hub writes. Staff and hub changes commit with their audit records. The tests below temporarily change a fixture code and install a test-only failing constraint for rollback verification; use a fresh, disposable cluster with no concurrent users. Discard it after testing.
 
 From `src`, start the local app using the setup below. In another terminal set `VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_TEST_URL` and the same local database URL. The integration tests create synthetic rows, including shifts for assignment and history checks. Use a disposable database. The browser test requires local Chrome.
 
 ```powershell
 node --test tests/admin-policy.test.mjs
 node --env-file=.env --test --test-concurrency=1 tests/admin.integration.mjs tests/admin.browser.mjs
+node --env-file=.env --conditions=react-server --test tests/publication-audit.integration.ts
 ```
 
 See the [UC02 case sheet](../docs/test/PA5-UC02-cases.md) and [supplemental UC03–UC04 cases](../docs/test/PA5-UC03-UC04-cases.md) for the manual QA handoff.
@@ -117,6 +118,7 @@ node --env-file=.env node_modules/prisma/build/index.js validate
 npm run db:migrate
 $env:VEYLO_ENABLE_DEMO_SEED='1'
 npm run db:seed
+npm run db:seed:pa4
 npm run db:check
 npm run build
 npm run start

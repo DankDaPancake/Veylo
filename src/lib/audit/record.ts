@@ -5,6 +5,18 @@ export const staffActions = ["staff-created", "staff-updated", "staff-deactivate
 type Event = { resourceId: string } & (
   | { resourceType: "User"; action: typeof staffActions[number]; hubId: string | null }
   | { resourceType: "Hub"; action: "hub-updated"; hubId: string }
+  | {
+    resourceType: "GuidePublication";
+    action: "guide-publication";
+    hubId: string;
+    metadata?: {
+      guideVersion: number;
+      addressKey: string;
+      sourceNoteId: string;
+      sourceDraftId: string;
+      sourceDraftRevision: number;
+    };
+  }
 );
 
 export async function recordAudit(tx: Prisma.TransactionClient, actorId: string, event: Event) {

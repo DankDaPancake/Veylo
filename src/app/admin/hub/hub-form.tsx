@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { readHub } from "@/lib/admin/hub";
 
@@ -11,17 +11,26 @@ export function HubForm({ hub }: { hub: Awaited<ReturnType<typeof readHub>> }) {
   const [name, setName] = useState(hub.name);
   const [area, setArea] = useState(hub.serviceArea ?? "");
   const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<{ field?: string; message: string }>();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
     setPending(true);
     setError(undefined);
     setSaved(false);
+    let reloading = false;
     try {
       const response = await fetch("/api/admin/hub", { method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, serviceArea: area }) });
+      if (response.status === 401 || response.status === 403) {
+        window.location.reload();
+        reloading = true;
+        return;
+      }
       const result = await response.json();
       if (!response.ok) {
         setError({ field: result.field, message: result.message ?? "Unable to save settings. Check your access and try again." });
@@ -34,7 +43,10 @@ export function HubForm({ hub }: { hub: Awaited<ReturnType<typeof readHub>> }) {
     } catch {
       setError({ message: "Could not confirm the save. Reload to check the current settings." });
     } finally {
-      setPending(false);
+      if (!reloading) {
+        submitting.current = false;
+        setPending(false);
+      }
     }
   }
   return <form onSubmit={submit} onChange={() => { setSaved(false); setError(undefined); }}

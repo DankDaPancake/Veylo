@@ -11,13 +11,13 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   return adminWorkspace("audit", async () => {
     const query = await searchParams;
     const params = new URLSearchParams();
-    for (const key of Object.keys(filters)) {
+    for (const key of [...Object.keys(filters), "cursor"]) {
       const input = query[key];
       // Match URLSearchParams.get() on the audit API for repeated keys.
       const value = Array.isArray(input) ? input[0] : input;
       if (typeof value === "string") params.set(key, value);
     }
-    const rows = await listAudit(params).catch(error => {
+    const page = await listAudit(params).catch(error => {
       if (error instanceof AccountError && error.status === 400) return error.message;
       throw error;
     });
@@ -31,14 +31,18 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
         <button className="rounded-lg bg-emerald-800 px-5 py-3 text-sm text-white">Filter</button>
         <Link href="/admin/audit" className="py-3 text-sm text-emerald-800 underline">Clear filters</Link>
       </form>
-      {typeof rows === "string" ? <p role="alert" className="text-red-800">{rows}</p> :
-        !rows.length ? <p role="status">No matching events.</p> :
+      {typeof page === "string" ? <p role="alert" className="text-red-800">{page}</p> :
+        !page.rows.length ? <p role="status">No matching events.</p> : <>
           <ol className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
-            {rows.map(row => <li key={row.id} className="grid gap-2 p-4 text-sm break-all sm:grid-cols-2">
+            {page.rows.map(row => <li key={row.id} className="grid gap-2 p-4 text-sm break-all sm:grid-cols-2">
               <strong>{row.action}</strong><time dateTime={row.occurredAt.toISOString()}>{clock.format(row.occurredAt)}</time>
               <span>Actor ID: {row.actorId}</span><span>{row.resourceType}: {row.resourceId}</span>
             </li>)}
-          </ol>}
+          </ol>
+          {page.next && <Link href={`/admin/audit?${page.next}`} className="mt-4 inline-block text-sm text-emerald-800 underline">
+            Older events
+          </Link>}
+        </>}
     </>;
   });
 }

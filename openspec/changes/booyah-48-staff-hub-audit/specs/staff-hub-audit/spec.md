@@ -106,6 +106,11 @@ An authorized Administrator SHALL inspect and filter audit history without modif
 - **WHEN** the Administrator filters by actor ID, action or inclusive ICT dates
 - **THEN** only matching operating-hub events and hubless staff administration events appear, newest first with ID as tie-breaker, including resource identity but excluding raw metadata
 
+#### Scenario: Continue to older audit events
+- **WHEN** the filtered results exceed 100 entries
+- **THEN** the view shows up to 100 events with an Older events link, and the API returns a JSON array of up to 100 events and a `Link` header with `rel="next"` using the same filters and an exclusive timestamp-and-ID cursor
+- **AND** an invalid cursor returns an actionable error in the view or `400 INVALID_CURSOR` in the API
+
 #### Scenario: Invalid range or empty results
 - **WHEN** a filter supplies an invalid date range or a valid query matches no events
 - **THEN** the view shows a date error or a clearable empty state respectively and recorded history remains unchanged

@@ -312,4 +312,48 @@ test("UC03/04 operating hub, atomic audit and scoped ICT filters", async t => {
   for (const url of ["audit?from=2026-02-30", "audit?from=2026-01-02&to=2026-01-01"]) {
     assert.equal((await get(url)).status, 400);
   }
+
+  const stamp = new Date("2021-01-02T00:00:00Z");
+  const pageRows = Array.from({ length: 101 }, (_, i) => ({
+    ...rows[1], id: `${actorId}-page-${String(i).padStart(3, "0")}`, occurredAt: stamp, resourceId: randomUUID(),
+  }));
+  const olderStaff = { ...pageRows[0], id: `${actorId}-older`, hubId: null, occurredAt: new Date(stamp.getTime() - 1), resourceId: randomUUID() };
+  const paged = `audit?from=2021-01-02&to=2021-01-02&actorId=${actorId}&action=${action}`;
+  await db.auditEvent.createMany({ data: pageRows.slice(1) });
+  const exact = await get(paged);
+  assert.equal(exact.status, 200);
+  assert.equal((await exact.json()).length, 100);
+  assert.equal(exact.headers.get("Link"), null);
+  await db.auditEvent.createMany({ data: [olderStaff, pageRows[0], { ...pageRows[0], id: `${actorId}-outside`, hubId: other.id }] });
+  const first = await get(`${paged}&action=ignored`);
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("Cache-Control"), "private, no-store");
+  assert.deepEqual((await first.json()).map(event => event.id), pageRows.slice(1).reverse().map(event => event.id));
+  const next = first.headers.get("Link")?.match(/^<([^>]+)>; rel="next"$/)?.[1];
+  assert.ok(next?.startsWith("/api/admin/audit?"));
+  const firstPage = await request(admin, "GET", undefined, `/admin/${paged}`);
+  assert.equal(firstPage.status, 200);
+  const firstHtml = await firstPage.text();
+  const olderLink = firstHtml.match(/href="(\/admin\/audit\?[^"\s]+)">Older events<\/a>/)?.[1]?.replaceAll("&amp;", "&");
+  assert.equal(olderLink, next.replace("/api/admin/", "/admin/"));
+  await db.auditEvent.create({ data: { ...pageRows[0], id: `${actorId}-newer`, occurredAt: new Date(stamp.getTime() + 1) } });
+  const second = await get(next.slice("/api/admin/".length));
+  assert.equal(second.status, 200);
+  assert.deepEqual((await second.json()).map(event => event.id), [pageRows[0].id, olderStaff.id]);
+  assert.equal(second.headers.get("Link"), null);
+  const older = await request(admin, "GET", undefined, olderLink);
+  assert.equal(older.status, 200);
+  const olderHtml = await older.text();
+  assert.ok(olderHtml.includes(pageRows[0].resourceId));
+  assert.ok(olderHtml.includes(olderStaff.resourceId));
+  assert.ok(!olderHtml.includes(pageRows[1].resourceId));
+  assert.doesNotMatch(olderHtml, />Older events<\/a>/);
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const malformedUtf8 = Buffer.from(JSON.stringify([stamp, "!"]));
+  malformedUtf8[malformedUtf8.indexOf(0x21)] = 0xff;
+  for (const cursor of ["bad!", encode(["not-a-date", "id"]), encode([stamp, ""]), encode([stamp, "\0"]), malformedUtf8.toString("base64url")]) {
+    const invalid = await get(`${paged}&cursor=${cursor}`);
+    assert.equal(invalid.status, 400);
+    assert.equal((await invalid.json()).code, "INVALID_CURSOR");
+  }
 });

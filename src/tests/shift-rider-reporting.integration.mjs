@@ -124,19 +124,14 @@ test("UC19 on a seeded app and real PostgreSQL", async (t) => {
     return response.text();
   };
 
-  await t.test("anonymous requests redirect, Rider and Administrator receive 403", async subtest => {
+  await t.test("anonymous requests redirect, Rider and Administrator receive 403", async () => {
     const anonymous = await request(path(), "");
     assert.equal(anonymous.status, 307);
     assert.match(anonymous.headers.get("location"), /^\/sign-in\?next=/);
-    // The legacy Rider needs a hub to sign in before report authorization is tested.
     const where = { email: "rider@example.test" };
-    const { hubId } = await db.user.findUniqueOrThrow({ where });
-    if (!hubId) {
-      await db.user.update({ where, data: { hubId: dispatcher.hubId } });
-      subtest.after(async () => { await db.user.update({ where, data: { hubId } }); });
-    }
-    for (const unauthorized of [where.email, "admin@example.test"]) {
+    for (const unauthorized of ["rider-a@example.test", "admin@example.test"]) {
       const denied = await request(path(), await login(unauthorized));
+      assert.equal((await db.user.findUniqueOrThrow({ where })).hubId, null, "The PA3 Rider fixture must stay hubless during the test");
       assert.equal(denied.status, 403);
       assert.doesNotMatch(await denied.text(), /Fixture Rider One/);
     }

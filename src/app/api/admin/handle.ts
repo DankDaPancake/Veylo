@@ -2,8 +2,10 @@ import { demoAccountsEnabled } from "@/lib/admin/accounts";
 import { AccountError } from "@/lib/admin/policy";
 import { requireStaffRole } from "@/lib/auth/require-hub-role";
 
-function json(data: unknown, status = 200) {
-  return Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+export function json(data: unknown, status = 200, headers?: HeadersInit) {
+  const responseHeaders = new Headers(headers);
+  responseHeaders.set("Cache-Control", "private, no-store");
+  return Response.json(data, { status, headers: responseHeaders });
 }
 
 export async function handle(request: Request, run: (actorId: string, body: unknown) => Promise<unknown>) {
@@ -11,7 +13,10 @@ export async function handle(request: Request, run: (actorId: string, body: unkn
     const access = await requireStaffRole(request.headers, "ADMIN");
     if (!access.ok) return json({ code: access.code }, access.status);
     if (!demoAccountsEnabled()) return json({ code: "DEMO_ONLY" }, 403);
-    if (request.method === "GET") return json(await run(access.userId, undefined));
+    if (request.method === "GET") {
+      const result = await run(access.userId, undefined);
+      return result instanceof Response ? result : json(result);
+    }
     if (request.headers.get("origin") !== new URL(process.env.BETTER_AUTH_URL!).origin) {
       return json({ code: "FORBIDDEN" }, 403);
     }
