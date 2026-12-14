@@ -1,4 +1,5 @@
 import "server-only";
+import { recordAudit } from "@/lib/audit/record";
 import { maxFailedAttempts } from "@/lib/delivery/rules";
 import { getPrisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -192,7 +193,7 @@ export async function resolveFailure(actor: HubActor, attemptId: string, value: 
       where: { id: order.id },
       data: { status: decision === "TERMINAL_CLOSE" ? "CLOSED" : "NEW", version: { increment: 1 } },
     });
-    return tx.failureResolution.create({
+    const resolution = await tx.failureResolution.create({
       data: {
         attemptId,
         dispatcherId: actor.userId,
@@ -201,5 +202,12 @@ export async function resolveFailure(actor: HubActor, attemptId: string, value: 
         reason: decision === "TERMINAL_CLOSE" ? note : null,
       },
     });
+    if (destinationStopId) {
+      await recordAudit(tx, actor.userId, {
+        action: "shift-reassignment", resourceType: "ShiftStop",
+        resourceId: destinationStopId, hubId: attempt.hubId,
+      });
+    }
+    return resolution;
   });
 }

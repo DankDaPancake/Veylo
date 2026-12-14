@@ -1,10 +1,12 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
+import type { AttemptState, Prisma } from "@/generated/prisma/client";
 
 export const staffActions = ["staff-created", "staff-updated", "staff-deactivated"] as const;
 type Event = { resourceId: string } & (
   | { resourceType: "User"; action: typeof staffActions[number]; hubId: string | null }
   | { resourceType: "Hub"; action: "hub-updated"; hubId: string }
+  | { resourceType: "Shift" | "ShiftStop"; action: "shift-reassignment"; hubId: string }
+  | { resourceType: "DeliveryAttempt"; action: "attempt-recorded"; hubId: string; metadata: { state: AttemptState } }
   | {
     resourceType: "GuidePublication";
     action: "guide-publication";

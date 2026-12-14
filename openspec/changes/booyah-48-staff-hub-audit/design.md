@@ -14,7 +14,7 @@ On 13 December 2026 ICT, Lý Huỳnh Minh Đăng explicitly approved D1–D2 for
 | D1 · UC01–02 · approved | An active Administrator may manage accounts without a hub. Dispatchers and Riders require membership. Provision by email and initial password, with public sign-up disabled and unfinished shifts protected as specified below. | Reuse existing User and Account records. Additional hubs in the local demo are isolation fixtures. |
 | D2 · UC01–02 · approved | Check active status, role and scope at each protected operation. Reject ineligible sign-ins. Revoke all target sessions on confirmed deactivation and use current permissions immediately. | Revoked sessions return 401. Wrong-role users receive 403. Preserve scoped-resource behavior and use the existing home fallback with an allowlisted account route. |
 | D3 · UC03 · approved | Require `VEYLO_OPERATING_HUB_CODE`. Edit only the name and optional service area; blank area clears to null. | Reuse T02 `Hub.serviceArea`. No deactivation, fallback hub or Rider updates. |
-| D4 · UC04 · approved for F01 | Record staff and hub changes atomically. Filter the configured hub's events and hubless staff operations by actor ID, action and inclusive ICT dates. | Reuse append-only T02 events; no backfill. Operational producers remain pending for N18. |
+| D4 · UC04 · approved for F01 | Record staff and hub changes atomically. Filter the configured hub's events and hubless staff operations by actor ID, action and inclusive ICT dates. | Reuse append-only T02 events without backfill. F06 publication and integrated N18 verification remain pending. |
 
 ## Approved first implementation slice
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pending. Edited by: Codex.
@@ -38,7 +38,7 @@ Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pendin
 
 ## Proposed audit interface and coverage
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pending. Edited by: Codex.
-Candidate call in `src/lib/audit/record.ts` is `recordAudit(tx, authenticatedActor, { action, resourceType, resourceId, hubId })`. The server derives the actor from the verified session and resource scope from persisted data. Store immutable actor ID, action and server time. Never accept an actor or timestamp from a form. Use the same transaction as the accepted transition. Roll back on audit failure. Return the recorded result on a recognized replay without adding another entry. Confirm event granularity before coding.
+The writer in `src/lib/audit/record.ts` is `recordAudit(tx, actorId, { action, resourceType, resourceId, hubId })`. The server derives the actor from the verified session and resource scope from persisted data. Store immutable actor ID, action and server time. Never accept an actor or timestamp from a form. Use the same transaction as the accepted transition. Roll back on audit failure. Preserve the producer's existing replay behavior without adding another entry.
 
 The writer accepts `guide-publication` with `resourceType: "GuidePublication"`, the persisted publication ID and its hub. Its optional metadata uses the PA5 seed's provenance fields: `guideVersion`, `addressKey`, `sourceNoteId`, `sourceDraftId` and `sourceDraftRevision`. Derive these fields from the persisted publication and its sources. The helper test verifies provenance and transaction rollback; live producer wiring and rollback of a complete publication remain integration work.
 
@@ -48,6 +48,8 @@ The writer accepts `guide-publication` with `resourceType: "GuidePublication"`, 
 | Đăng · F03 | `src/lib/shifts/service.ts` rider replacement and stop transfer. Carry the session actor from the calling route alongside hub context. | Compare before/after assignments and actor. Cover stale writes and denial. |
 | Đăng · F04 | `src/lib/rider/service.ts` start, `src/lib/delivery/events.ts` attempt transitions and `src/lib/delivery/dispatch.ts` failure resolution. Inventory arrival, success, failure, abort and reassignment paths, including internal transitions. | Match each accepted event to the actual Attempt or reassignment. Keep Order and Attempt identities separate. Check retries, replay and conflicts. |
 | Khánh · F06 | Call the agreed helper inside guide publication. Đăng supplies the interface and integration assertion. | Compare publication version and Dispatcher ID. A saved draft or rejected review produces no publication event. |
+
+F03/F04 use the shared fixture's action names. A Rider replacement writes `shift-reassignment` for the persisted `Shift`; a transfer or redispatch writes it for the newly placed `ShiftStop`. An attempt writes `attempt-recorded` for its `DeliveryAttempt` ID at Start and on each actual state transition (`ARRIVED`, `SUCCESSFUL`, `FAILED`, `ABORTED`), with the persisted state in metadata. Terminal closure remains a separate `FailureResolution` with its Dispatcher ID, decision and timestamp. It does not produce a reassignment event. The audit list retains its existing hub scope and omits metadata. These hooks do not backfill prior operations.
 
 ## Storage proposal for T02 review
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pending. Edited by: Codex.

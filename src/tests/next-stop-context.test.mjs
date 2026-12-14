@@ -74,6 +74,7 @@ function serviceFor(record, { readError, queryError, query = async () => [], eng
   } };
   const service = load(serviceSource, {
     "server-only": {}, "@/lib/db": { getPrisma: () => db },
+    "@/lib/audit/record": { recordAudit: async () => assert.fail("reading assignments must not write audit events") },
     "@/lib/delivery/error": { DeliveryError: class extends Error {
       constructor(status, code) { super(code); this.status = status; }
     } }, "./recommendation": { rankNextStops: engine },

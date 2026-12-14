@@ -108,6 +108,13 @@ node --env-file=.env --conditions=react-server --test tests/publication-audit.in
 
 See the [UC02 case sheet](../docs/test/PA5-UC02-cases.md) and [supplemental UC03–UC04 cases](../docs/test/PA5-UC03-UC04-cases.md) for the manual QA handoff.
 
+To verify the live N18 F03/F04 producers, use the same production server and four-seed setup, and run the suites below against a disposable database. Run the F03 suite last: it resets the synthetic shift and attempt tables. These suites deliberately make audit inserts fail to verify rollback; discard the database after verification.
+
+```powershell
+node --env-file=.env --test --test-concurrency=1 tests/rider-start.integration.mjs tests/delivery-resolution.integration.mjs
+node --env-file=.env --test tests/shifts.integration.mjs
+```
+
 ## BOOYAH-19 F02 API and database verification
 
 Use a fresh, dedicated PostgreSQL database named `veylo_demo` with database timezone set to UTC before migrating or seeding. On an isolated local cluster, set it with `ALTER DATABASE veylo_demo SET timezone TO 'UTC';` and reconnect. This setting preserves UTC instants in the Prisma PostgreSQL adapter. The application still accepts delivery windows in Ho Chi Minh City local time. The foundation Compose database named `veylo` is not a demo seed target. Configure `DATABASE_URL` in ignored local `.env`, then run from `src`:
