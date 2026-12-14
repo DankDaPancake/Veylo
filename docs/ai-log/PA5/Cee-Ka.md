@@ -110,3 +110,22 @@
 - Human validation (pending unless performed): Final PR #47 peer approval from `@Yelgsef` after recheck fixes and formal QA (`BOOYAH-53`) remain pending.
 - Requirements/database or other approvals (if applicable): Zero changes to `src/prisma/schema.prisma`, `src/prisma/migrations/**`, or shared seed scripts.
 - Outcome, limitations, and remaining work: Recheck fixes, live OpenRouter end-to-end persistence verification, and OpenSpec sync/archival completed cleanly on `feat/booyah-49-f06-location-guides`.
+
+## 2026-12-15 — BOOYAH-49 Full Test Verification Including Real Timeout Probe
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini), GitHub CLI (`gh`), Jira MCP connector.
+- Request/prompt reference and purpose: Verify repository cleanliness after local environment cleanup on `feat/booyah-49-f06-location-guides` and run the full `BOOYAH-49` / PR #47 automated test suite with the previously skipped opt-in timeout probe (`RUN_NOTE_TIMEOUT_PROBE=1`) enabled, then record final verification evidence on PR #47 and Jira `BOOYAH-49`.
+- AI-generated work / AI review:
+  - Verified the trailing-space `.env.local ` file was already absent from repository root (`ls -la .../.env*` returned none; `src/.env` remained ignored and `git status --short` remained clean, without reading any `.env` file contents).
+  - Ran the full test suite via `RUN_NOTE_TIMEOUT_PROBE=1 npm test` in `src/` and observed the real fixed-deadline probe (`REAL_TIMEOUT_PROBE_MS=20002.5`).
+  - Appended this verification record to `docs/ai-log/PA5/Cee-Ka.md` and confirmed `docs/ai-log/README.md` links to `PA5/Cee-Ka.md`.
+- Affected files:
+  - `docs/ai-log/PA5/Cee-Ka.md`
+- Commands/checks and actual results:
+  - `ls -la .env*` (at repo root) & `git status --short`: no `.env*` file at repository root; clean working tree prior to updating the AI log.
+  - `cd src && RUN_NOTE_TIMEOUT_PROBE=1 npm test`: `tests 213`, `pass 213`, `fail 0`, `skipped 0`, `duration_ms 24553.591555`; opt-in test `complete response body is covered by the real fixed deadline (opt in; about 20 seconds)` passed in `20007.23879ms` (`REAL_TIMEOUT_PROBE_MS=20002.5`).
+  - `git diff --check`: passed on the `docs/ai-log/PA5/Cee-Ka.md` update.
+- Human validation (pending unless performed): Final PR #47 approval from `@Yelgsef` (currently `REVIEW_REQUIRED` / `BLOCKED` by branch protection), merge into `dev`, and Jira transition from `In QA Review` to `Done` remain pending.
+- Requirements/database or other approvals (if applicable): No changes to functional requirements, OpenSpec specs, application source code, `src/prisma/schema.prisma`, `src/prisma/migrations/**`, or shared seeds.
+- Outcome, limitations, and remaining work: All `213/213` automated tests passed with `0` skipped on `feat/booyah-49-f06-location-guides`; implementation, OpenSpec archive, and verification are complete pending `@Yelgsef` human approval on PR #47.
