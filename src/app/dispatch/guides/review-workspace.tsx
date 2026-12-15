@@ -128,9 +128,19 @@ export function ReviewWorkspace({ initialData }: Props) {
       }),
   );
 
-  const privateDetailWarnings = findPrivateGuideDetails({ title: titleInput, guidance: guidanceInput });
+  const privateDetailWarnings = findPrivateGuideDetails({
+    title: titleInput,
+    guidance: guidanceInput,
+    location: activeDraft?.location ?? activeNote?.location,
+    addressKey: activeDraft?.addressKey ?? activeNote?.addressKey,
+  });
   const activeDraftPrivateWarnings = activeDraft
-    ? findPrivateGuideDetails({ title: activeDraft.title, guidance: activeDraft.guidance })
+    ? findPrivateGuideDetails({
+        title: activeDraft.title,
+        guidance: activeDraft.guidance,
+        location: activeDraft.location,
+        addressKey: activeDraft.addressKey,
+      })
     : [];
 
   function loadDraftIntoEditor(draft: GuideDraft) {

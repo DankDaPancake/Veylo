@@ -426,7 +426,12 @@ export function createFixtureGuideRepository(options?: {
           ]);
         }
 
-        assertPublishableGuideContent({ title: draft.title, guidance: draft.guidance });
+        assertPublishableGuideContent({
+          title: draft.title,
+          guidance: draft.guidance,
+          location: draft.location,
+          addressKey: draft.addressKey,
+        });
 
         const candidateGuideId = nextId("guide");
         const nextDraftRevision = draft.revision + 1;

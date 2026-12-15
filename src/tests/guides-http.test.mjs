@@ -36,6 +36,7 @@ function createHttpHarness(options = {}) {
     admin: userById("pa5-admin"),
     dispatcher: userById("pa5-dispatcher-a"),
     rider: userById("pa5-rider-a"),
+    riderB: userById("pa5-rider-b"),
     inactiveRider: userById("pa5-rider-inactive"),
     crossHubRider: userById("pa5-rider-other-hub"),
   };
@@ -427,5 +428,68 @@ test("HTTP end-to-end flow: note retry -> timeout fallback -> manual draft -> ed
   assert.deepEqual(
     queueJson.drafts.find((d) => d.id === secretDraft.id)?.uncertaintyFlags,
     [{ field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" }],
+  );
+
+  // 10. Recheck #4 HTTP regression: private door code in note location/addressKey blocks approval & hides from Rider B.
+  const towerQNoteRes = await handlers.riderSubmitNote(
+    req("http://localhost/api/rider/guides/notes", {
+      actor: "rider",
+      method: "POST",
+      body: {
+        location: "Tower Q - Mã cửa: 1234",
+        rawText: "Dùng cổng phía đông.",
+        clientRequestId: "http-tower-q-1",
+      },
+    }),
+  );
+  assert.equal(towerQNoteRes.status, 201);
+  const towerQNote = (await towerQNoteRes.json()).note;
+
+  const towerQDraftRes = await handlers.dispatchCreateManualDraft(
+    req(`http://localhost/api/dispatch/guides/notes/${towerQNote.id}/drafts`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: {
+        title: "Tower Q",
+        guidance: "Dùng cổng phía đông.",
+      },
+    }),
+    towerQNote.id,
+  );
+  assert.equal(towerQDraftRes.status, 201);
+  const towerQDraft = (await towerQDraftRes.json()).draft;
+
+  const towerQApprove = await handlers.dispatchApproveDraft(
+    req(`http://localhost/api/dispatch/guides/drafts/${towerQDraft.id}/approve`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: { expectedDraftRevision: 1, expectedPublishedVersion: 0 },
+    }),
+    towerQDraft.id,
+  );
+  assert.equal(towerQApprove.status, 400);
+  const towerQErr = await towerQApprove.json();
+  assert.equal(towerQErr.code, "PRIVATE_CONTENT_BLOCKED");
+  assert.ok(towerQErr.errors.some((e) => e.field === "location" || e.field === "addressKey"));
+
+  for (const query of ["Tower%20Q", "1234"]) {
+    const riderBSearch = await handlers.riderSearchGuides(
+      req(`http://localhost/api/rider/guides?q=${query}`, { actor: "riderB" }),
+    );
+    assert.equal(riderBSearch.status, 200);
+    assert.deepEqual((await riderBSearch.json()).guides, []);
+  }
+  const riderBDirect = await handlers.riderGetGuide(
+    req(`http://localhost/api/rider/guides/${towerQDraft.id}`, { actor: "riderB" }),
+    towerQDraft.id,
+  );
+  assert.equal(riderBDirect.status, 404);
+
+  const queueWithTowerQ = await (
+    await handlers.dispatchGetQueue(req("http://localhost/api/dispatch/guides", { actor: "dispatcher" }))
+  ).json();
+  assert.equal(
+    queueWithTowerQ.notes.find((n) => n.id === towerQNote.id)?.location,
+    "Tower Q - Mã cửa: 1234",
   );
 });

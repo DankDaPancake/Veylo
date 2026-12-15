@@ -779,7 +779,12 @@ export function createPrismaGuideRepository({
           ]);
         }
 
-        assertPublishableGuideContent({ title: draft.title, guidance: draft.guidance });
+        assertPublishableGuideContent({
+          title: draft.title,
+          guidance: draft.guidance,
+          location: draft.note.location,
+          addressKey: draft.note.addressKey,
+        });
 
         const nowDate = new Date(input.now);
         const nextDraftRevision = draft.revision + 1;

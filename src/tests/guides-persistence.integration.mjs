@@ -123,6 +123,7 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
   const adminCookie = await signInAt(origin, "admin@example.test", pa3Password);
   const dispatcherCookie = await signInAt(origin, "dispatcher-pa4-a@example.test", pa4Password);
   const riderCookie = await signInAt(origin, "rider-pa4-a@example.test", pa4Password);
+  const secondRiderCookie = await signInAt(origin, "rider-pa4-b@example.test", pa4Password);
   const otherHubRiderCookie = await signInAt(origin, "rider-hub-b@example.test", pa3Password);
 
   // 1. Seeded readback, inactive denial, cross-hub isolation, and role checks.
@@ -438,6 +439,64 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
   ).json();
   assert.equal(riderBlockedSearch.guides.some((g) => g.addressKey === privateNote.addressKey), false);
 
+  // Recheck #4 on PostgreSQL: private door code inside note location/addressKey blocks approval & hides from Rider B.
+  const unsafeLocation = `Tower Q ${recheckTag} - Mã cửa: 1234`;
+  const towerQNoteRes = await api(origin, "/api/rider/guides/notes", {
+    cookie: riderCookie,
+    method: "POST",
+    body: {
+      location: unsafeLocation,
+      rawText: "Dùng cổng phía đông.",
+      clientRequestId: `tower-q-pg-${recheckTag}`,
+    },
+  });
+  assert.equal(towerQNoteRes.status, 201);
+  const towerQNote = (await towerQNoteRes.json()).note;
+
+  const towerQDraftRes = await api(origin, `/api/dispatch/guides/notes/${encodeURIComponent(towerQNote.id)}/drafts`, {
+    cookie: dispatcherCookie,
+    method: "POST",
+    body: {
+      title: `Tower Q ${recheckTag}`,
+      guidance: "Dùng cổng phía đông.",
+    },
+  });
+  assert.equal(towerQDraftRes.status, 201);
+  const towerQDraft = (await towerQDraftRes.json()).draft;
+
+  const towerQApprove = await api(
+    origin,
+    `/api/dispatch/guides/drafts/${encodeURIComponent(towerQDraft.id)}/approve`,
+    {
+      cookie: dispatcherCookie,
+      method: "POST",
+      body: { expectedDraftRevision: 1, expectedPublishedVersion: 0 },
+    },
+  );
+  assert.equal(towerQApprove.status, 400);
+  const towerQErr = await towerQApprove.json();
+  assert.equal(towerQErr.code, "PRIVATE_CONTENT_BLOCKED");
+  assert.ok(towerQErr.errors.some((e) => e.field === "location" || e.field === "addressKey"));
+  assert.equal(
+    await db.guidePublication.count({ where: { hubId: "hub-pa4-a", addressKey: towerQNote.addressKey } }),
+    0,
+  );
+  assert.equal(
+    await db.auditEvent.count({ where: { hubId: "hub-pa4-a", action: "guide-publication" } }),
+    auditBeforePrivacyBlock,
+  );
+
+  for (const query of [`Tower Q ${recheckTag}`, "1234"]) {
+    const riderBSearch = await (
+      await api(origin, `/api/rider/guides?q=${encodeURIComponent(query)}`, { cookie: secondRiderCookie })
+    ).json();
+    assert.equal(riderBSearch.guides.some((g) => g.addressKey === towerQNote.addressKey), false);
+  }
+  assert.equal(
+    (await api(origin, `/api/rider/guides/${encodeURIComponent(towerQDraft.id)}`, { cookie: secondRiderCookie })).status,
+    404,
+  );
+
   // 7. Restart Next server completely and verify persistence, Admin audit API visibility (metadata omitted), and shared nav.
   await server.stop();
   server = await startNextServer(port);
@@ -469,6 +528,20 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
   assert.deepEqual(
     postRestartQueue.drafts.find((d) => d.id === privateDraft.id)?.uncertaintyFlags,
     [{ field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" }],
+  );
+  assert.equal(
+    postRestartQueue.notes.find((n) => n.id === towerQNote.id)?.location,
+    unsafeLocation,
+  );
+  for (const query of [`Tower Q ${recheckTag}`, "1234"]) {
+    const postRestartRiderBSearch = await (
+      await api(origin, `/api/rider/guides?q=${encodeURIComponent(query)}`, { cookie: secondRiderCookie })
+    ).json();
+    assert.equal(postRestartRiderBSearch.guides.some((g) => g.addressKey === towerQNote.addressKey), false);
+  }
+  assert.equal(
+    (await api(origin, `/api/rider/guides/${encodeURIComponent(towerQDraft.id)}`, { cookie: secondRiderCookie })).status,
+    404,
   );
 
   // Admin audit API includes newly published GuidePublication events without leaking metadata.

@@ -478,8 +478,10 @@ export type PrivateDetailCategory =
   | "order-code"
   | "recipient-detail";
 
+export type PrivateDetailField = "title" | "guidance" | "location" | "addressKey";
+
 export type PrivateDetailFinding = {
-  field: "title" | "guidance";
+  field: PrivateDetailField;
   category: PrivateDetailCategory;
   message: string;
 };
@@ -502,7 +504,7 @@ const PRIVATE_EMAIL_PATTERN =
 
 const PRIVATE_ORDER_CODE_PATTERNS: readonly RegExp[] = [
   /(?:^|[^\p{L}\p{N}_])(?:mã\s+đơn(?:\s+hàng)?|số\s+đơn(?:\s+hàng)?|order\s+(?:code|id|number|#))(?=$|[^\p{L}\p{N}_])\s*(?:[:=\-#]|(?:^|[^\p{L}\p{N}_])(?:là|is)(?=$|[^\p{L}\p{N}_]))?\s*(?=[A-Za-z0-9\-_]*\d)[A-Za-z0-9\-_]{3,24}(?=$|[^\p{L}\p{N}_])/iu,
-  /(?:^|[^\p{L}\p{N}_])(?:ORD|ORDER|DEMO|DH)-\d{2,}(?=$|[^\p{L}\p{N}_])/u,
+  /(?:^|[^\p{L}\p{N}_])(?:ORD|ORDER|DEMO|DH)-\d{2,}(?=$|[^\p{L}\p{N}_])/iu,
 ];
 
 const PRIVATE_RECIPIENT_DETAIL_PATTERN =
@@ -540,11 +542,18 @@ const PRIVATE_DETAIL_RULES: ReadonlyArray<{
   },
 ];
 
-export function findPrivateGuideDetails(input: { title?: string; guidance?: string }): PrivateDetailFinding[] {
+export function findPrivateGuideDetails(input: {
+  title?: string;
+  guidance?: string;
+  location?: string;
+  addressKey?: string;
+}): PrivateDetailFinding[] {
   const findings: PrivateDetailFinding[] = [];
-  const fields: ReadonlyArray<{ field: "title" | "guidance"; value: string | undefined }> = [
+  const fields: ReadonlyArray<{ field: PrivateDetailField; value: string | undefined }> = [
     { field: "title", value: input.title },
     { field: "guidance", value: input.guidance },
+    { field: "location", value: input.location },
+    { field: "addressKey", value: input.addressKey },
   ];
 
   for (const { field, value } of fields) {
@@ -563,7 +572,12 @@ export function findPrivateGuideDetails(input: { title?: string; guidance?: stri
   return findings;
 }
 
-export function assertPublishableGuideContent(input: { title: string; guidance: string }): void {
+export function assertPublishableGuideContent(input: {
+  title: string;
+  guidance: string;
+  location?: string;
+  addressKey?: string;
+}): void {
   const findings = findPrivateGuideDetails(input);
   if (findings.length > 0) {
     throw new GuideError(

@@ -113,8 +113,8 @@ The system SHALL require explicit Hub Dispatcher action to edit, reject with a m
 
 #### Scenario: Manual drafting starts empty and publication blocks private details
 
-- **WHEN** a Dispatcher opens manual drafting for a raw note or attempts to publish a draft whose title or guidance still contains private door/access codes, phone numbers, email addresses, order codes, or recipient names
-- **THEN** manual guidance initializes empty while keeping the verbatim raw note in the source panel, and approval returns `400 PRIVATE_CONTENT_BLOCKED` until private details are removed without exposing them to Riders
+- **WHEN** a Dispatcher opens manual drafting for a raw note or attempts to publish a draft whose title, guidance, location, or `addressKey` still contains private door/access codes, phone numbers, email addresses, order codes, or recipient names
+- **THEN** manual guidance initializes empty while keeping the verbatim raw note in the source panel, and approval returns `400 PRIVATE_CONTENT_BLOCKED` until private details are removed (or the affected draft is rejected) without exposing them to Riders
 
 #### Scenario: Title-only or partial draft edits preserve structured uncertainty flags
 

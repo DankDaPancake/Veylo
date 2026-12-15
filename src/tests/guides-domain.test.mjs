@@ -16,6 +16,7 @@ import { clearPendingNote, restorePendingNote, savePendingNote } from "../lib/gu
 import { createGuideService } from "../lib/guides/service.ts";
 import {
   GuideError,
+  assertPublishableGuideContent,
   findPrivateGuideDetails,
   normalizeAddressKey,
   sanitizeRiderReturnTo,
@@ -787,4 +788,100 @@ test("PR #47 recheck #2: title-only edits omit uncertainty and preserve comma-co
   assert.deepEqual(afterFlagEdit?.uncertaintyFlags, [
     { field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, hoặc cổng phụ, sau 18h" },
   ]);
+});
+
+test("PR #47 recheck #4: private details in location or addressKey block publication and stay hidden from second Rider", async () => {
+  const { service, repository, auditLogger } = createHarness();
+  const riderA = actorFromContract("pa5-rider-a");
+  const riderB = actorFromContract("pa5-rider-b");
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+
+  const unsafeLocation = "Tower Q - Mã cửa: 1234";
+  const submitted = await service.submitLocationNote(riderA, {
+    location: unsafeLocation,
+    rawText: "Dùng cổng phía đông.",
+    clientRequestId: "location-privacy-1",
+  });
+
+  const draftRes = await service.createManualDraft(dispatcher, submitted.note.id, {
+    title: "Tower Q",
+    guidance: "Dùng cổng phía đông.",
+  });
+
+  const auditCountBefore = (await auditLogger.listByHub("pa5-hub-a")).length;
+  await assert.rejects(
+    () =>
+      service.approveDraft(dispatcher, draftRes.draft.id, {
+        expectedDraftRevision: 1,
+        expectedPublishedVersion: 0,
+      }),
+    (err) =>
+      err instanceof GuideError &&
+      err.status === 400 &&
+      err.code === "PRIVATE_CONTENT_BLOCKED" &&
+      err.errors.some((e) => e.field === "location" || e.field === "addressKey"),
+  );
+
+  const retainedDraft = await repository.getDraftById("pa5-hub-a", draftRes.draft.id);
+  assert.equal(retainedDraft?.status, "UNAPPROVED");
+  assert.equal(retainedDraft?.revision, 1);
+  assert.equal((await auditLogger.listByHub("pa5-hub-a")).length, auditCountBefore);
+
+  // Second same-hub Rider cannot see the blocked code via search, direct lookup, or stop preview.
+  assert.deepEqual(await service.searchPublishedGuides(riderB, "Tower Q"), []);
+  assert.deepEqual(await service.searchPublishedGuides(riderB, "1234"), []);
+  await assert.rejects(
+    () => service.getPublishedGuide(riderB, draftRes.draft.id),
+    (err) => err instanceof GuideError && err.status === 404 && err.code === "GUIDE_UNAVAILABLE",
+  );
+  await assert.rejects(
+    () => service.getPublishedGuide(riderB, submitted.note.id),
+    (err) => err instanceof GuideError && err.status === 404 && err.code === "GUIDE_UNAVAILABLE",
+  );
+  assert.equal(await service.getStopGuidePreview(riderB, unsafeLocation), null);
+  assert.equal(await service.getStopGuidePreview(riderB, "Tower Q"), null);
+
+  // Original raw note remains preserved for Dispatcher review.
+  const queue = await service.getReviewQueue(dispatcher);
+  assert.equal(queue.notes.find((n) => n.id === submitted.note.id)?.location, unsafeLocation);
+
+  // Guard catches private details even if only addressKey contains them (including lowercase order codes).
+  assert.throws(
+    () =>
+      assertPublishableGuideContent({
+        title: "Tower Q",
+        guidance: "Dùng cổng phía đông.",
+        location: "Tower Q",
+        addressKey: "tower q - mã cửa: 1234",
+      }),
+    (err) =>
+      err instanceof GuideError &&
+      err.status === 400 &&
+      err.code === "PRIVATE_CONTENT_BLOCKED" &&
+      err.errors.some((e) => e.field === "addressKey"),
+  );
+  assert.throws(
+    () =>
+      assertPublishableGuideContent({
+        title: "Tower Q",
+        guidance: "Dùng cổng phía đông.",
+        location: "Tower Q",
+        addressKey: "tower q - demo-201",
+      }),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "PRIVATE_CONTENT_BLOCKED",
+  );
+
+  // Standard street numbers and building codes stay permitted.
+  for (const safeLoc of ["123 Lê Lợi, Quận 1", "Synthetic Test Street 1", "Tower 12B - Block 3"]) {
+    assert.deepEqual(
+      findPrivateGuideDetails({
+        title: `${safeLoc} Access Guide`,
+        guidance: "Dùng cổng phía đông.",
+        location: safeLoc,
+        addressKey: normalizeAddressKey(safeLoc),
+      }),
+      [],
+      `Unexpected false positive for safe location: ${safeLoc}`,
+    );
+  }
 });
