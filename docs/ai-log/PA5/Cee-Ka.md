@@ -155,3 +155,29 @@
 - Human validation (pending unless performed): `@thepenguinguy123` completed an AI-assisted recheck on `155adb1`; final human peer approval by `@Yelgsef` on PR #47, interactive browser walkthrough on `/dispatch/guides` and `/rider/guides`, and formal QA (`BOOYAH-53`) remain pending.
 - Requirements/database or other approvals (if applicable): Zero changes to `src/prisma/schema.prisma`, `src/prisma/migrations/**`, `src/prisma/seed*.ts`, `src/lib/ai/note-normalization/**`, or shared `src/lib/auth/**`.
 - Outcome, limitations, and remaining work: All PR #47 recheck findings and the PR description update are implemented and verified across unit, timeout-probe, static, OpenSpec, and PostgreSQL 18 suites on `feat/booyah-49-f06-location-guides`. Cross-process horizontal F07 pre-call leasing remains deferred beyond PA5 single-instance runtime (`GuidePreparation` unique constraints enforce at-most-once persistence); live OpenRouter inference was verified previously on `edc32f2` and not re-invoked in this recheck pass.
+
+## 2026-12-15 — BOOYAH-49 PR #47 Location & AddressKey Privacy Guard
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`).
+- AI tool/model (or unavailable): Antigravity (Gemini), OpenSpec CLI `1.16.0`, Jira MCP connector, GitHub CLI (`gh`).
+- Request/prompt reference and purpose: Resolve the follow-up privacy finding on `62118c6` (`#issuecomment-7728980864`), where private details placed in a note's `location` or normalized `addressKey` could be exposed through `RiderPublishedGuideView` even when `title` and `guidance` were clean; enforce validation across repositories and Dispatcher UI, add second-Rider regressions, update OpenSpec, and re-verify full unit and PostgreSQL 18 suites.
+- AI-generated work / AI review:
+  - Extended `findPrivateGuideDetails` and `assertPublishableGuideContent` in [validation.ts](../../../src/lib/guides/validation.ts) to inspect `location` and `addressKey` in addition to `title` and `guidance` (including case-insensitive `order-code` matching on lowercased `addressKey`).
+  - Updated `approveDraftAndPublish` in [fixture-repository.ts](../../../src/lib/guides/adapters/fixture-repository.ts) and [prisma-repository.ts](../../../src/lib/guides/adapters/prisma-repository.ts) to validate `location` and `addressKey`, returning `400 PRIVATE_CONTENT_BLOCKED` before publication while keeping the raw note intact for Dispatcher review.
+  - Updated [review-workspace.tsx](../../../src/app/dispatch/guides/review-workspace.tsx) to include `location` and `addressKey` in real-time privacy warnings and disable `"Approve & publish…"` when unsafe location metadata is present.
+  - Updated [location-guides/spec.md](../../../openspec/specs/location-guides/spec.md) to reflect `location` and `addressKey` enforcement on publication.
+  - Added second-Rider regressions in `src/tests/guides-domain.test.mjs`, `src/tests/guides-http.test.mjs`, and `src/tests/guides-persistence.integration.mjs` verifying blocked approval (`400 PRIVATE_CONTENT_BLOCKED`) and zero exposure across Rider B search, direct lookups, and stop previews before and after server restart.
+- Affected files:
+  - [openspec/specs/location-guides/spec.md](../../../openspec/specs/location-guides/spec.md)
+  - `src/lib/guides/validation.ts`, `src/lib/guides/adapters/fixture-repository.ts`, `src/lib/guides/adapters/prisma-repository.ts`
+  - `src/app/dispatch/guides/review-workspace.tsx`
+  - `src/tests/guides-domain.test.mjs`, `src/tests/guides-http.test.mjs`, `src/tests/guides-persistence.integration.mjs`, `docs/ai-log/PA5/Cee-Ka.md`
+- Commands/checks and actual results:
+  - `cd src && OPENSPEC_TELEMETRY=0 npx --no-install openspec validate location-guides --type spec --strict && OPENSPEC_TELEMETRY=0 npx --no-install openspec validate --specs`: passed (`18 passed, 0 failed`).
+  - `cd src && RUN_NOTE_TIMEOUT_PROBE=1 npm test`: passed (`tests 217, pass 217, fail 0, skipped 0`, `duration_ms 24401.548003`, including the opt-in 20s deadline probe).
+  - `cd src && npm run lint`, `npm run build` (`next build --webpack`, `31/31` routes), `npm run typecheck`: all passed.
+  - Against disposable Docker PostgreSQL `18-alpine` (`127.0.0.1:54399/veylo_demo`, UTC, stopped and removed after completion): `prisma migrate deploy` (`6` migrations), `scripts/db-check.mjs`, `seed.ts`, `seed-pa4.ts`, `seed-rider.ts`, `seed-pa5.ts`, `tests/pa5-storage.integration.mjs` (`13/13`), `tests/publication-audit.integration.ts` (`1/1`), `tests/guides-persistence.integration.mjs` (`1/1`), and `tests/admin.integration.mjs` (`4/4`) all passed.
+  - `git diff --exit-code 9acad08 -- src/prisma` and `git diff --check`: passed.
+- Human validation (pending unless performed): `@thepenguinguy123` flagged the `location`/`addressKey` privacy issue in an AI-assisted recheck of `62118c6`; final human peer approval by `@Yelgsef` on PR #47, interactive browser walkthrough, and formal QA (`BOOYAH-53`) remain pending.
+- Requirements/database or other approvals (if applicable): Zero changes to `src/prisma/schema.prisma`, `src/prisma/migrations/**`, `src/prisma/seed*.ts`, `src/lib/ai/note-normalization/**`, or shared `src/lib/auth/**`.
+- Outcome, limitations, and remaining work: `location` and `addressKey` privacy enforcement is implemented and verified across unit, timeout-probe, static, OpenSpec, and PostgreSQL 18 suites on `feat/booyah-49-f06-location-guides`, awaiting final human approval on PR #47.
