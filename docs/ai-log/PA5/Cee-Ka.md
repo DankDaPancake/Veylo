@@ -321,3 +321,24 @@
 - Human validation (pending unless performed): Pending `@thepenguinguy123` / `@Yelgsef` re-review and approval on PR #63.
 - Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or `src/lib/auth/**` changes.
 - Outcome, limitations, and remaining work: Ready for PR #63 merge review on `fix/booyah-49-legacy-guide-route-decode` targeting `dev`.
+
+## 2026-12-16 — BOOYAH-49 PR #63 Rebase onto origin/dev (265cfb3)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Rebase PR #63 (`fix/booyah-49-legacy-guide-route-decode`) onto `origin/dev` (`265cfb39a830f5b37468eb90116f71944afcd018`) after PR #62 merged into `dev`, resolving conflicts cleanly and re-verifying all checks.
+- AI-generated work / AI review:
+  - Rebased the two PR #63 commits (`0505c62`, `f307040`) onto `origin/dev` (`265cfb3`).
+  - Resolved append-only merge conflicts in `src/tests/guides-domain.test.mjs` (retaining both `origin/dev`'s `createFixtureNormalizationAdapter` cancellation test and PR #63's route-decode, legacy-ID boundary, and sign-in destination tests) and `docs/ai-log/PA5/Cee-Ka.md` (preserving all `origin/dev` entries followed chronologically by PR #63 entries).
+- Affected files:
+  - [src/tests/guides-domain.test.mjs](../../../src/tests/guides-domain.test.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `git diff --exit-code origin/dev -- src/prisma` and `git diff --exit-code origin/dev -- src/lib/auth` -> exited `0`.
+  - `cd src && OPENSPEC_TELEMETRY=0 npx --no-install openspec validate --specs` -> `18 passed, 0 failed`.
+  - `cd src && RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `229 passed, 0 failed, 0 skipped` (`24891.30ms`).
+  - `cd src && npm run lint` (`eslint .`), `npm run build` (`next build --webpack`, `31/31` routes), `npm run typecheck` (`next typegen && tsc --noEmit`) -> all passed.
+  - Disposable Docker `postgres:18-alpine` (`TZ=UTC`, `127.0.0.1:54399/veylo_demo`, cleanly stopped and removed): `migrate deploy` (`6` migrations), four baseline seeds (`seed.ts`, `seed-pa4.ts`, `seed-rider.ts`, `seed-pa5.ts`), and `node --test tests/guides-persistence.integration.mjs` -> `1/1` passed (`14074.95ms`, total `19190.44ms`).
+- Human validation (pending unless performed): Pending `@thepenguinguy123` / `@Yelgsef` re-review and approval on PR #63.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or `src/lib/auth/**` changes.
+- Outcome, limitations, and remaining work: PR #63 cleanly rebased onto `origin/dev` (`265cfb3`) with all automated checks re-verified; pushed to `fix/booyah-49-legacy-guide-route-decode` awaiting human review and merge.
