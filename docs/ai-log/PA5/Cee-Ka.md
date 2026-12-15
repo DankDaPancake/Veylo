@@ -230,3 +230,30 @@
 - Human validation (pending unless performed): QA (`@thepenguinguy123`) triage of Issue #59 results and human approval for PR #62 (Issue #58) plus any follow-up PR for PA4 legacy `pa4-guide%3A...` URL decoding.
 - Requirements/database or other approvals (if applicable): None modified on `976ddb3`; follow-up bugfix for PA4 legacy `pa4-guide%3A...` detail page remains to be proposed/approved separately.
 - Outcome, limitations, and remaining work: Walkthrough completed on `976ddb3`, Issue #59 updated with 8-field traceable Pass/Fail evidence; Issue #58 fix waits for review on [PR #62](https://github.com/DankDaPancake/Veylo/pull/62), and PA4 legacy `%3A` bug on `976ddb3` awaits a small follow-up bugfix PR.
+
+## 2026-12-16 — BOOYAH-49 PR #62 Recheck Fixes (Draft Switch & Stale Queue Refresh Guards)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Resolve the two Medium concurrency race findings reported in `@thepenguinguy123`'s independent recheck of PR #62 (`605e578` for Issue #58): (1) invalidating active AI preparation when switching to or editing another draft, and (2) guarding `reloadQueue` state updates and fetch signals against stale queue refreshes.
+- AI-generated work / AI review:
+  - Updated `src/app/dispatch/guides/review-workspace.tsx`:
+    - Added `queueRefreshTokenRef` and `queueRefreshAbortRef` (with unmount cleanup) and extended `reloadQueue(preserveEditor, { prepareToken, signal })` to abort superseded/parent-aborted `GET /api/dispatch/guides` fetches, suppress `AbortError`/stale errors, and check `isStale()` before `setData(fresh)` and post-refresh editor updates.
+    - Extended `cancelInFlightPreparation` with `"context-switch"`, added `handleSelectDraft` (wired to queue draft buttons and conflict comparison draft loads) and `invalidatePreparationForEditing` (wired to draft title/guidance edits, uncertainty flag editors, `Keep my edits`, and mutation handlers `handleCreateManualDraft`, `handleSaveEdits`, `handleApprovePublish`, `handleRejectDraft`, `handleReloadLatestForComparison`).
+  - Refined the `Normalization fails, times out, or is cancelled safely` scenario in `openspec/specs/location-guides/spec.md` for draft-switching invalidation and stale queue refresh suppression.
+  - Added 4 regression tests (`Finding 1A`, `Finding 1B`, `Finding 2A`, `Finding 2B`) in `src/tests/guides-workspace.test.mjs`.
+- Affected files:
+  - [openspec/specs/location-guides/spec.md](../../../openspec/specs/location-guides/spec.md)
+  - [src/app/dispatch/guides/review-workspace.tsx](../../../src/app/dispatch/guides/review-workspace.tsx)
+  - [src/tests/guides-workspace.test.mjs](../../../src/tests/guides-workspace.test.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `OPENSPEC_TELEMETRY=0 npx --no-install openspec validate location-guides --type spec --strict` -> valid; `--specs` -> `18 passed, 0 failed`.
+  - `RUN_NOTE_TIMEOUT_PROBE=1 node --test --test-concurrency=1 tests/guides-*.test.mjs tests/note-normalization*.test.mjs` -> `137 passed, 0 failed, 0 skipped`.
+  - `RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `226 passed, 0 failed, 0 skipped`.
+  - `npm run lint` (`eslint .`), `npm run typecheck` (`next typegen && tsc --noEmit`), `npm run build` (`next build --webpack`, `31/31` routes) -> all passed.
+  - Playwright `Google Chrome 154.0.8037.57` against `next start` (`VEYLO_F07_MODE=fixture`) + disposable Docker `postgres:18-alpine` (`TZ=UTC`, `veylo_demo`, cleanly stopped and removed) -> `BROWSER_62_RECHECK_OK {"cancelOk":true,"finding1SwitchPreserved":true,"finding2StaleGetIgnored":true}`.
+  - `git diff --exit-code 976ddb3 -- src/prisma` and `git diff --check` -> exited `0`.
+- Human validation (pending unless performed): Pending `@thepenguinguy123` / `@Yelgsef` re-review and approval on PR #62.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes.
+- Outcome, limitations, and remaining work: Both PR #62 race findings fixed with regression coverage and verified locally in Node and Chromium; awaiting reviewer confirmation and merge into `dev`.

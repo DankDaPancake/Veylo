@@ -332,3 +332,300 @@ test("ReviewWorkspace unmounting aborts any still-in-flight preparation", async 
   app.unmount();
   assert.equal(signals[0].aborted, true);
 });
+
+function makeTwoNoteData() {
+  const noteA = {
+    id: "note-a",
+    hubId: "hub-a",
+    location: "Synthetic Building A",
+    addressKey: "synthetic building a",
+    authorId: "rider-1",
+    rawText: "North gate is open during shifts.",
+    clientRequestId: "req-note-a",
+    createdAt: "2026-12-15T00:00:00.000Z",
+  };
+  const noteB = {
+    id: "note-b",
+    hubId: "hub-a",
+    location: "Synthetic Building B",
+    addressKey: "synthetic building b",
+    authorId: "rider-1",
+    rawText: "South dock check-in at lobby.",
+    clientRequestId: "req-note-b",
+    createdAt: "2026-12-15T00:00:30.000Z",
+  };
+  const draftB = {
+    id: "draft-manual-b",
+    hubId: "hub-a",
+    noteId: "note-b",
+    addressKey: "synthetic building b",
+    location: "Synthetic Building B",
+    origin: "MANUAL",
+    visibility: "dispatcher-review",
+    status: "UNAPPROVED",
+    title: "Existing Manual Draft B",
+    guidance: "Use south dock entrance.",
+    facts: [],
+    uncertainty: [],
+    uncertaintyFlags: [],
+    revision: 1,
+    createdById: "disp-1",
+    createdAt: "2026-12-15T00:01:00.000Z",
+    updatedAt: "2026-12-15T00:01:00.000Z",
+    rejectionReason: null,
+  };
+  return { noteA, noteB, draftB };
+}
+
+test("Finding 1A: switching to another note's draft invalidates in-flight prepare and preserves unsaved edits", async () => {
+  const { noteA, noteB, draftB } = makeTwoNoteData();
+  const initialData = {
+    ...makeInitialData(),
+    notes: [noteA, noteB],
+    drafts: [draftB],
+  };
+  const prepareSignals = [];
+  const queueRequests = [];
+  let resolvePrepareA;
+
+  const workspaceApp = createWorkspaceHarness({
+    initialData,
+    fetchImpl: async (url, init = {}) => {
+      if (String(url).endsWith("/prepare")) {
+        prepareSignals.push(init.signal);
+        return await new Promise((resolve) => {
+          resolvePrepareA = resolve;
+        });
+      }
+      queueRequests.push(String(url));
+      return { ok: true, status: 200, json: async () => initialData };
+    },
+  });
+
+  let tree = workspaceApp.render();
+  // Enter manual mode on Note A first so draft-manual-b is unselected, then start Prepare draft on Note A.
+  workspaceApp.button(tree, "Draft manually").props.onClick();
+  tree = workspaceApp.render();
+  assert.equal(workspaceApp.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02"), undefined);
+
+  workspaceApp.button(tree, "Prepare draft").props.onClick();
+  tree = workspaceApp.render();
+  assert.equal(prepareSignals.length, 1);
+  assert.equal(prepareSignals[0].aborted, false);
+
+  workspaceApp.button(tree, "draft-manual-b").props.onClick();
+  tree = workspaceApp.render();
+  assert.equal(prepareSignals[0].aborted, true, "Switching draft must abort active preparation");
+
+  const editor = workspaceApp.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02");
+  assert.ok(editor);
+  const guidanceArea = workspaceApp.find(editor, (n) => n.type === "textarea");
+  guidanceArea.props.onChange({ target: { value: "Unsaved manual edit for Note B" } });
+  tree = workspaceApp.render();
+
+  const lateDraftA = {
+    ...makePreparedPayload().draft,
+    id: "draft-ai-a",
+    noteId: "note-a",
+    addressKey: "synthetic building a",
+    location: "Synthetic Building A",
+  };
+  resolvePrepareA({
+    ok: true,
+    status: 201,
+    json: async () => ({
+      preparation: { ...makePreparedPayload().preparation, noteId: "note-a", draftId: "draft-ai-a" },
+      draft: lateDraftA,
+      manualFallbackRequired: false,
+    }),
+  });
+  await flushMicrotasks();
+  tree = workspaceApp.render();
+
+  assert.equal(queueRequests.length, 0, "Late resolution from aborted prepare must not reload queue");
+  const editorAfter = workspaceApp.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02");
+  assert.equal(workspaceApp.find(editorAfter, (n) => n.type === "textarea").props.value, "Unsaved manual edit for Note B");
+  assert.equal(workspaceApp.find(editorAfter, (n) => n.type === "input").props.value, "Existing Manual Draft B");
+  assert.match(elementText(editorAfter), /UNAPPROVED · rev 1/);
+  assert.match(elementText(editorAfter), /Origin: MANUAL/);
+  assert.equal(workspaceApp.find(tree, (n) => n.type === "section" && n.props.role === "alert"), undefined);
+});
+
+test("Finding 1B: editing open Draft B while Note A is preparing invalidates Note A prepare", async () => {
+  const { noteA, noteB, draftB } = makeTwoNoteData();
+  const initialData = {
+    ...makeInitialData(),
+    notes: [noteA, noteB],
+    drafts: [draftB],
+  };
+  const prepareSignals = [];
+  let resolvePrepareA;
+
+  const app = createWorkspaceHarness({
+    initialData,
+    fetchImpl: async (url, init = {}) => {
+      if (String(url).endsWith("/prepare")) {
+        prepareSignals.push(init.signal);
+        return await new Promise((resolve) => {
+          resolvePrepareA = resolve;
+        });
+      }
+      return { ok: true, status: 200, json: async () => initialData };
+    },
+  });
+
+  let tree = app.render();
+  // Draft B is already active initially; start Prepare draft on Note A, then edit Draft B guidance.
+  app.button(tree, "Prepare draft").props.onClick();
+  tree = app.render();
+  assert.equal(prepareSignals[0].aborted, false);
+
+  const editor = app.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02");
+  app.find(editor, (n) => n.type === "textarea").props.onChange({ target: { value: "Edited B guidance while A ran" } });
+  tree = app.render();
+  assert.equal(prepareSignals[0].aborted, true);
+
+  resolvePrepareA({ ok: true, status: 201, json: async () => makePreparedPayload() });
+  await flushMicrotasks();
+  tree = app.render();
+
+  const editorAfter = app.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02");
+  assert.equal(app.find(editorAfter, (n) => n.type === "textarea").props.value, "Edited B guidance while A ran");
+  assert.equal(app.find(tree, (n) => n.type === "section" && n.props.role === "alert"), undefined);
+});
+
+test("Finding 2A: cancelling during delayed queue refresh and saving manual draft ignores stale GET response", async () => {
+  const initialData = makeInitialData();
+  const prepared = makePreparedPayload();
+  const savedManualDraft = {
+    ...prepared.draft,
+    id: "draft-manual-new",
+    origin: "MANUAL",
+    title: "Saved Manual Draft",
+    guidance: "Manual fallback guidance persisted.",
+  };
+
+  let getCount = 0;
+  const getSignals = [];
+  let resolveFirstGet;
+
+  const app = createWorkspaceHarness({
+    initialData,
+    fetchImpl: async (url, init = {}) => {
+      const target = String(url);
+      if (target.endsWith("/prepare")) {
+        return { ok: true, status: 201, json: async () => prepared };
+      }
+      if (target.endsWith("/drafts")) {
+        return { ok: true, status: 201, json: async () => ({ draft: savedManualDraft }) };
+      }
+      getCount += 1;
+      getSignals.push(init.signal);
+      if (getCount === 1) {
+        return await new Promise((resolve) => {
+          resolveFirstGet = resolve;
+        });
+      }
+      return { ok: true, status: 200, json: async () => ({ ...initialData, drafts: [savedManualDraft] }) };
+    },
+  });
+
+  let tree = app.render();
+  app.button(tree, "Prepare draft").props.onClick();
+  await flushMicrotasks();
+  tree = app.render();
+
+  assert.equal(getCount, 1);
+  assert.equal(getSignals[0].aborted, false);
+
+  // Switch to Draft manually while GET #1 is still pending, then save manual draft (GET #2).
+  app.button(tree, "Draft manually").props.onClick();
+  tree = app.render();
+  assert.equal(getSignals[0].aborted, true, "Switching to Draft manually must abort pending preparation GET");
+
+  const manualForm = app.find(tree, (n) => n.type === "form" && n.props["data-screen-id"] === "S18-07");
+  app.find(manualForm, (n) => n.type === "input").props.onChange({ target: { value: "Saved Manual Draft" } });
+  app.find(manualForm, (n) => n.type === "textarea").props.onChange({ target: { value: "Manual fallback guidance persisted." } });
+  tree = app.render();
+
+  await app.find(tree, (n) => n.type === "form" && n.props["data-screen-id"] === "S18-07").props.onSubmit({ preventDefault() {} });
+  await flushMicrotasks();
+  tree = app.render();
+  assert.equal(getCount, 2);
+  assert.ok(app.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02"));
+
+  // Late stale GET #1 resolves with empty drafts: must NOT clear the newly saved manual draft.
+  resolveFirstGet({ ok: true, status: 200, json: async () => ({ ...initialData, drafts: [] }) });
+  await flushMicrotasks();
+  tree = app.render();
+
+  const editorAfter = app.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02");
+  assert.ok(editorAfter, "Stale GET #1 must not remove newly saved manual draft from editor");
+  assert.equal(app.find(editorAfter, (n) => n.type === "input").props.value, "Saved Manual Draft");
+  assert.equal(app.find(tree, (n) => n.type === "section" && n.props.role === "alert"), undefined);
+});
+
+test("Finding 2B: cancelling during delayed queue refresh then retrying prepare ignores stale GET #1", async () => {
+  const initialData = makeInitialData();
+  const prep1 = makePreparedPayload();
+  const draft2 = {
+    ...prep1.draft,
+    id: "draft-ai-2",
+    title: "Second Attempt Draft Title",
+    guidance: "Second attempt guidance.",
+  };
+  const prep2 = {
+    ...prep1,
+    preparation: { ...prep1.preparation, id: "prep-2", requestId: "prep-req-2", draftId: "draft-ai-2" },
+    draft: draft2,
+  };
+
+  let prepCount = 0;
+  let getCount = 0;
+  const getSignals = [];
+  let resolveFirstGet;
+
+  const app = createWorkspaceHarness({
+    initialData,
+    fetchImpl: async (url, init = {}) => {
+      const target = String(url);
+      if (target.endsWith("/prepare")) {
+        prepCount += 1;
+        return { ok: true, status: 201, json: async () => (prepCount === 1 ? prep1 : prep2) };
+      }
+      getCount += 1;
+      getSignals.push(init.signal);
+      if (getCount === 1) {
+        return await new Promise((resolve) => {
+          resolveFirstGet = resolve;
+        });
+      }
+      return { ok: true, status: 200, json: async () => ({ ...initialData, preparations: [prep2.preparation], drafts: [draft2] }) };
+    },
+  });
+
+  let tree = app.render();
+  app.button(tree, "Prepare draft").props.onClick();
+  await flushMicrotasks();
+  tree = app.render();
+  assert.equal(getCount, 1);
+
+  app.button(tree, "Cancel preparation").props.onClick();
+  tree = app.render();
+  assert.equal(getSignals[0].aborted, true, "Cancel preparation must abort delayed GET #1");
+
+  app.button(tree, "Prepare draft").props.onClick();
+  await flushMicrotasks();
+  tree = app.render();
+  assert.equal(getCount, 2);
+
+  // Stale GET #1 finally settles with draft 1 / empty list; draft-ai-2 from attempt #2 must remain active.
+  resolveFirstGet({ ok: true, status: 200, json: async () => ({ ...initialData, drafts: [prep1.draft] }) });
+  await flushMicrotasks();
+  tree = app.render();
+
+  const editorAfter = app.find(tree, (n) => n.type === "div" && n.props["data-screen-id"] === "S18-02");
+  assert.ok(editorAfter);
+  assert.equal(app.find(editorAfter, (n) => n.type === "input").props.value, "Second Attempt Draft Title");
+  assert.equal(app.find(tree, (n) => n.type === "section" && n.props.role === "alert"), undefined);
+});
