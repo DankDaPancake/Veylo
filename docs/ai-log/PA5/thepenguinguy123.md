@@ -438,3 +438,31 @@
 - Human validation (pending unless performed): User final review, commit, push, PR to `dev`, peer review by `Phạm Công Khánh` (`Cee-Ka`), native Node `24.x` dry run, and `BOOYAH-53` official execution remain pending.
 - Requirements/database or other approvals (if applicable): Preserved all GitHub Issues/comments untouched; zero edits to production code, schemas, migrations, seeds, contributor sheets, or course templates.
 - Outcome, limitations, and remaining work: Working tree is clean and refined for first commit and push; stopped cleanly without archiving/syncing OpenSpec, merging `origin/dev`, committing, pushing, or creating a PR.
+
+
+## 2026-12-15 — Targeted PR #64 Windows NTFS capture verification (Issue #55 / BOOYAH-52 follow-up)
+
+- Task owner: Trần Lê Hải (`thepenguinguy123`).
+- AI tool/model (or unavailable): Antigravity (Gemini), GitHub CLI (`gh`), GitHub Actions (`windows-latest` / `windows-2025-vs2026`), WeasyPrint (`70.0` via temporary `/tmp/veylo-pa5-docs-venv`).
+- Request/prompt reference and purpose: Perform authorized targeted native Windows verification for open [PR #64](https://github.com/DankDaPancake/Veylo/pull/64) (`fix/booyah-50-windows-capture` at commit `cfc9d5392795429ba8bba9b143183019498b19cd`) resolving [Issue #55](https://github.com/DankDaPancake/Veylo/issues/55) (`0o600` vs. `0o666` Windows failure in `src/tests/note-normalization-capture.test.mjs`) via a temporary GitHub Actions workflow on `test/booyah-52-pa5-functional-cases`, record evidence, synchronize `BOOYAH-52` documentation, and remove the temporary workflow before final PR diff review.
+- AI-generated work / AI review:
+  - **PR #64 & Issue #55 Pre-Run Review:** Verified `PR #64` (`cfc9d5392795429ba8bba9b143183019498b19cd`, `OPEN`, `0` reviews/comments/checks) adds `createCaptureDirectory()` (`src/scripts/evaluate-note-normalization.mjs`), protects empty capture dirs with a single current-user `DirectorySecurity` DACL via Windows PowerShell + `Get-Acl` readback, asserts inherited ACLs on both capture files (`src/tests/note-normalization-capture.test.mjs`), and preserves strict POSIX `0o700`/`0o600` checks. Confirmed via Issue #55 comments `#7735633055` (`@Cee-Ka`, Linux `7.0.0-48-generic`, Node `v24.21.0`) and `#7737262714` (`@Yelgsef`, Linux Node `v24.22.2` `217/217` + lint/typecheck/build) that native Windows NTFS verification remained pending.
+  - **Temporary GitHub Actions Verification & Cleanup:** Created and pushed `.github/workflows/temp-pr64-windows-verify.yml` (commit `8332186f369b9ac3d6826b9422fea71453addd9c`) checking out exact SHA `cfc9d5392795429ba8bba9b143183019498b19cd` on `windows-latest` with `permissions: { contents: read }`, no secrets/APIs, and `shell: powershell`; inspected complete run logs; removed `.github/workflows/temp-pr64-windows-verify.yml` immediately afterward.
+  - **Evidence & Documentation Updates:** Created [PR64-windows-capture-verification.md](../../test/PR64-windows-capture-verification.md) with full metadata, individual test outcomes, sanitized logs, and explicit distinction from `BOOYAH-53` formal QA; updated [TestCases.md](../../test/TestCases.md) (§4.2, §5, §6 `G-OWN-01`) while preserving blank `F:I` execution columns and untouched [TestCases.xlsx](../../test/TestCases.xlsx); regenerated [TestCases.pdf](../../test/TestCases.pdf) (`32` pages).
+- Affected files:
+  - `.github/workflows/temp-pr64-windows-verify.yml` (temporary; created in `8332186`, removed in follow-up cleanup commit)
+  - [PR64-windows-capture-verification.md](../../test/PR64-windows-capture-verification.md)
+  - [TestCases.md](../../test/TestCases.md) & [TestCases.pdf](../../test/TestCases.pdf)
+  - `docs/ai-log/PA5/thepenguinguy123.md` (appended)
+- Commands/checks and actual results:
+  - GitHub Actions run [`49578270525`](https://github.com/DankDaPancake/Veylo/actions/runs/49578270525) (Job `152662243943`, `2026-12-15T15:37:12Z`–`15:38:28Z` UTC, trigger SHA `8332186f369b9ac3d6826b9422fea71453addd9c`, tested PR #64 SHA `cfc9d5392795429ba8bba9b143183019498b19cd`):
+    - Environment verified: `Microsoft Windows Server 2025 Datacenter` (`10.0.26100`, Build `26100`), Windows PowerShell `Desktop 5.1.26100.33822`, `C:\Users\runneradmin\AppData\Local\Temp\` on `C:` (`FileSystem=NTFS`), `Node.js v24.20.0`, `npm 11.19.0`, `npm ci` (`564` packages).
+    - `cd src` -> `node --test tests/note-normalization-capture.test.mjs`: **Pass (`3/3` passed, `0` failed, `0` skipped, `2120.3997 ms`)**:
+      1. `capture preserves the exact response consumed by the adapter with one provider call`: **Pass** (`1588.8893 ms`).
+      2. `malformed and error bodies are preserved without repairing the provider output`: **Pass** (`235.6761 ms`).
+      3. `body overflow is bounded and a failed connection retains its issued request`: **Pass** (`230.6396 ms`).
+  - `/tmp/veylo-pa5-docs-venv/bin/python docs/management/pa3/export-pdf.py docs/test/TestCases.md`: exited `0`; `pdfinfo` (`32` pages) + `pdftoppm` visual check on updated pages confirmed clean layout and zero clipping/overflow.
+  - `git diff --check`, relative-link / UTF-8 / LF verification, and `git diff --name-only origin/dev...HEAD -- .github/` checks passed.
+- Human validation (pending unless performed): User review of Windows evidence, GitHub review/approval/merge decision for `PR #64`, `Issue #55` closure after persistence/N18/merge gates, and formal `BOOYAH-53` QA execution remain pending.
+- Requirements/database or other approvals (if applicable): Authorized targeted PR verification; zero edits to production code, PR #64 branch `fix/booyah-50-windows-capture`, `dev`, `TestCases.xlsx`, schemas, or OpenSpec artifacts.
+- Outcome, limitations, and remaining work: Cross-platform Windows NTFS capture-permission behavior for PR #64 (`cfc9d53`) is verified (`3/3` Pass); temporary workflow removed cleanly from `test/booyah-52-pa5-functional-cases`. Limitations: synthetic loopback inputs only (`REG-F07-01` capture scope), not full `npm test` or live AI on Windows, and PR #64 remains `OPEN`/unmerged pending human approval.
