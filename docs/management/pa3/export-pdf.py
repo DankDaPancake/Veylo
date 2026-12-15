@@ -27,7 +27,7 @@ h2 { font-size: 16pt; }
 table { width: 100%; border-collapse: collapse; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
-th, td { border: 1px solid #bbc9c5; padding: 5pt 7pt; text-align: left; }
+th, td { border: 1px solid #bbc9c5; padding: 5pt 7pt; text-align: left; overflow-wrap: anywhere; }
 th { background: #e8f2ef; }
 code { overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; }
