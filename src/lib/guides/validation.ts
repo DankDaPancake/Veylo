@@ -54,7 +54,7 @@ export function formatUncertaintyFlag(flag: GuideUncertaintyFlag): string {
 
 export function parseUncertaintyFlagString(raw: string): GuideUncertaintyFlag {
   const trimmed = raw.trim();
-  const withExcerpt = /^([^\[\]:]+?)\s*\[(missing|ambiguous)\]\s*:\s*(.+)$/i.exec(trimmed);
+  const withExcerpt = /^([^\[\]:]+?)\s*\[(missing|ambiguous)\]\s*:\s*([\s\S]+)$/i.exec(trimmed);
   if (withExcerpt) {
     return {
       field: withExcerpt[1].trim(),
@@ -469,6 +469,109 @@ export function validateApproveDraftInput(value: unknown): {
   );
 
   return { expectedDraftRevision, expectedPublishedVersion };
+}
+
+export type PrivateDetailCategory =
+  | "access-code"
+  | "phone-number"
+  | "email"
+  | "order-code"
+  | "recipient-detail";
+
+export type PrivateDetailFinding = {
+  field: "title" | "guidance";
+  category: PrivateDetailCategory;
+  message: string;
+};
+
+const PRIVATE_ACCESS_CODE_PATTERNS: readonly RegExp[] = [
+  /(?:^|[^\p{L}\p{N}_])(?:mã\s+(?:số\s+)?(?:cửa|cổng|khóa|khoá|mở\s+(?:cửa|cổng|khóa|khoá)|vào(?:\s+(?:cửa|nhà))?|bấm|ra\s+vào|thang\s+máy|riêng|pin)|mật\s+(?:khẩu|mã)|pass\s+(?:cửa|cổng|vào|nhà|khóa|khoá))(?=$|[^\p{L}\p{N}_])[^\n.!?;]{0,40}?(?:[:=\-]|(?:^|[^\p{L}\p{N}_])là(?=$|[^\p{L}\p{N}_])|[ \t])\s*[*#]?(?=[A-Za-z0-9*#]*\d)(?!\d{1,2}h(?:\d{2})?(?:$|[^\p{L}\p{N}_]))[A-Za-z0-9*#]{3,16}(?=$|[^\p{L}\p{N}_])/iu,
+  /(?:^|[^\p{L}\p{N}_])(?:(?:door|gate|access|entry|lock|keypad|security|intercom|building|apartment|unit)\s+(?:code|pin|passcode|password)|pin\s+code|passcode|pass\s+code|password)(?=$|[^\p{L}\p{N}_])[^\n.!?;]{0,30}?(?:[:=\-]|(?:^|[^\p{L}\p{N}_])is(?=$|[^\p{L}\p{N}_])|[ \t])\s*[*#]?(?=[A-Za-z0-9*#]*\d)(?!\d{1,2}h(?:\d{2})?(?:$|[^\p{L}\p{N}_]))[A-Za-z0-9*#]{3,16}(?=$|[^\p{L}\p{N}_])/iu,
+  /(?:^|[^\p{L}\p{N}_])pin(?=$|[^\p{L}\p{N}_])\s*(?:[:=\-]|(?:^|[^\p{L}\p{N}_])(?:is|là)(?=$|[^\p{L}\p{N}_]))\s*[*#]?\d{3,10}(?=$|[^\p{L}\p{N}_])/iu,
+  /(?:^|[^\p{L}\p{N}_])(?:(?:mật\s+(?:khẩu|mã))(?:\s+(?:cửa|cổng|khóa|khoá|vào|riêng))?|password|passcode|pass\s+code)(?=$|[^\p{L}\p{N}_])\s*(?:[:=\-]|(?:^|[^\p{L}\p{N}_])(?:là|is)(?=$|[^\p{L}\p{N}_]))\s*[A-Za-z0-9*#!@$%^&\-_]{4,24}(?=$|[^\p{L}\p{N}_])/iu,
+  /(?:\*\d{3,10}[*#]?|#\d{3,10}[*#]|(?:^|[^\p{L}\p{N}_])\d{3,10}[*#])(?=$|[^\p{L}\p{N}_*#])/u,
+];
+
+const PRIVATE_PHONE_PATTERNS: readonly RegExp[] = [
+  /(?:^|[^\p{L}\p{N}_+])(?:\+?84|0)(?:[\s.\-()]?\d){9,10}(?=$|[^\p{L}\p{N}_])/u,
+  /(?:^|[^\p{L}\p{N}_+])(?:\+\d{1,3}[\s.\-]?)?(?:\(\d{3}\)|\d{3})[\s.\-]\d{3}[\s.\-]\d{4}(?=$|[^\p{L}\p{N}_])/u,
+];
+
+const PRIVATE_EMAIL_PATTERN =
+  /(?:^|[^\p{L}\p{N}_.%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?=$|[^\p{L}\p{N}_])/iu;
+
+const PRIVATE_ORDER_CODE_PATTERNS: readonly RegExp[] = [
+  /(?:^|[^\p{L}\p{N}_])(?:mã\s+đơn(?:\s+hàng)?|số\s+đơn(?:\s+hàng)?|order\s+(?:code|id|number|#))(?=$|[^\p{L}\p{N}_])\s*(?:[:=\-#]|(?:^|[^\p{L}\p{N}_])(?:là|is)(?=$|[^\p{L}\p{N}_]))?\s*(?=[A-Za-z0-9\-_]*\d)[A-Za-z0-9\-_]{3,24}(?=$|[^\p{L}\p{N}_])/iu,
+  /(?:^|[^\p{L}\p{N}_])(?:ORD|ORDER|DEMO|DH)-\d{2,}(?=$|[^\p{L}\p{N}_])/u,
+];
+
+const PRIVATE_RECIPIENT_DETAIL_PATTERN =
+  /(?:^|[^\p{L}\p{N}_])(?:người\s+nhận|tên\s+(?:khách(?:\s+hàng)?|người\s+nhận)|khách\s+hàng|recipient(?:\s+name)?|customer(?:\s+name)?)(?=$|[^\p{L}\p{N}_])\s*(?:[:=\-]|(?:^|[^\p{L}\p{N}_])(?:là|is)(?=$|[^\p{L}\p{N}_]))\s*[\p{L}\p{M}][\p{L}\p{M}\s'.-]{1,60}(?=$|[^\p{L}\p{N}_])/iu;
+
+const PRIVATE_DETAIL_RULES: ReadonlyArray<{
+  category: PrivateDetailCategory;
+  patterns: readonly RegExp[];
+  message: string;
+}> = [
+  {
+    category: "access-code",
+    patterns: PRIVATE_ACCESS_CODE_PATTERNS,
+    message: "Remove private door, gate, keypad, or access codes before publishing.",
+  },
+  {
+    category: "phone-number",
+    patterns: PRIVATE_PHONE_PATTERNS,
+    message: "Remove phone numbers before publishing reusable building guidance.",
+  },
+  {
+    category: "email",
+    patterns: [PRIVATE_EMAIL_PATTERN],
+    message: "Remove email addresses before publishing reusable building guidance.",
+  },
+  {
+    category: "order-code",
+    patterns: PRIVATE_ORDER_CODE_PATTERNS,
+    message: "Remove order identifiers or tracking codes before publishing.",
+  },
+  {
+    category: "recipient-detail",
+    patterns: [PRIVATE_RECIPIENT_DETAIL_PATTERN],
+    message: "Remove recipient or customer personal details before publishing.",
+  },
+];
+
+export function findPrivateGuideDetails(input: { title?: string; guidance?: string }): PrivateDetailFinding[] {
+  const findings: PrivateDetailFinding[] = [];
+  const fields: ReadonlyArray<{ field: "title" | "guidance"; value: string | undefined }> = [
+    { field: "title", value: input.title },
+    { field: "guidance", value: input.guidance },
+  ];
+
+  for (const { field, value } of fields) {
+    if (!value || !value.trim()) continue;
+    for (const rule of PRIVATE_DETAIL_RULES) {
+      if (rule.patterns.some((pattern) => pattern.test(value))) {
+        findings.push({
+          field,
+          category: rule.category,
+          message: rule.message,
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
+export function assertPublishableGuideContent(input: { title: string; guidance: string }): void {
+  const findings = findPrivateGuideDetails(input);
+  if (findings.length > 0) {
+    throw new GuideError(
+      400,
+      "PRIVATE_CONTENT_BLOCKED",
+      findings.map(({ field, message }) => ({ field, message })),
+    );
+  }
 }
 
 export function validateRejectDraftInput(value: unknown): {

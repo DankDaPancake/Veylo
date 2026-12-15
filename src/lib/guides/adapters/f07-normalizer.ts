@@ -74,7 +74,6 @@ function buildTitle(location: string, addressKey: string): string {
 function buildGroundedGuidance(
   facts: readonly StructuredGuideFact[],
   uncertaintyFlags: readonly GuideUncertaintyFlag[],
-  sanitizedText: string,
 ): string {
   if (facts.length > 0) {
     return boundedText(formatFactGuidance(facts), MAX_GUIDANCE_LENGTH);
@@ -85,7 +84,7 @@ function buildGroundedGuidance(
   if (excerpts.length > 0) {
     return boundedText(`Unconfirmed source note excerpt: ${excerpts.join("; ")}`, MAX_GUIDANCE_LENGTH);
   }
-  return boundedText(sanitizedText, MAX_GUIDANCE_LENGTH);
+  return "Manual review required before publication.";
 }
 
 export type F07AdapterOptions = {
@@ -158,7 +157,7 @@ export function createF07NormalizationAdapter(options?: F07AdapterOptions): Guid
         draft: {
           visibility: result.draft.visibility,
           title: buildTitle(request.location, request.addressKey),
-          guidance: buildGroundedGuidance(facts, uncertaintyFlags, sanitizedText),
+          guidance: buildGroundedGuidance(facts, uncertaintyFlags),
           facts,
           uncertainty: uncertaintyFlags.map(formatUncertaintyFlag),
           uncertaintyFlags,

@@ -14,7 +14,8 @@ import type {
   SavePreparationResultInput,
   UpdateDraftRepoInput,
 } from "../types.ts";
-import { GuideError } from "../validation.ts";
+import { createKeyedLock, makePreparationLockKey } from "../keyed-lock.ts";
+import { GuideError, assertPublishableGuideContent } from "../validation.ts";
 import {
   formatContractLocationLabel,
   formatFactGuidance,
@@ -41,6 +42,7 @@ export function createFixtureGuideRepository(options?: {
   const seededHubs = new Set<string>();
   let seq = 1;
   let writeLock: Promise<void> = Promise.resolve();
+  const preparationLock = createKeyedLock();
 
   async function withWriteLock<T>(fn: () => Promise<T>): Promise<T> {
     const previous = writeLock;
@@ -315,6 +317,13 @@ export function createFixtureGuideRepository(options?: {
         .map((item) => structuredClone(item));
     },
 
+    async withPreparationRequestLock<T>(
+      input: { hubId: string; noteId: string; requestId: string },
+      fn: () => Promise<T>,
+    ): Promise<T> {
+      return preparationLock(makePreparationLockKey(input.hubId, input.noteId, input.requestId), fn);
+    },
+
     async createDraft(input: CreateDraftRepoInput) {
       const note = notes.get(input.noteId);
       if (!note || note.hubId !== input.hubId) {
@@ -416,6 +425,8 @@ export function createFixtureGuideRepository(options?: {
             },
           ]);
         }
+
+        assertPublishableGuideContent({ title: draft.title, guidance: draft.guidance });
 
         const candidateGuideId = nextId("guide");
         const nextDraftRevision = draft.revision + 1;

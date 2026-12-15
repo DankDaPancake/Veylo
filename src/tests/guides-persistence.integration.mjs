@@ -363,6 +363,81 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
   });
   assert.equal(legacyProjection.currentPublicationId, legacyUpgrade.publishedGuide.id);
 
+  // 6b. Recheck regressions on PostgreSQL: private-detail publication block & title-only uncertainty preservation.
+  const recheckTag = randomUUID().slice(0, 8);
+  const privateNoteRaw = "Cổng phía đông. Mã cửa riêng của khách là 1234.";
+  const privateNoteRes = await api(origin, "/api/rider/guides/notes", {
+    cookie: riderCookie,
+    method: "POST",
+    body: {
+      location: `Privacy Guard Tower ${recheckTag}`,
+      rawText: privateNoteRaw,
+      clientRequestId: `privacy-pg-${recheckTag}`,
+    },
+  });
+  assert.equal(privateNoteRes.status, 201);
+  const privateNote = (await privateNoteRes.json()).note;
+
+  const privateDraftRes = await api(origin, `/api/dispatch/guides/notes/${encodeURIComponent(privateNote.id)}/drafts`, {
+    cookie: dispatcherCookie,
+    method: "POST",
+    body: {
+      title: `Privacy Guard Tower ${recheckTag} Access Guide`,
+      guidance: privateNoteRaw,
+      uncertaintyFlags: [{ field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" }],
+    },
+  });
+  assert.equal(privateDraftRes.status, 201);
+  const privateDraft = (await privateDraftRes.json()).draft;
+
+  const auditBeforePrivacyBlock = await db.auditEvent.count({
+    where: { hubId: "hub-pa4-a", action: "guide-publication" },
+  });
+  const blockedApprove = await api(
+    origin,
+    `/api/dispatch/guides/drafts/${encodeURIComponent(privateDraft.id)}/approve`,
+    {
+      cookie: dispatcherCookie,
+      method: "POST",
+      body: { expectedDraftRevision: 1, expectedPublishedVersion: 0 },
+    },
+  );
+  assert.equal(blockedApprove.status, 400);
+  assert.equal((await blockedApprove.json()).code, "PRIVATE_CONTENT_BLOCKED");
+
+  const unapprovedAfterBlock = await db.guideDraft.findUniqueOrThrow({ where: { id: privateDraft.id } });
+  assert.equal(unapprovedAfterBlock.status, "UNAPPROVED");
+  assert.equal(unapprovedAfterBlock.revision, 1);
+  assert.equal(
+    await db.guidePublication.count({ where: { hubId: "hub-pa4-a", addressKey: privateNote.addressKey } }),
+    0,
+  );
+  assert.equal(
+    await db.auditEvent.count({ where: { hubId: "hub-pa4-a", action: "guide-publication" } }),
+    auditBeforePrivacyBlock,
+  );
+
+  // Title-only PATCH preserves structured comma-containing uncertaintyFlags.
+  const titlePatchRes = await api(origin, `/api/dispatch/guides/drafts/${encodeURIComponent(privateDraft.id)}`, {
+    cookie: dispatcherCookie,
+    method: "PATCH",
+    body: {
+      expectedRevision: 1,
+      title: `Privacy Guard Tower ${recheckTag} — East Gate`,
+    },
+  });
+  assert.equal(titlePatchRes.status, 200);
+  const titlePatchedDraft = (await titlePatchRes.json()).draft;
+  assert.deepEqual(titlePatchedDraft.uncertaintyFlags, [
+    { field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" },
+  ]);
+
+  // Rider search cannot find private door code before or after restart.
+  const riderBlockedSearch = await (
+    await api(origin, `/api/rider/guides?q=${encodeURIComponent("1234")}`, { cookie: riderCookie })
+  ).json();
+  assert.equal(riderBlockedSearch.guides.some((g) => g.addressKey === privateNote.addressKey), false);
+
   // 7. Restart Next server completely and verify persistence, Admin audit API visibility (metadata omitted), and shared nav.
   await server.stop();
   server = await startNextServer(port);
@@ -387,6 +462,14 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
   assert.ok(postRestartQueue.preparations.some((p) => p.id === prepBody.preparation.id));
   assert.ok(postRestartQueue.drafts.some((d) => d.id === prepBody.draft.id && d.status === "REJECTED"));
   assert.ok(postRestartQueue.publishedGuides.some((g) => g.id === winnerPayload.publishedGuide.id && g.isCurrent));
+  assert.equal(
+    postRestartQueue.notes.find((n) => n.id === privateNote.id)?.rawText,
+    privateNoteRaw,
+  );
+  assert.deepEqual(
+    postRestartQueue.drafts.find((d) => d.id === privateDraft.id)?.uncertaintyFlags,
+    [{ field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" }],
+  );
 
   // Admin audit API includes newly published GuidePublication events without leaking metadata.
   const adminAuditRes = await api(origin, "/api/admin/audit?action=guide-publication", { cookie: adminCookie });

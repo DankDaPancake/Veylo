@@ -282,3 +282,52 @@ test("PR #47 recheck: overlapping in-flight preparations with same requestId coa
   assert.equal(first.draft.id, second.draft.id);
   assert.deepEqual([first.replayed, second.replayed].sort(), [false, true]);
 });
+
+test("PR #47 recheck #3: two GuideService instances sharing a repository coalesce concurrent requestId calls", async () => {
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+  const rider = actorFromContract("pa5-rider-a");
+  let normalizeCalls = 0;
+
+  const repository = createFixtureGuideRepository({ contract, seedDefaultHub: true });
+  const normalizer = createF07NormalizationAdapter({
+    endpoint: "http://127.0.0.1:18080/v1/chat/completions",
+    fetchImpl: async () => {
+      normalizeCalls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return makeChatResponse({
+        facts: [{ field: "entrance", sourceExcerpt: "cổng phía đông" }],
+        uncertainty: [{ field: "parking", kind: "missing", sourceExcerpt: null }],
+      });
+    },
+  });
+  const auditLogger = createInMemoryGuideAuditLogger({ contract, seedFromContract: true });
+
+  const serviceA = createGuideService({
+    repository,
+    normalizer,
+    auditLogger,
+    clock: () => new Date(Date.UTC(2026, 11, 21, 10, 0, 0)),
+  });
+  const serviceB = createGuideService({
+    repository,
+    normalizer,
+    auditLogger,
+    clock: () => new Date(Date.UTC(2026, 11, 21, 10, 0, 1)),
+  });
+
+  const saved = await serviceA.submitLocationNote(rider, {
+    location: "Shared Repo Tower",
+    rawText: "Vào cổng phía đông.",
+  });
+
+  const [first, second] = await Promise.all([
+    serviceA.prepareDraftFromNote(dispatcher, saved.note.id, { requestId: "req-two-instances" }),
+    serviceB.prepareDraftFromNote(dispatcher, saved.note.id, { requestId: "req-two-instances" }),
+  ]);
+
+  assert.equal(normalizeCalls, 1);
+  assert.equal(first.preparation.id, second.preparation.id);
+  assert.ok(first.draft && second.draft);
+  assert.equal(first.draft.id, second.draft.id);
+  assert.deepEqual([first.replayed, second.replayed].sort(), [false, true]);
+});

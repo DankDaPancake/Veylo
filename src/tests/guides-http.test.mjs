@@ -321,4 +321,111 @@ test("HTTP end-to-end flow: note retry -> timeout fallback -> manual draft -> ed
   );
   assert.equal(currentTermSearch.status, 200);
   assert.equal((await currentTermSearch.json()).guides.length, 1);
+
+  // 8. Recheck #1 HTTP regression: private door code blocks approval (400 PRIVATE_CONTENT_BLOCKED) until removed.
+  const secretNoteRes = await handlers.riderSubmitNote(
+    req("http://localhost/api/rider/guides/notes", {
+      actor: "rider",
+      method: "POST",
+      body: {
+        location: "Secret Gate Annex",
+        rawText: "Cổng phía đông. Mã cửa riêng của khách là 1234.",
+        clientRequestId: "http-secret-note-1",
+      },
+    }),
+  );
+  assert.equal(secretNoteRes.status, 201);
+  const secretNote = (await secretNoteRes.json()).note;
+
+  const secretDraftRes = await handlers.dispatchCreateManualDraft(
+    req(`http://localhost/api/dispatch/guides/notes/${secretNote.id}/drafts`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: {
+        title: "Secret Gate Annex Access Guide",
+        guidance: "Cổng phía đông. Mã cửa riêng của khách là 1234.",
+        uncertaintyFlags: [{ field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" }],
+      },
+    }),
+    secretNote.id,
+  );
+  assert.equal(secretDraftRes.status, 201);
+  const secretDraft = (await secretDraftRes.json()).draft;
+
+  const blockedApprove = await handlers.dispatchApproveDraft(
+    req(`http://localhost/api/dispatch/guides/drafts/${secretDraft.id}/approve`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: { expectedDraftRevision: 1, expectedPublishedVersion: 0 },
+    }),
+    secretDraft.id,
+  );
+  assert.equal(blockedApprove.status, 400);
+  assert.equal((await blockedApprove.json()).code, "PRIVATE_CONTENT_BLOCKED");
+
+  // Search excludes the private code before approval.
+  const preSearch = await handlers.riderSearchGuides(req("http://localhost/api/rider/guides?q=1234", { actor: "rider" }));
+  assert.deepEqual((await preSearch.json()).guides, []);
+
+  // 9. Recheck #2 HTTP regression: title-only PATCH preserves comma-containing structured uncertaintyFlags.
+  const titleOnlyPatch = await handlers.dispatchUpdateDraft(
+    req(`http://localhost/api/dispatch/guides/drafts/${secretDraft.id}`, {
+      actor: "dispatcher",
+      method: "PATCH",
+      body: { expectedRevision: 1, title: "Secret Gate Annex — East Entrance" },
+    }),
+    secretDraft.id,
+  );
+  assert.equal(titleOnlyPatch.status, 200);
+  const patchedDraft = (await titleOnlyPatch.json()).draft;
+  assert.deepEqual(patchedDraft.uncertaintyFlags, [
+    { field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" },
+  ]);
+
+  // Clean the guidance, save, and approve cleanly; Rider sees only sanitized text while Dispatcher retains raw note.
+  const cleanPatch = await handlers.dispatchUpdateDraft(
+    req(`http://localhost/api/dispatch/guides/drafts/${secretDraft.id}`, {
+      actor: "dispatcher",
+      method: "PATCH",
+      body: { expectedRevision: 2, guidance: "Cổng phía đông." },
+    }),
+    secretDraft.id,
+  );
+  assert.equal(cleanPatch.status, 200);
+
+  const cleanApprove = await handlers.dispatchApproveDraft(
+    req(`http://localhost/api/dispatch/guides/drafts/${secretDraft.id}/approve`, {
+      actor: "dispatcher",
+      method: "POST",
+      body: { expectedDraftRevision: 3, expectedPublishedVersion: 0 },
+    }),
+    secretDraft.id,
+  );
+  assert.equal(cleanApprove.status, 200);
+  const cleanPublished = (await cleanApprove.json()).publishedGuide;
+
+  const postSearch = await handlers.riderSearchGuides(
+    req("http://localhost/api/rider/guides?q=Secret%20Gate%20Annex", { actor: "rider" }),
+  );
+  const postGuides = (await postSearch.json()).guides;
+  assert.equal(postGuides.length, 1);
+  assert.equal(postGuides[0].guidance, "Cổng phía đông.");
+  assert.equal(postGuides[0].guidance.includes("1234"), false);
+
+  const detailAfter = await handlers.riderGetGuide(
+    req(`http://localhost/api/rider/guides/${cleanPublished.id}`, { actor: "rider" }),
+    cleanPublished.id,
+  );
+  assert.equal((await detailAfter.json()).guide.guidance, "Cổng phía đông.");
+
+  const queueAfter = await handlers.dispatchGetQueue(req("http://localhost/api/dispatch/guides", { actor: "dispatcher" }));
+  const queueJson = await queueAfter.json();
+  assert.equal(
+    queueJson.notes.find((n) => n.id === secretNote.id)?.rawText,
+    "Cổng phía đông. Mã cửa riêng của khách là 1234.",
+  );
+  assert.deepEqual(
+    queueJson.drafts.find((d) => d.id === secretDraft.id)?.uncertaintyFlags,
+    [{ field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" }],
+  );
 });

@@ -20,8 +20,10 @@ import type {
   StructuredGuideFact,
   UpdateDraftRepoInput,
 } from "../types.ts";
+import { createKeyedLock, makePreparationLockKey } from "../keyed-lock.ts";
 import {
   GuideError,
+  assertPublishableGuideContent,
   formatUncertaintyFlag,
   normalizeAddressKey,
   parseUncertaintyFlagString,
@@ -377,6 +379,17 @@ function mapAuditRecord(
   };
 }
 
+const prismaPreparationLocks = new WeakMap<PrismaClient, ReturnType<typeof createKeyedLock>>();
+
+function getPrismaPreparationLock(prisma: PrismaClient) {
+  let lock = prismaPreparationLocks.get(prisma);
+  if (!lock) {
+    lock = createKeyedLock();
+    prismaPreparationLocks.set(prisma, lock);
+  }
+  return lock;
+}
+
 /**
  * Durable PostgreSQL implementation of `GuideRepository` backed by the BOOYAH-47 schema
  * and BOOYAH-48 transactional `recordAudit` hook.
@@ -385,6 +398,8 @@ export function createPrismaGuideRepository({
   prisma,
   writePublicationAudit,
 }: PrismaGuideRepositoryDeps): GuideRepository {
+  const preparationLock = getPrismaPreparationLock(prisma);
+
   return {
     async createRawNote(input: CreateRawNoteRepoInput) {
       const checkExisting = async () => {
@@ -605,6 +620,20 @@ export function createPrismaGuideRepository({
       return rows.map(mapPreparation);
     },
 
+    /**
+     * Coalesces concurrent preparation calls sharing `(hubId, noteId, requestId)` across
+     * `GuideService` instances in the same Node process before invoking F07, without holding
+     * a DB transaction open across external I/O. Cross-process horizontal pre-call leasing is
+     * deferred beyond PA5; `GuidePreparation` unique constraints + `P2002` recovery enforce
+     * at-most-once persistence.
+     */
+    async withPreparationRequestLock<T>(
+      input: { hubId: string; noteId: string; requestId: string },
+      fn: () => Promise<T>,
+    ): Promise<T> {
+      return preparationLock(makePreparationLockKey(input.hubId, input.noteId, input.requestId), fn);
+    },
+
     async createDraft(input: CreateDraftRepoInput) {
       const note = await prisma.locationRawNote.findFirst({
         where: { id: input.noteId, hubId: input.hubId },
@@ -749,6 +778,8 @@ export function createPrismaGuideRepository({
             },
           ]);
         }
+
+        assertPublishableGuideContent({ title: draft.title, guidance: draft.guidance });
 
         const nowDate = new Date(input.now);
         const nextDraftRevision = draft.revision + 1;

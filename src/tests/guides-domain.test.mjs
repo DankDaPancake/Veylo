@@ -4,10 +4,22 @@ import { loadPa5ContractFixture } from "../lib/guides/adapters/contract-fixture.
 import { createFixtureNormalizationAdapter } from "../lib/guides/adapters/fixture-normalizer.ts";
 import { createFixtureGuideRepository } from "../lib/guides/adapters/fixture-repository.ts";
 import { createInMemoryGuideAuditLogger } from "../lib/guides/adapters/memory-audit.ts";
+import {
+  buildInitialManualDraftInputs,
+  buildUpdateDraftPatchPayload,
+  cloneEditableUncertaintyFlags,
+  hasDraftEditorChanges,
+  toNormalizedUncertaintyFlags,
+} from "../lib/guides/editor-helpers.ts";
 import { canRiderReadGuide } from "../lib/guides/policy.ts";
 import { clearPendingNote, restorePendingNote, savePendingNote } from "../lib/guides/pending-note.ts";
 import { createGuideService } from "../lib/guides/service.ts";
-import { GuideError, normalizeAddressKey, sanitizeRiderReturnTo } from "../lib/guides/validation.ts";
+import {
+  GuideError,
+  findPrivateGuideDetails,
+  normalizeAddressKey,
+  sanitizeRiderReturnTo,
+} from "../lib/guides/validation.ts";
 
 const contract = loadPa5ContractFixture();
 
@@ -593,4 +605,186 @@ test("PR #47 recheck: concurrent fixture approvals serialize so only winner appe
   const auditsAfterSecondRace = await delayedAudit.listByHub("pa5-hub-a");
   assert.equal(auditsAfterSecondRace.length, initialAuditCount + 2);
   assert.equal(auditsAfterSecondRace[0].resourceId, win2[0].value.publishedGuide.id);
+});
+
+test("PR #47 recheck #1: manual draft starts empty and private details are blocked from publication", async () => {
+  const { service, repository, auditLogger } = createHarness();
+  const rider = actorFromContract("pa5-rider-a");
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+
+  const submitted = await service.submitLocationNote(rider, {
+    location: "Private Code Tower",
+    rawText: "Cổng phía đông. Mã cửa riêng của khách là 1234.",
+    clientRequestId: "privacy-note-1",
+  });
+
+  // Manual draft UI initializer starts empty and never copies note.rawText into guidance.
+  const initialManual = buildInitialManualDraftInputs(submitted.note);
+  assert.equal(initialManual.title, "Private Code Tower Access Guide");
+  assert.equal(initialManual.guidance, "");
+  assert.deepEqual(initialManual.uncertaintyFlags, []);
+
+  // Raw note stays preserved in Dispatcher queue.
+  const queueBefore = await service.getReviewQueue(dispatcher);
+  assert.equal(
+    queueBefore.notes.find((n) => n.id === submitted.note.id)?.rawText,
+    "Cổng phía đông. Mã cửa riêng của khách là 1234.",
+  );
+
+  // Even if a draft somehow receives private details, approval rejects with 400 PRIVATE_CONTENT_BLOCKED.
+  const privateSamples = [
+    { category: "access-code", guidance: "Cổng phía đông. Mã cửa riêng của khách là 1234." },
+    { category: "access-code", guidance: "Mã cổng #4567" },
+    { category: "access-code", guidance: "Nhấn *1234# để mở cửa." },
+    { category: "phone-number", guidance: "Gọi 0901234567 trước khi vào." },
+    { category: "email", guidance: "Liên hệ guest@example.com để nhận thẻ." },
+    { category: "order-code", guidance: "Đơn DEMO-201 giao ở quầy bảo vệ." },
+    { category: "recipient-detail", guidance: "Người nhận: Nguyễn Văn A tại sảnh." },
+  ];
+
+  const auditCountBefore = (await auditLogger.listByHub("pa5-hub-a")).length;
+  for (const sample of privateSamples) {
+    assert.ok(
+      findPrivateGuideDetails({ title: "Private Code Tower Access Guide", guidance: sample.guidance }).some(
+        (item) => item.category === sample.category,
+      ),
+      `Expected ${sample.category} detection for: ${sample.guidance}`,
+    );
+    const badDraft = await service.createManualDraft(dispatcher, submitted.note.id, {
+      title: "Private Code Tower Access Guide",
+      guidance: sample.guidance,
+    });
+    await assert.rejects(
+      () =>
+        service.approveDraft(dispatcher, badDraft.draft.id, {
+          expectedDraftRevision: 1,
+          expectedPublishedVersion: 0,
+        }),
+      (err) => err instanceof GuideError && err.status === 400 && err.code === "PRIVATE_CONTENT_BLOCKED",
+    );
+    const retainedDraft = await repository.getDraftById("pa5-hub-a", badDraft.draft.id);
+    assert.equal(retainedDraft?.status, "UNAPPROVED");
+    assert.equal(retainedDraft?.revision, 1);
+  }
+  assert.equal((await auditLogger.listByHub("pa5-hub-a")).length, auditCountBefore);
+  assert.deepEqual(await service.searchPublishedGuides(rider, "1234"), []);
+  assert.deepEqual(await service.searchPublishedGuides(rider, "Private Code Tower"), []);
+  assert.equal(await service.getStopGuidePreview(rider, "Private Code Tower"), null);
+
+  // Clean guidance examples must not trigger false positives.
+  for (const cleanGuidance of [
+    "Vào cổng phía đông. Gửi xe ở bãi dành cho khách.",
+    "Đi cổng B phía sau, gửi xe tầng hầm B1.",
+    "Vào cổng phụ hẻm 12, gửi xe trước sảnh B.",
+    "Use north service entrance; security booth checks ID (01234567).",
+    "Cửa sau khóa sau 18h. Hỏi lễ tân lấy thẻ ra vào.",
+    "Bãi xe cho khách hàng tại hầm B1.",
+    "Entrance: cổng phía đông. Unit #405 reception on floor 4.",
+  ]) {
+    assert.deepEqual(
+      findPrivateGuideDetails({ title: "Clean Access Guide", guidance: cleanGuidance }),
+      [],
+      `Unexpected false positive for: ${cleanGuidance}`,
+    );
+  }
+
+  // Editing out the private code allows clean publication while retaining verbatim raw note for Dispatchers.
+  const sanitizedDraft = await service.createManualDraft(dispatcher, submitted.note.id, {
+    title: "Private Code Tower Access Guide",
+    guidance: "Cổng phía đông. Mã cửa riêng của khách là 1234.",
+  });
+  const edited = await service.updateDraft(dispatcher, sanitizedDraft.draft.id, {
+    expectedRevision: 1,
+    guidance: "Cổng phía đông.",
+  });
+  const published = await service.approveDraft(dispatcher, edited.draft.id, {
+    expectedDraftRevision: 2,
+    expectedPublishedVersion: 0,
+  });
+
+  const riderSearch = await service.searchPublishedGuides(rider, "Private Code Tower");
+  assert.equal(riderSearch.length, 1);
+  assert.equal(riderSearch[0].guidance, "Cổng phía đông.");
+  assert.equal(riderSearch[0].guidance.includes("1234"), false);
+
+  const riderDetail = await service.getPublishedGuide(rider, published.publishedGuide.id);
+  assert.equal(riderDetail.guidance, "Cổng phía đông.");
+  assert.equal(riderDetail.guidance.includes("1234"), false);
+
+  const stopPreview = await service.getStopGuidePreview(rider, "Private Code Tower");
+  assert.equal(stopPreview?.guidance, "Cổng phía đông.");
+
+  const queueAfter = await service.getReviewQueue(dispatcher);
+  assert.equal(
+    queueAfter.notes.find((n) => n.id === submitted.note.id)?.rawText,
+    "Cổng phía đông. Mã cửa riêng của khách là 1234.",
+  );
+});
+
+test("PR #47 recheck #2: title-only edits omit uncertainty and preserve comma-containing structured flags", async () => {
+  const { service, repository } = createHarness();
+  const dispatcher = actorFromContract("pa5-dispatcher-a");
+  const rider = actorFromContract("pa5-rider-a");
+
+  const noteRes = await service.submitLocationNote(rider, {
+    location: "Comma Flag Building",
+    rawText: "Cổng A, có thể là B.",
+  });
+
+  const initialFlags = [
+    { field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, có thể là B" },
+    { field: "parking", kind: "missing", sourceExcerpt: null },
+  ];
+  const created = await service.createManualDraft(dispatcher, noteRes.note.id, {
+    title: "Comma Flag Building Access Guide",
+    guidance: "Unconfirmed source note excerpt: Cổng A, có thể là B",
+    uncertaintyFlags: initialFlags,
+  });
+
+  const editorFlags = cloneEditableUncertaintyFlags(created.draft.uncertaintyFlags);
+  assert.equal(
+    hasDraftEditorChanges(created.draft, {
+      title: created.draft.title,
+      guidance: created.draft.guidance,
+      uncertaintyFlags: editorFlags,
+    }),
+    false,
+  );
+
+  // Title-only edit omits uncertainty and uncertaintyFlags from PATCH payload.
+  const patchPayload = buildUpdateDraftPatchPayload(created.draft, {
+    title: "Comma Flag Building — East/West Gate Guide",
+    guidance: created.draft.guidance,
+    uncertaintyFlags: editorFlags,
+  });
+  assert.deepEqual(patchPayload, {
+    expectedRevision: 1,
+    title: "Comma Flag Building — East/West Gate Guide",
+  });
+  assert.equal(Object.hasOwn(patchPayload, "uncertainty"), false);
+  assert.equal(Object.hasOwn(patchPayload, "uncertaintyFlags"), false);
+
+  await service.updateDraft(dispatcher, created.draft.id, patchPayload);
+  const reloadedFromRepo = await repository.getDraftById("pa5-hub-a", created.draft.id);
+  assert.equal(reloadedFromRepo?.title, "Comma Flag Building — East/West Gate Guide");
+  assert.deepEqual(reloadedFromRepo?.uncertaintyFlags, initialFlags);
+
+  const reloadedFromQueue = (await service.getReviewQueue(dispatcher)).drafts.find(
+    (d) => d.id === created.draft.id,
+  );
+  assert.deepEqual(reloadedFromQueue?.uncertaintyFlags, initialFlags);
+
+  // Editing structured flags with commas directly also roundtrips losslessly.
+  const editedFlagsPatch = buildUpdateDraftPatchPayload(reloadedFromRepo, {
+    title: reloadedFromRepo.title,
+    guidance: reloadedFromRepo.guidance,
+    uncertaintyFlags: toNormalizedUncertaintyFlags([
+      { field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, hoặc cổng phụ, sau 18h" },
+    ]).map((f) => ({ field: f.field, kind: f.kind, sourceExcerpt: f.sourceExcerpt ?? "" })),
+  });
+  await service.updateDraft(dispatcher, created.draft.id, editedFlagsPatch);
+  const afterFlagEdit = await repository.getDraftById("pa5-hub-a", created.draft.id);
+  assert.deepEqual(afterFlagEdit?.uncertaintyFlags, [
+    { field: "entrance", kind: "ambiguous", sourceExcerpt: "Cổng A, hoặc cổng phụ, sau 18h" },
+  ]);
 });

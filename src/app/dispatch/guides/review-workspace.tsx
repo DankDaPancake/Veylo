@@ -2,15 +2,25 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import {
+  buildInitialManualDraftInputs,
+  buildUpdateDraftPatchPayload,
+  cloneEditableUncertaintyFlags,
+  hasDraftEditorChanges,
+  toNormalizedUncertaintyFlags,
+  type EditableUncertaintyFlag,
+} from "@/lib/guides/editor-helpers";
 import type { DispatcherGuideQueuePayload } from "@/lib/guides/service";
 import type {
   GuideDraft,
   GuidePreparationRecord,
   GuideSimulatedOutcome,
   GuideUncertaintyFlag,
+  GuideUncertaintyKind,
   LocationRawNote,
   PublishedLocationGuide,
 } from "@/lib/guides/types";
+import { findPrivateGuideDetails, type PrivateDetailFinding } from "@/lib/guides/validation";
 import s from "./guides.module.css";
 
 type Props = {
@@ -23,13 +33,6 @@ type ConflictComparison = {
   latestDraft: GuideDraft | null;
   latestPublished: PublishedLocationGuide | null;
 };
-
-function parseUncertaintyText(raw: string): string[] {
-  return raw
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
 
 function formatDateTime(iso: string): string {
   return iso.replace("T", " ").slice(0, 19) + " UTC";
@@ -64,6 +67,22 @@ function renderUncertaintyFlagList(flags: readonly GuideUncertaintyFlag[]) {
   );
 }
 
+function renderPrivateDetailsAlert(warnings: readonly PrivateDetailFinding[]) {
+  if (!warnings.length) return null;
+  return (
+    <div className={`${s.bannerError} mt-3 text-sm`} role="alert">
+      <strong>Private details detected:</strong>
+      <ul className="mt-1 list-disc pl-5">
+        {warnings.map((warning, idx) => (
+          <li key={`${warning.field}-${warning.category}-${idx}`}>
+            <span className="font-semibold">{warning.field}:</span> {warning.message}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ReviewWorkspace({ initialData }: Props) {
   const [data, setData] = useState<DispatcherGuideQueuePayload>(initialData);
   const [selectedNoteId, setSelectedNoteId] = useState<string>(() => initialData.notes[0]?.id ?? "");
@@ -77,8 +96,8 @@ export function ReviewWorkspace({ initialData }: Props) {
 
   const [titleInput, setTitleInput] = useState<string>(activeDraft?.title ?? "");
   const [guidanceInput, setGuidanceInput] = useState<string>(activeDraft?.guidance ?? "");
-  const [uncertaintyInput, setUncertaintyInput] = useState<string>(
-    activeDraft ? activeDraft.uncertainty.join(", ") : "",
+  const [uncertaintyFlagsInput, setUncertaintyFlagsInput] = useState<EditableUncertaintyFlag[]>(() =>
+    cloneEditableUncertaintyFlags(activeDraft?.uncertaintyFlags ?? []),
   );
 
   const [confirmMode, setConfirmMode] = useState<ConfirmMode>("none");
@@ -102,10 +121,17 @@ export function ReviewWorkspace({ initialData }: Props) {
 
   const hasUnsavedChanges = Boolean(
     activeDraft &&
-      (titleInput !== activeDraft.title ||
-        guidanceInput !== activeDraft.guidance ||
-        uncertaintyInput !== activeDraft.uncertainty.join(", ")),
+      hasDraftEditorChanges(activeDraft, {
+        title: titleInput,
+        guidance: guidanceInput,
+        uncertaintyFlags: uncertaintyFlagsInput,
+      }),
   );
+
+  const privateDetailWarnings = findPrivateGuideDetails({ title: titleInput, guidance: guidanceInput });
+  const activeDraftPrivateWarnings = activeDraft
+    ? findPrivateGuideDetails({ title: activeDraft.title, guidance: activeDraft.guidance })
+    : [];
 
   function loadDraftIntoEditor(draft: GuideDraft) {
     setManualModeNoteId("");
@@ -113,7 +139,7 @@ export function ReviewWorkspace({ initialData }: Props) {
     setSelectedDraftId(draft.id);
     setTitleInput(draft.title);
     setGuidanceInput(draft.guidance);
-    setUncertaintyInput(draft.uncertainty.join(", "));
+    setUncertaintyFlagsInput(cloneEditableUncertaintyFlags(draft.uncertaintyFlags));
     setConfirmMode("none");
     setRejectReason("");
     setConflictActive(false);
@@ -125,16 +151,98 @@ export function ReviewWorkspace({ initialData }: Props) {
     setSelectedDraftId("");
     setManualModeNoteId(note.id);
     if (!keepInputs) {
-      setTitleInput(`${note.location} Access Guide`);
-      setGuidanceInput(note.rawText);
-      setUncertaintyInput("");
+      const initial = buildInitialManualDraftInputs(note);
+      setTitleInput(initial.title);
+      setGuidanceInput(initial.guidance);
+      setUncertaintyFlagsInput(cloneEditableUncertaintyFlags(initial.uncertaintyFlags));
     }
     setConfirmMode("none");
     setRejectReason("");
     setConflictActive(false);
     setConflictComparison(null);
     setErrorMessage("");
-    setStatusMessage(`Manual drafting started from preserved raw note ${note.id}.`);
+    setStatusMessage(
+      `Manual drafting started for note ${note.id}. Author reusable building guidance and omit private door codes or recipient details.`,
+    );
+  }
+
+  function addUncertaintyFlagRow() {
+    setUncertaintyFlagsInput((prev) => [...prev, { field: "", kind: "missing", sourceExcerpt: "" }]);
+  }
+
+  function updateUncertaintyFlagRow(index: number, patch: Partial<EditableUncertaintyFlag>) {
+    setUncertaintyFlagsInput((prev) =>
+      prev.map((row, idx) => (idx === index ? { ...row, ...patch } : row)),
+    );
+  }
+
+  function removeUncertaintyFlagRow(index: number) {
+    setUncertaintyFlagsInput((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  function renderUncertaintyFlagsEditor(disabled: boolean) {
+    return (
+      <div className="mt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-slate-900">Structured uncertainty flags</span>
+          {!disabled && (
+            <button type="button" className={s.btn} onClick={addUncertaintyFlagRow}>
+              + Add uncertainty flag
+            </button>
+          )}
+        </div>
+        {uncertaintyFlagsInput.length === 0 ? (
+          <p className={`${s.meta} mt-1`}>No uncertainty flags.</p>
+        ) : (
+          <div className={s.flagList}>
+            {uncertaintyFlagsInput.map((flag, idx) => (
+              <div key={idx} className={s.flagRow}>
+                <input
+                  type="text"
+                  list="guide-uncertainty-fields"
+                  aria-label={`Uncertainty field ${idx + 1}`}
+                  value={flag.field}
+                  onChange={(event) => updateUncertaintyFlagRow(idx, { field: event.target.value })}
+                  placeholder="Field (e.g. parking)"
+                  maxLength={64}
+                  disabled={disabled}
+                  required
+                />
+                <select
+                  aria-label={`Uncertainty kind ${idx + 1}`}
+                  value={flag.kind}
+                  onChange={(event) =>
+                    updateUncertaintyFlagRow(idx, { kind: event.target.value as GuideUncertaintyKind })
+                  }
+                  disabled={disabled}
+                >
+                  <option value="missing">missing</option>
+                  <option value="ambiguous">ambiguous</option>
+                </select>
+                <input
+                  type="text"
+                  aria-label={`Uncertainty source excerpt ${idx + 1}`}
+                  value={flag.sourceExcerpt}
+                  onChange={(event) => updateUncertaintyFlagRow(idx, { sourceExcerpt: event.target.value })}
+                  placeholder="Source excerpt (optional; commas preserved)"
+                  maxLength={500}
+                  disabled={disabled}
+                />
+                {!disabled && (
+                  <button
+                    type="button"
+                    className={s.btn}
+                    onClick={() => removeUncertaintyFlagRow(idx)}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   }
 
   async function reloadQueue(preserveEditor: boolean): Promise<DispatcherGuideQueuePayload | null> {
@@ -214,13 +322,14 @@ export function ReviewWorkspace({ initialData }: Props) {
     setErrorMessage("");
     setStatusMessage("");
     try {
+      const normalizedFlags = toNormalizedUncertaintyFlags(uncertaintyFlagsInput);
       const response = await fetch(`/api/dispatch/guides/notes/${encodeURIComponent(activeNote.id)}/drafts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: titleInput,
           guidance: guidanceInput,
-          uncertainty: parseUncertaintyText(uncertaintyInput),
+          ...(normalizedFlags.length > 0 ? { uncertaintyFlags: normalizedFlags } : {}),
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -244,6 +353,20 @@ export function ReviewWorkspace({ initialData }: Props) {
   async function handleSaveEdits(event: FormEvent) {
     event.preventDefault();
     if (!activeDraft) return;
+    const patchBody = buildUpdateDraftPatchPayload(activeDraft, {
+      title: titleInput,
+      guidance: guidanceInput,
+      uncertaintyFlags: uncertaintyFlagsInput,
+    });
+    if (
+      patchBody.title === undefined &&
+      patchBody.guidance === undefined &&
+      patchBody.uncertaintyFlags === undefined
+    ) {
+      setStatusMessage("No draft changes to save.");
+      return;
+    }
+
     setBusy(true);
     setErrorMessage("");
     setStatusMessage("");
@@ -253,12 +376,7 @@ export function ReviewWorkspace({ initialData }: Props) {
       const response = await fetch(`/api/dispatch/guides/drafts/${encodeURIComponent(activeDraft.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          expectedRevision: activeDraft.revision,
-          title: titleInput,
-          guidance: guidanceInput,
-          uncertainty: parseUncertaintyText(uncertaintyInput),
-        }),
+        body: JSON.stringify(patchBody),
       });
       const payload = (await response.json().catch(() => ({}))) as {
         draft?: GuideDraft;
@@ -316,6 +434,9 @@ export function ReviewWorkspace({ initialData }: Props) {
             "Publication blocked by stale draft or guide version. Local edits are preserved; reload latest to compare.",
         );
         return;
+      }
+      if (response.status === 400) {
+        setConfirmMode("none");
       }
       if (!response.ok || !payload.draft || !payload.publishedGuide) {
         setErrorMessage(payload.errors?.[0]?.message ?? "Could not approve and publish guide.");
@@ -408,6 +529,13 @@ export function ReviewWorkspace({ initialData }: Props) {
 
   return (
     <div className={s.workspace}>
+      <datalist id="guide-uncertainty-fields">
+        <option value="entrance" />
+        <option value="parking" />
+        <option value="access" />
+        <option value="reception" />
+        <option value="other" />
+      </datalist>
       <div>
         <Link className={s.back} href="/dispatch">
           ← Delivery monitoring
@@ -479,7 +607,10 @@ export function ReviewWorkspace({ initialData }: Props) {
               <p className={s.meta}>Your unsaved local edits</p>
               <p className="mt-1 font-semibold">{titleInput}</p>
               <p className="mt-1 text-sm whitespace-pre-wrap">{guidanceInput}</p>
-              <p className={`${s.meta} mt-2`}>Uncertainty: {uncertaintyInput || "None"}</p>
+              <p className={`${s.meta} mt-2`}>Uncertainty flags:</p>
+              {renderUncertaintyFlagList(toNormalizedUncertaintyFlags(uncertaintyFlagsInput)) ?? (
+                <p className={s.meta}>None</p>
+              )}
             </div>
             <div className={s.box}>
               <p className={s.meta}>
@@ -492,9 +623,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                 <>
                   <p className="mt-1 font-semibold">{conflictComparison.latestDraft.title}</p>
                   <p className="mt-1 text-sm whitespace-pre-wrap">{conflictComparison.latestDraft.guidance}</p>
-                  <p className={`${s.meta} mt-2`}>
-                    Uncertainty: {conflictComparison.latestDraft.uncertainty.join(", ") || "None"}
-                  </p>
+                  <p className={`${s.meta} mt-2`}>Uncertainty flags:</p>
+                  {renderUncertaintyFlagList(conflictComparison.latestDraft.uncertaintyFlags) ?? (
+                    <p className={s.meta}>None</p>
+                  )}
                 </>
               ) : (
                 <p className="mt-1 text-sm text-slate-600">Draft no longer found on server.</p>
@@ -697,18 +829,12 @@ export function ReviewWorkspace({ initialData }: Props) {
                       rows={4}
                       value={guidanceInput}
                       onChange={(event) => setGuidanceInput(event.target.value)}
+                      placeholder="Summarize only reusable entrance, parking, or reception guidance (omit door codes and recipient info)."
                       required
                     />
                   </label>
-                  <label className={s.field}>
-                    <span>Uncertainty flags (comma-separated, optional)</span>
-                    <input
-                      type="text"
-                      value={uncertaintyInput}
-                      onChange={(event) => setUncertaintyInput(event.target.value)}
-                      placeholder="e.g. parking [missing], entrance [ambiguous]: nghe nói cổng sau"
-                    />
-                  </label>
+                  {renderUncertaintyFlagsEditor(busy)}
+                  {renderPrivateDetailsAlert(privateDetailWarnings)}
                   <div className={`${s.rowActions} mt-3`}>
                     <button type="submit" className={s.btnPrimary} disabled={busy}>
                       Create manual draft
@@ -769,15 +895,9 @@ export function ReviewWorkspace({ initialData }: Props) {
                         required
                       />
                     </label>
-                    <label className={s.field}>
-                      <span>Uncertainty flags (comma-separated)</span>
-                      <input
-                        type="text"
-                        value={uncertaintyInput}
-                        onChange={(event) => setUncertaintyInput(event.target.value)}
-                        disabled={activeDraft.status !== "UNAPPROVED" || busy}
-                      />
-                    </label>
+                    {renderUncertaintyFlagsEditor(activeDraft.status !== "UNAPPROVED" || busy)}
+
+                    {renderPrivateDetailsAlert(privateDetailWarnings)}
 
                     {activeDraft.status === "UNAPPROVED" && (
                       <>
@@ -787,13 +907,13 @@ export function ReviewWorkspace({ initialData }: Props) {
                           </p>
                         )}
                         <div className={`${s.rowActions} mt-3`}>
-                          <button type="submit" className={s.btn} disabled={busy}>
+                          <button type="submit" className={s.btn} disabled={busy || !hasUnsavedChanges}>
                             Save edits
                           </button>
                           <button
                             type="button"
                             className={s.btnPrimary}
-                            disabled={busy || hasUnsavedChanges}
+                            disabled={busy || hasUnsavedChanges || activeDraftPrivateWarnings.length > 0}
                             onClick={() => setConfirmMode("approve")}
                           >
                             Approve &amp; publish…

@@ -224,6 +224,10 @@ export type GuideRepository = {
   }>;
   listPreparations(hubId: string): Promise<GuidePreparationRecord[]>;
   listPreparationsByNote(hubId: string, noteId: string): Promise<GuidePreparationRecord[]>;
+  withPreparationRequestLock?<T>(
+    input: { hubId: string; noteId: string; requestId: string },
+    fn: () => Promise<T>,
+  ): Promise<T>;
   createDraft(input: CreateDraftRepoInput): Promise<GuideDraft>;
   getDraftById(hubId: string, draftId: string): Promise<GuideDraft | null>;
   listDrafts(hubId: string): Promise<GuideDraft[]>;

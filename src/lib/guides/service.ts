@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createKeyedLock, makePreparationLockKey } from "./keyed-lock.ts";
 import {
   assertActiveDispatcher,
   assertActiveRider,
@@ -80,7 +81,7 @@ export function createGuideService({
   clock = () => new Date(),
 }: GuideServiceDeps) {
   const nowIso = () => clock().toISOString();
-  const inFlightPreparations = new Map<string, Promise<PrepareDraftResult>>();
+  const fallbackPreparationLock = createKeyedLock();
 
   return {
     async submitLocationNote(actor: GuideActor | null, input: unknown, options?: SubmitNoteOptions) {
@@ -186,21 +187,6 @@ export function createGuideService({
         ]);
       }
 
-      const coalesceKey = explicitRequestId
-        ? `${dispatcher.hubId.length}:${dispatcher.hubId}:${noteId.length}:${noteId}:${explicitRequestId}`
-        : null;
-
-      if (coalesceKey) {
-        const active = inFlightPreparations.get(coalesceKey);
-        if (active) {
-          const shared = await active;
-          return {
-            ...structuredClone(shared),
-            replayed: true,
-          };
-        }
-      }
-
       const execute = async (): Promise<PrepareDraftResult> => {
         const note = await repository.getRawNoteById(dispatcher.hubId, noteId);
         if (!note) {
@@ -296,17 +282,18 @@ export function createGuideService({
         };
       };
 
-      if (!coalesceKey) {
+      if (!explicitRequestId) {
         return execute();
       }
 
-      const promise = execute();
-      inFlightPreparations.set(coalesceKey, promise);
-      try {
-        return await promise;
-      } finally {
-        inFlightPreparations.delete(coalesceKey);
+      const lockInput = { hubId: dispatcher.hubId, noteId, requestId: explicitRequestId };
+      if (repository.withPreparationRequestLock) {
+        return repository.withPreparationRequestLock(lockInput, execute);
       }
+      return fallbackPreparationLock(
+        makePreparationLockKey(lockInput.hubId, lockInput.noteId, lockInput.requestId),
+        execute,
+      );
     },
 
     async createManualDraft(actor: GuideActor | null, rawNoteId: unknown, rawBody: unknown) {

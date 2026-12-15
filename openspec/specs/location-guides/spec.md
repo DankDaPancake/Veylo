@@ -93,8 +93,8 @@ The system SHALL allow an active Dispatcher to prepare a draft from a saved raw 
 
 #### Scenario: Overlapping in-flight preparations with the same requestId coalesce
 
-- **WHEN** multiple overlapping preparation requests arrive concurrently for the same hub, note, and `requestId`
-- **THEN** the service coalesces them before calling F07 normalization, invokes the F07 adapter at most once, and returns the shared persisted preparation and draft to all callers
+- **WHEN** multiple overlapping preparation requests arrive concurrently for the same hub, note, and `requestId` across one or more service instances sharing a repository
+- **THEN** repository-scoped keyed locking coalesces them before calling F07 normalization, invokes the F07 adapter at most once, and returns the shared persisted preparation and draft to all callers (cross-process horizontal pre-call leasing is deferred beyond PA5 single-instance runtime, while database unique constraints enforce at-most-once persistence)
 
 ### Requirement: Dispatcher draft editing, explicit approval, rejection, and concurrency review (UC18)
 
@@ -110,6 +110,16 @@ The system SHALL require explicit Hub Dispatcher action to edit, reject with a m
 - **WHEN** an active same-hub Dispatcher rejects an unapproved draft with a non-empty reason
 - **THEN** the system records the rejection decision, reviewer identity, UTC timestamp, and reason
 - **AND** preserves both the raw note and any existing published guide unchanged while keeping the rejected draft inaccessible to Riders
+
+#### Scenario: Manual drafting starts empty and publication blocks private details
+
+- **WHEN** a Dispatcher opens manual drafting for a raw note or attempts to publish a draft whose title or guidance still contains private door/access codes, phone numbers, email addresses, order codes, or recipient names
+- **THEN** manual guidance initializes empty while keeping the verbatim raw note in the source panel, and approval returns `400 PRIVATE_CONTENT_BLOCKED` until private details are removed without exposing them to Riders
+
+#### Scenario: Title-only or partial draft edits preserve structured uncertainty flags
+
+- **WHEN** a Dispatcher edits only a draft's title or guidance (or edits structured `uncertaintyFlags` whose excerpts contain commas)
+- **THEN** unchanged uncertainty fields are omitted from the update payload and each flag's `field`, `kind`, and full `sourceExcerpt` survive save and queue reload intact
 
 #### Scenario: Stale draft revision or concurrent published guide change blocks publication
 
