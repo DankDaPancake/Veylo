@@ -354,7 +354,9 @@ export function ReviewWorkspace({ initialData }: Props) {
       if (isStale()) {
         return null;
       }
-      setData(fresh);
+      if (!options) {
+        setData(fresh);
+      }
       if (!preserveEditor && selectedDraftId) {
         const updated = fresh.drafts.find((item) => item.id === selectedDraftId);
         if (updated) {
@@ -417,13 +419,20 @@ export function ReviewWorkspace({ initialData }: Props) {
       if (prepareTokenRef.current !== token || !fresh) {
         return;
       }
-      setSelectedNoteId(note.id);
       if (payload.draft) {
-        loadDraftIntoEditor(payload.draft);
+        const draftId = payload.draft.id;
+        const latestDraft = fresh.drafts.find((draft) => draft.id === draftId);
+        if (!latestDraft) {
+          setErrorMessage("The prepared draft is no longer in the review queue.");
+          return;
+        }
+        setData(fresh);
+        loadDraftIntoEditor(latestDraft);
         setStatusMessage(
-          `Prepared ${payload.preparation.outcome} draft ${payload.draft.id} (rev ${payload.draft.revision}) via ${payload.preparation.adapterName}. Compare with source note before publishing.`,
+          `Prepared ${payload.preparation.outcome} draft ${latestDraft.id} (rev ${latestDraft.revision}) via ${payload.preparation.adapterName}. Compare with source note before publishing.`,
         );
       } else {
+        setData(fresh);
         openManualDraftForNote(note, false, false);
         setStatusMessage(
           `Preparation returned "${payload.preparation.outcome}"` +
@@ -1096,7 +1105,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                             type="button"
                             className={s.btnDanger}
                             disabled={busy}
-                            onClick={() => setConfirmMode("reject")}
+                            onClick={() => {
+                              invalidatePreparationForEditing();
+                              setConfirmMode("reject");
+                            }}
                           >
                             Reject draft…
                           </button>
@@ -1144,7 +1156,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                         <textarea
                           rows={2}
                           value={rejectReason}
-                          onChange={(event) => setRejectReason(event.target.value)}
+                          onChange={(event) => {
+                            invalidatePreparationForEditing();
+                            setRejectReason(event.target.value);
+                          }}
                           placeholder="e.g. Omitted visitor parking instruction present in raw note."
                           required
                         />
