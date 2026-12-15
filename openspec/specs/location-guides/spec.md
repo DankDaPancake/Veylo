@@ -82,8 +82,8 @@ The system SHALL allow an active Dispatcher to prepare a draft from a saved raw 
 
 #### Scenario: Normalization fails, times out, or is cancelled safely
 
-- **WHEN** the F07 adapter returns `TIMEOUT`, `INVALID_RESPONSE`, `INVALID_INPUT`, `PROVIDER_UNAVAILABLE`, `PROVIDER_ERROR`, or `CANCELLED` (or throws unexpectedly)
-- **THEN** the system records the mapped preparation outcome and error code with no draft, leaves any published guide unchanged, and preserves the raw note
+- **WHEN** the F07 adapter returns `TIMEOUT`, `INVALID_RESPONSE`, `INVALID_INPUT`, `PROVIDER_UNAVAILABLE`, `PROVIDER_ERROR`, or `CANCELLED` (or throws unexpectedly), OR a Dispatcher cancels an in-flight preparation or opens manual drafting (`Draft manually`) before AI preparation finishes
+- **THEN** the system aborts any in-flight client preparation request, ignores stale late responses or `AbortError` failures so in-progress manual edits are not overwritten, records any completed backend cancellation/failure outcome with no draft while leaving any published guide unchanged and preserving the raw note
 - **AND** allows the Dispatcher to open and save a manual draft immediately from the preserved source note
 
 #### Scenario: Preparation request key deduplicates retries without re-invoking AI

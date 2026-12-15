@@ -181,3 +181,33 @@
 - Human validation (pending unless performed): `@thepenguinguy123` flagged the `location`/`addressKey` privacy issue in an AI-assisted recheck of `62118c6`; final human peer approval by `@Yelgsef` on PR #47, interactive browser walkthrough, and formal QA (`BOOYAH-53`) remain pending.
 - Requirements/database or other approvals (if applicable): Zero changes to `src/prisma/schema.prisma`, `src/prisma/migrations/**`, `src/prisma/seed*.ts`, `src/lib/ai/note-normalization/**`, or shared `src/lib/auth/**`.
 - Outcome, limitations, and remaining work: `location` and `addressKey` privacy enforcement is implemented and verified across unit, timeout-probe, static, OpenSpec, and PostgreSQL 18 suites on `feat/booyah-49-f06-location-guides`, awaiting final human approval on PR #47.
+
+## 2026-12-15 — BOOYAH-49 Issue #55 Reply & Issue #58 Mid-Preparation Cancel Fix
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Follow up on GitHub Issues #55 and #58 after PR #47 merged into `dev` (`976ddb36a438214eba7a492c900dc6a18fee590e`): confirm the PR #47 test host OS and Windows coverage on Issue #55, and fix Dispatcher `UC18` Branch `1e` mid-preparation cancellation and manual fallback without blocking or stale-response overwriting in `src/app/dispatch/guides/review-workspace.tsx` via a separate PR into `dev`.
+- AI-generated work / AI review:
+  - Posted host OS confirmation on Issue #55 (`Linux 7.0.0-48-generic x86_64 GNU/Linux`, Node.js `v24.21.0`; Windows host execution not tested by `@Cee-Ka`).
+  - Created branch `fix/booyah-49-f06-mid-prep-cancel` from `origin/dev` (`976ddb3`).
+  - Updated `src/app/dispatch/guides/review-workspace.tsx` to replace preparation-blocking `busy` coupling with `preparingNoteId`, `AbortController` (`prepareAbortRef`, `prepareTokenRef`), unmount abort cleanup, inline `S18-01` preparation status banner, `Cancel preparation` action, non-disabled `Draft manually` trigger during in-flight AI preparation, and stale-token / `AbortError` suppression so late responses cannot overwrite manual edits.
+  - Updated `src/lib/guides/adapters/fixture-normalizer.ts` to handle pre-aborted `request.signal` (`outcome: "cancelled"`, `errorCode: "CANCELLED"`), updated `openspec/specs/location-guides/spec.md`, added UI regression tests in `src/tests/guides-workspace.test.mjs`, and added a fixture cancellation test in `src/tests/guides-domain.test.mjs`.
+- Affected files:
+  - [openspec/specs/location-guides/spec.md](../../../openspec/specs/location-guides/spec.md)
+  - [src/app/dispatch/guides/review-workspace.tsx](../../../src/app/dispatch/guides/review-workspace.tsx)
+  - [src/lib/guides/adapters/fixture-normalizer.ts](../../../src/lib/guides/adapters/fixture-normalizer.ts)
+  - [src/tests/guides-domain.test.mjs](../../../src/tests/guides-domain.test.mjs)
+  - [src/tests/guides-workspace.test.mjs](../../../src/tests/guides-workspace.test.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `OPENSPEC_TELEMETRY=0 npx --no-install openspec validate location-guides --type spec --strict` -> valid (`passed`).
+  - `OPENSPEC_TELEMETRY=0 npx --no-install openspec validate --specs` -> `18 passed, 0 failed`.
+  - `RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `222 passed, 0 failed, 0 skipped`.
+  - `npm run lint` (`eslint .`) -> passed.
+  - `npm run build` (`next build --webpack`, `31/31` routes) -> passed.
+  - `npm run typecheck` (`next typegen && tsc --noEmit`) -> passed.
+  - Ephemeral Playwright Chromium (`Google Chrome 154.0.8037.57`) check against `next start` (`VEYLO_F07_MODE=fixture`) + disposable PostgreSQL 18 (`veylo-pa5-pg-58`, stopped and removed cleanly) -> verified mid-flight `Cancel preparation` and `Draft manually` `AbortController` fetch abort, `S18-07` manual input preservation across delayed HTTP `201`, zero unexpected HTTP/console/page errors (`BROWSER_58_OK`).
+  - `git diff --exit-code origin/dev -- src/prisma` and `git diff --check` -> exited `0`.
+- Human validation (pending unless performed): Pending reviewer (`@Yelgsef` / QA `#58`) check and PR approval into `dev`.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes; OpenSpec `location-guides` scenario updated for UI cancellation alignment with existing `UC18` Branch `1e`.
+- Outcome, limitations, and remaining work: Ready for PR review on branch `fix/booyah-49-f06-mid-prep-cancel` against `dev` (`origin/dev` `976ddb3`); PR #47 follow-up Issue #59 integrated walkthrough still runs separately on exact release SHA `976ddb3`.

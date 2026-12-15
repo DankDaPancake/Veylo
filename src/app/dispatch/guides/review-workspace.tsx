@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   buildInitialManualDraftInputs,
@@ -103,6 +103,38 @@ export function ReviewWorkspace({ initialData }: Props) {
   const [confirmMode, setConfirmMode] = useState<ConfirmMode>("none");
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [preparingNoteId, setPreparingNoteId] = useState<string | null>(null);
+  const prepareAbortRef = useRef<AbortController | null>(null);
+  const prepareTokenRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      prepareTokenRef.current += 1;
+      prepareAbortRef.current?.abort();
+      prepareAbortRef.current = null;
+    };
+  }, []);
+
+  function cancelInFlightPreparation(reason: "manual-fallback" | "user-cancel"): boolean {
+    const activeNoteId = preparingNoteId;
+    const activeController = prepareAbortRef.current;
+    if (!activeNoteId && !activeController) {
+      return false;
+    }
+    prepareTokenRef.current += 1;
+    prepareAbortRef.current = null;
+    activeController?.abort();
+    setPreparingNoteId(null);
+    if (reason === "user-cancel") {
+      setErrorMessage("");
+      setStatusMessage(
+        activeNoteId
+          ? `Cancelled AI preparation for note ${activeNoteId}. Raw note remains preserved for manual drafting.`
+          : "Cancelled AI preparation. Raw note remains preserved for manual drafting.",
+      );
+    }
+    return true;
+  }
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [conflictActive, setConflictActive] = useState(false);
@@ -156,7 +188,8 @@ export function ReviewWorkspace({ initialData }: Props) {
     setConflictComparison(null);
   }
 
-  function openManualDraftForNote(note: LocationRawNote, keepInputs = false) {
+  function openManualDraftForNote(note: LocationRawNote, keepInputs = false, cancelInFlight = true) {
+    const cancelledPrep = cancelInFlight ? cancelInFlightPreparation("manual-fallback") : false;
     setSelectedNoteId(note.id);
     setSelectedDraftId("");
     setManualModeNoteId(note.id);
@@ -172,7 +205,9 @@ export function ReviewWorkspace({ initialData }: Props) {
     setConflictComparison(null);
     setErrorMessage("");
     setStatusMessage(
-      `Manual drafting started for note ${note.id}. Author reusable building guidance and omit private door codes or recipient details.`,
+      cancelledPrep
+        ? `Cancelled in-flight preparation and opened manual drafting for note ${note.id}. Raw note remains preserved.`
+        : `Manual drafting started for note ${note.id}. Author reusable building guidance and omit private door codes or recipient details.`,
     );
   }
 
@@ -278,7 +313,11 @@ export function ReviewWorkspace({ initialData }: Props) {
   }
 
   async function handlePrepareNote(note: LocationRawNote) {
-    setBusy(true);
+    cancelInFlightPreparation("manual-fallback");
+    const token = ++prepareTokenRef.current;
+    const controller = new AbortController();
+    prepareAbortRef.current = controller;
+    setPreparingNoteId(note.id);
     setErrorMessage("");
     setStatusMessage("");
     setConflictActive(false);
@@ -292,18 +331,28 @@ export function ReviewWorkspace({ initialData }: Props) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
+      if (prepareTokenRef.current !== token) {
+        return;
+      }
       const payload = (await response.json().catch(() => ({}))) as {
         preparation?: GuidePreparationRecord;
         draft?: GuideDraft | null;
         manualFallbackRequired?: boolean;
         errors?: Array<{ message?: string }>;
       };
+      if (prepareTokenRef.current !== token) {
+        return;
+      }
       if (!response.ok || !payload.preparation) {
         setErrorMessage(payload.errors?.[0]?.message ?? "Preparation request failed.");
         return;
       }
       await reloadQueue(true);
+      if (prepareTokenRef.current !== token) {
+        return;
+      }
       setSelectedNoteId(note.id);
       if (payload.draft) {
         loadDraftIntoEditor(payload.draft);
@@ -311,17 +360,27 @@ export function ReviewWorkspace({ initialData }: Props) {
           `Prepared ${payload.preparation.outcome} draft ${payload.draft.id} (rev ${payload.draft.revision}) via ${payload.preparation.adapterName}. Compare with source note before publishing.`,
         );
       } else {
-        openManualDraftForNote(note);
+        openManualDraftForNote(note, false, false);
         setStatusMessage(
           `Preparation returned "${payload.preparation.outcome}"` +
             (payload.preparation.errorCode ? ` (${payload.preparation.errorCode})` : "") +
             `. Raw note ${note.id} is intact and ready for manual drafting.`,
         );
       }
-    } catch {
+    } catch (error) {
+      if (
+        prepareTokenRef.current !== token ||
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === "AbortError")
+      ) {
+        return;
+      }
       setErrorMessage("Network failure while preparing draft. Raw note remains preserved for manual drafting.");
     } finally {
-      setBusy(false);
+      if (prepareTokenRef.current === token) {
+        prepareAbortRef.current = null;
+        setPreparingNoteId(null);
+      }
     }
   }
 
@@ -585,6 +644,19 @@ export function ReviewWorkspace({ initialData }: Props) {
         )}
       </section>
 
+      {preparingNoteId && (
+        <section
+          className={s.notice}
+          role="status"
+          aria-live="polite"
+          data-screen-id="S18-01"
+          data-preparation-note-id={preparingNoteId}
+        >
+          Preparing AI draft for note <code>{preparingNoteId}</code>… You can cancel preparation or start{" "}
+          <strong>Draft manually</strong> without waiting.
+        </section>
+      )}
+
       {statusMessage && (
         <section className={s.bannerSuccess} role="status">
           {statusMessage}
@@ -746,11 +818,21 @@ export function ReviewWorkspace({ initialData }: Props) {
                     <button
                       type="button"
                       className={s.btnPrimary}
-                      disabled={busy}
+                      disabled={busy || preparingNoteId !== null}
                       onClick={() => void handlePrepareNote(note)}
                     >
-                      Prepare draft
+                      {preparingNoteId === note.id ? "Preparing..." : "Prepare draft"}
                     </button>
+                    {preparingNoteId === note.id && (
+                      <button
+                        type="button"
+                        className={s.btn}
+                        disabled={busy}
+                        onClick={() => cancelInFlightPreparation("user-cancel")}
+                      >
+                        Cancel preparation
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={s.btn}
