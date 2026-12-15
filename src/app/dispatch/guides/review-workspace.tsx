@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   buildInitialManualDraftInputs,
@@ -103,6 +103,49 @@ export function ReviewWorkspace({ initialData }: Props) {
   const [confirmMode, setConfirmMode] = useState<ConfirmMode>("none");
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [preparingNoteId, setPreparingNoteId] = useState<string | null>(null);
+  const prepareAbortRef = useRef<AbortController | null>(null);
+  const prepareTokenRef = useRef<number>(0);
+  const queueRefreshTokenRef = useRef<number>(0);
+  const queueRefreshAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      prepareTokenRef.current += 1;
+      prepareAbortRef.current?.abort();
+      prepareAbortRef.current = null;
+      queueRefreshTokenRef.current += 1;
+      queueRefreshAbortRef.current?.abort();
+      queueRefreshAbortRef.current = null;
+    };
+  }, []);
+
+  function cancelInFlightPreparation(reason: "manual-fallback" | "user-cancel" | "context-switch"): boolean {
+    const activeNoteId = preparingNoteId;
+    const activeController = prepareAbortRef.current;
+    if (!activeNoteId && !activeController) {
+      return false;
+    }
+    prepareTokenRef.current += 1;
+    prepareAbortRef.current = null;
+    activeController?.abort();
+    setPreparingNoteId(null);
+    if (reason === "user-cancel") {
+      setErrorMessage("");
+      setStatusMessage(
+        activeNoteId
+          ? `Cancelled AI preparation for note ${activeNoteId}. Raw note remains preserved for manual drafting.`
+          : "Cancelled AI preparation. Raw note remains preserved for manual drafting.",
+      );
+    }
+    return true;
+  }
+
+  function invalidatePreparationForEditing() {
+    if (prepareAbortRef.current || preparingNoteId) {
+      cancelInFlightPreparation("context-switch");
+    }
+  }
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [conflictActive, setConflictActive] = useState(false);
@@ -156,7 +199,17 @@ export function ReviewWorkspace({ initialData }: Props) {
     setConflictComparison(null);
   }
 
-  function openManualDraftForNote(note: LocationRawNote, keepInputs = false) {
+  function handleSelectDraft(draft: GuideDraft) {
+    const cancelledPrep = cancelInFlightPreparation("context-switch");
+    loadDraftIntoEditor(draft);
+    if (cancelledPrep) {
+      setErrorMessage("");
+      setStatusMessage(`Cancelled in-flight preparation and opened draft ${draft.id}.`);
+    }
+  }
+
+  function openManualDraftForNote(note: LocationRawNote, keepInputs = false, cancelInFlight = true) {
+    const cancelledPrep = cancelInFlight ? cancelInFlightPreparation("manual-fallback") : false;
     setSelectedNoteId(note.id);
     setSelectedDraftId("");
     setManualModeNoteId(note.id);
@@ -172,21 +225,26 @@ export function ReviewWorkspace({ initialData }: Props) {
     setConflictComparison(null);
     setErrorMessage("");
     setStatusMessage(
-      `Manual drafting started for note ${note.id}. Author reusable building guidance and omit private door codes or recipient details.`,
+      cancelledPrep
+        ? `Cancelled in-flight preparation and opened manual drafting for note ${note.id}. Raw note remains preserved.`
+        : `Manual drafting started for note ${note.id}. Author reusable building guidance and omit private door codes or recipient details.`,
     );
   }
 
   function addUncertaintyFlagRow() {
+    invalidatePreparationForEditing();
     setUncertaintyFlagsInput((prev) => [...prev, { field: "", kind: "missing", sourceExcerpt: "" }]);
   }
 
   function updateUncertaintyFlagRow(index: number, patch: Partial<EditableUncertaintyFlag>) {
+    invalidatePreparationForEditing();
     setUncertaintyFlagsInput((prev) =>
       prev.map((row, idx) => (idx === index ? { ...row, ...patch } : row)),
     );
   }
 
   function removeUncertaintyFlagRow(index: number) {
+    invalidatePreparationForEditing();
     setUncertaintyFlagsInput((prev) => prev.filter((_, idx) => idx !== index));
   }
 
@@ -255,14 +313,47 @@ export function ReviewWorkspace({ initialData }: Props) {
     );
   }
 
-  async function reloadQueue(preserveEditor: boolean): Promise<DispatcherGuideQueuePayload | null> {
+  async function reloadQueue(
+    preserveEditor: boolean,
+    options?: { prepareToken?: number; signal?: AbortSignal },
+  ): Promise<DispatcherGuideQueuePayload | null> {
+    const isPrepareSuperseded = () =>
+      Boolean(options?.signal?.aborted) ||
+      (options?.prepareToken !== undefined && prepareTokenRef.current !== options.prepareToken);
+
+    if (isPrepareSuperseded()) {
+      return null;
+    }
+
+    const refreshToken = ++queueRefreshTokenRef.current;
+    queueRefreshAbortRef.current?.abort();
+    const controller = new AbortController();
+    queueRefreshAbortRef.current = controller;
+
+    const onParentAbort = () => controller.abort();
+    options?.signal?.addEventListener("abort", onParentAbort, { once: true });
+
+    const isStale = () =>
+      queueRefreshTokenRef.current !== refreshToken ||
+      controller.signal.aborted ||
+      isPrepareSuperseded();
+
     try {
-      const response = await fetch("/api/dispatch/guides", { cache: "no-store" });
+      const response = await fetch("/api/dispatch/guides", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (isStale()) {
+        return null;
+      }
       if (!response.ok) {
         setErrorMessage("Failed to reload Dispatcher review queue. Retry reload.");
         return null;
       }
       const fresh = (await response.json()) as DispatcherGuideQueuePayload;
+      if (isStale()) {
+        return null;
+      }
       setData(fresh);
       if (!preserveEditor && selectedDraftId) {
         const updated = fresh.drafts.find((item) => item.id === selectedDraftId);
@@ -271,14 +362,26 @@ export function ReviewWorkspace({ initialData }: Props) {
         }
       }
       return fresh;
-    } catch {
+    } catch (error) {
+      if (isStale() || (error instanceof Error && error.name === "AbortError")) {
+        return null;
+      }
       setErrorMessage("Network error while reloading Dispatcher review queue. Retry reload.");
       return null;
+    } finally {
+      options?.signal?.removeEventListener("abort", onParentAbort);
+      if (queueRefreshAbortRef.current === controller) {
+        queueRefreshAbortRef.current = null;
+      }
     }
   }
 
   async function handlePrepareNote(note: LocationRawNote) {
-    setBusy(true);
+    cancelInFlightPreparation("manual-fallback");
+    const token = ++prepareTokenRef.current;
+    const controller = new AbortController();
+    prepareAbortRef.current = controller;
+    setPreparingNoteId(note.id);
     setErrorMessage("");
     setStatusMessage("");
     setConflictActive(false);
@@ -292,18 +395,28 @@ export function ReviewWorkspace({ initialData }: Props) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
+      if (prepareTokenRef.current !== token) {
+        return;
+      }
       const payload = (await response.json().catch(() => ({}))) as {
         preparation?: GuidePreparationRecord;
         draft?: GuideDraft | null;
         manualFallbackRequired?: boolean;
         errors?: Array<{ message?: string }>;
       };
+      if (prepareTokenRef.current !== token) {
+        return;
+      }
       if (!response.ok || !payload.preparation) {
         setErrorMessage(payload.errors?.[0]?.message ?? "Preparation request failed.");
         return;
       }
-      await reloadQueue(true);
+      const fresh = await reloadQueue(true, { prepareToken: token, signal: controller.signal });
+      if (prepareTokenRef.current !== token || !fresh) {
+        return;
+      }
       setSelectedNoteId(note.id);
       if (payload.draft) {
         loadDraftIntoEditor(payload.draft);
@@ -311,23 +424,34 @@ export function ReviewWorkspace({ initialData }: Props) {
           `Prepared ${payload.preparation.outcome} draft ${payload.draft.id} (rev ${payload.draft.revision}) via ${payload.preparation.adapterName}. Compare with source note before publishing.`,
         );
       } else {
-        openManualDraftForNote(note);
+        openManualDraftForNote(note, false, false);
         setStatusMessage(
           `Preparation returned "${payload.preparation.outcome}"` +
             (payload.preparation.errorCode ? ` (${payload.preparation.errorCode})` : "") +
             `. Raw note ${note.id} is intact and ready for manual drafting.`,
         );
       }
-    } catch {
+    } catch (error) {
+      if (
+        prepareTokenRef.current !== token ||
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === "AbortError")
+      ) {
+        return;
+      }
       setErrorMessage("Network failure while preparing draft. Raw note remains preserved for manual drafting.");
     } finally {
-      setBusy(false);
+      if (prepareTokenRef.current === token) {
+        prepareAbortRef.current = null;
+        setPreparingNoteId(null);
+      }
     }
   }
 
   async function handleCreateManualDraft(event: FormEvent) {
     event.preventDefault();
     if (!activeNote) return;
+    cancelInFlightPreparation("context-switch");
     setBusy(true);
     setErrorMessage("");
     setStatusMessage("");
@@ -363,6 +487,7 @@ export function ReviewWorkspace({ initialData }: Props) {
   async function handleSaveEdits(event: FormEvent) {
     event.preventDefault();
     if (!activeDraft) return;
+    cancelInFlightPreparation("context-switch");
     const patchBody = buildUpdateDraftPatchPayload(activeDraft, {
       title: titleInput,
       guidance: guidanceInput,
@@ -416,6 +541,7 @@ export function ReviewWorkspace({ initialData }: Props) {
 
   async function handleApprovePublish() {
     if (!activeDraft) return;
+    cancelInFlightPreparation("context-switch");
     setBusy(true);
     setErrorMessage("");
     setStatusMessage("");
@@ -469,6 +595,7 @@ export function ReviewWorkspace({ initialData }: Props) {
   async function handleRejectDraft(event: FormEvent) {
     event.preventDefault();
     if (!activeDraft) return;
+    cancelInFlightPreparation("context-switch");
     setBusy(true);
     setErrorMessage("");
     setStatusMessage("");
@@ -512,6 +639,7 @@ export function ReviewWorkspace({ initialData }: Props) {
   }
 
   async function handleReloadLatestForComparison() {
+    cancelInFlightPreparation("context-switch");
     setBusy(true);
     try {
       // Preserve unsaved local editor values while fetching the newest server state (Review #3).
@@ -584,6 +712,19 @@ export function ReviewWorkspace({ initialData }: Props) {
           </>
         )}
       </section>
+
+      {preparingNoteId && (
+        <section
+          className={s.notice}
+          role="status"
+          aria-live="polite"
+          data-screen-id="S18-01"
+          data-preparation-note-id={preparingNoteId}
+        >
+          Preparing AI draft for note <code>{preparingNoteId}</code>… You can cancel preparation or start{" "}
+          <strong>Draft manually</strong> without waiting.
+        </section>
+      )}
 
       {statusMessage && (
         <section className={s.bannerSuccess} role="status">
@@ -658,6 +799,7 @@ export function ReviewWorkspace({ initialData }: Props) {
                   className={s.btnPrimary}
                   disabled={busy}
                   onClick={() => {
+                    invalidatePreparationForEditing();
                     setConflictComparison(null);
                     setStatusMessage(
                       `Keeping your local edits targeted at latest revision ${conflictComparison.latestDraft?.revision}. Save edits to apply them.`,
@@ -670,7 +812,7 @@ export function ReviewWorkspace({ initialData }: Props) {
                   type="button"
                   className={s.btn}
                   disabled={busy}
-                  onClick={() => loadDraftIntoEditor(conflictComparison.latestDraft!)}
+                  onClick={() => handleSelectDraft(conflictComparison.latestDraft!)}
                 >
                   Discard my edits &amp; load rev {conflictComparison.latestDraft.revision}
                 </button>
@@ -692,7 +834,7 @@ export function ReviewWorkspace({ initialData }: Props) {
                   type="button"
                   className={s.btn}
                   disabled={busy}
-                  onClick={() => loadDraftIntoEditor(conflictComparison.latestDraft!)}
+                  onClick={() => handleSelectDraft(conflictComparison.latestDraft!)}
                 >
                   Discard local edits &amp; view recorded outcome
                 </button>
@@ -746,11 +888,21 @@ export function ReviewWorkspace({ initialData }: Props) {
                     <button
                       type="button"
                       className={s.btnPrimary}
-                      disabled={busy}
+                      disabled={busy || preparingNoteId !== null}
                       onClick={() => void handlePrepareNote(note)}
                     >
-                      Prepare draft
+                      {preparingNoteId === note.id ? "Preparing..." : "Prepare draft"}
                     </button>
+                    {preparingNoteId === note.id && (
+                      <button
+                        type="button"
+                        className={s.btn}
+                        disabled={busy}
+                        onClick={() => cancelInFlightPreparation("user-cancel")}
+                      >
+                        Cancel preparation
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={s.btn}
@@ -769,7 +921,7 @@ export function ReviewWorkspace({ initialData }: Props) {
                             key={draft.id}
                             type="button"
                             className={s.btn}
-                            onClick={() => loadDraftIntoEditor(draft)}
+                            onClick={() => handleSelectDraft(draft)}
                           >
                             {draft.id} ({draft.origin} · {draft.status} · rev {draft.revision})
                           </button>
@@ -829,7 +981,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                     <input
                       type="text"
                       value={titleInput}
-                      onChange={(event) => setTitleInput(event.target.value)}
+                      onChange={(event) => {
+                        invalidatePreparationForEditing();
+                        setTitleInput(event.target.value);
+                      }}
                       required
                     />
                   </label>
@@ -838,7 +993,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                     <textarea
                       rows={4}
                       value={guidanceInput}
-                      onChange={(event) => setGuidanceInput(event.target.value)}
+                      onChange={(event) => {
+                        invalidatePreparationForEditing();
+                        setGuidanceInput(event.target.value);
+                      }}
                       placeholder="Summarize only reusable entrance, parking, or reception guidance (omit door codes and recipient info)."
                       required
                     />
@@ -890,7 +1048,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                       <input
                         type="text"
                         value={titleInput}
-                        onChange={(event) => setTitleInput(event.target.value)}
+                        onChange={(event) => {
+                          invalidatePreparationForEditing();
+                          setTitleInput(event.target.value);
+                        }}
                         disabled={activeDraft.status !== "UNAPPROVED" || busy}
                         required
                       />
@@ -900,7 +1061,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                       <textarea
                         rows={4}
                         value={guidanceInput}
-                        onChange={(event) => setGuidanceInput(event.target.value)}
+                        onChange={(event) => {
+                          invalidatePreparationForEditing();
+                          setGuidanceInput(event.target.value);
+                        }}
                         disabled={activeDraft.status !== "UNAPPROVED" || busy}
                         required
                       />

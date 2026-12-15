@@ -86,6 +86,18 @@ export function createFixtureNormalizationAdapter(options?: {
     mode: "fixture",
 
     async normalize(request: GuideNormalizationRequest): Promise<GuideNormalizationResult> {
+      if (request.signal?.aborted) {
+        return {
+          outcome: "cancelled",
+          errorCode: "CANCELLED",
+          elapsedMs: 0,
+          mode: "fixture",
+          draft: null,
+          manualFallback: true,
+          publicationChanged: false,
+          errorMessage: "Fixture normalization was cancelled; raw note preserved for manual drafting.",
+        };
+      }
       if (request.simulateOutcome === "timeout") {
         return {
           outcome: "timeout",

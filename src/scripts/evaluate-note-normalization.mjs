@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdtemp, chmod, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -454,6 +456,39 @@ export async function loadAndVerifyFixture(url = fixtureUrl) {
   return { fixture, digest: assertFixtureDigest(fixture) };
 }
 
+export async function createCaptureDirectory() {
+  const directory = await mkdtemp(join(tmpdir(), "veylo-evaluation-"));
+  if (process.platform !== "win32") {
+    await chmod(directory, 0o700);
+    return directory;
+  }
+
+  // Windows mode bits cannot enforce owner-only access. Protect the empty
+  // directory before writing any payload and let its files inherit this DACL.
+  const script = `
+    $ErrorActionPreference = 'Stop'
+    $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $acl = [System.Security.AccessControl.DirectorySecurity]::new()
+    $acl.SetAccessRuleProtection($true, $false)
+    $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new(
+      $sid, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
+    Set-Acl -LiteralPath $env:VEYLO_CAPTURE_DIR -AclObject $acl
+    $saved = Get-Acl -LiteralPath $env:VEYLO_CAPTURE_DIR
+    $rules = $saved.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
+    if (!$saved.AreAccessRulesProtected -or $rules.Count -ne 1 -or
+        $rules[0].IdentityReference.Value -ne $sid.Value -or
+        $rules[0].AccessControlType -ne 'Allow' -or
+        !($rules[0].InheritanceFlags -band [System.Security.AccessControl.InheritanceFlags]::ObjectInherit)) {
+      throw 'Could not restrict the capture directory to the current user'
+    }
+  `;
+  await promisify(execFile)("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    env: { ...process.env, VEYLO_CAPTURE_DIR: directory },
+    windowsHide: true,
+  });
+  return directory;
+}
+
 // Capture the exact HTTP exchange consumed by the adapter, without calling the
 // model again. Only synthetic runner inputs reach this private evidence path.
 export function createCapturedTransport({ directory, attempt, fetchImpl = fetch }) {
@@ -535,8 +570,7 @@ async function main(argv) {
   const startedAt = new Date().toISOString();
   const runtimeConfiguration = createRuntimeConfigurationReport(NOTE_NORMALIZATION_RUNTIME_CONFIG, runtimeProbe, wire);
   let hardStopReason = null;
-  const captureDirectory = await mkdtemp(join(tmpdir(), 'veylo-qwen-evaluation-'));
-  await chmod(captureDirectory, 0o700);
+  const captureDirectory = await createCaptureDirectory();
   for (const reference of runtimeConfiguration.aliasMatchesProbe ? selected : []) {
     const input = { source: { ...reference.source }, sanitizedText: reference.source.rawText };
     const start = performance.now();

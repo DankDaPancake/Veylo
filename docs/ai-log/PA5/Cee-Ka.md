@@ -181,3 +181,164 @@
 - Human validation (pending unless performed): `@thepenguinguy123` flagged the `location`/`addressKey` privacy issue in an AI-assisted recheck of `62118c6`; final human peer approval by `@Yelgsef` on PR #47, interactive browser walkthrough, and formal QA (`BOOYAH-53`) remain pending.
 - Requirements/database or other approvals (if applicable): Zero changes to `src/prisma/schema.prisma`, `src/prisma/migrations/**`, `src/prisma/seed*.ts`, `src/lib/ai/note-normalization/**`, or shared `src/lib/auth/**`.
 - Outcome, limitations, and remaining work: `location` and `addressKey` privacy enforcement is implemented and verified across unit, timeout-probe, static, OpenSpec, and PostgreSQL 18 suites on `feat/booyah-49-f06-location-guides`, awaiting final human approval on PR #47.
+
+## 2026-12-15 — BOOYAH-49 Issue #55 Reply & Issue #58 Mid-Preparation Cancel Fix
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Follow up on GitHub Issues #55 and #58 after PR #47 merged into `dev` (`976ddb36a438214eba7a492c900dc6a18fee590e`): confirm the PR #47 test host OS and Windows coverage on Issue #55, and fix Dispatcher `UC18` Branch `1e` mid-preparation cancellation and manual fallback without blocking or stale-response overwriting in `src/app/dispatch/guides/review-workspace.tsx` via a separate PR into `dev`.
+- AI-generated work / AI review:
+  - Posted host OS confirmation on Issue #55 (`Linux 7.0.0-48-generic x86_64 GNU/Linux`, Node.js `v24.21.0`; Windows host execution not tested by `@Cee-Ka`).
+  - Created branch `fix/booyah-49-f06-mid-prep-cancel` from `origin/dev` (`976ddb3`).
+  - Updated `src/app/dispatch/guides/review-workspace.tsx` to replace preparation-blocking `busy` coupling with `preparingNoteId`, `AbortController` (`prepareAbortRef`, `prepareTokenRef`), unmount abort cleanup, inline `S18-01` preparation status banner, `Cancel preparation` action, non-disabled `Draft manually` trigger during in-flight AI preparation, and stale-token / `AbortError` suppression so late responses cannot overwrite manual edits.
+  - Updated `src/lib/guides/adapters/fixture-normalizer.ts` to handle pre-aborted `request.signal` (`outcome: "cancelled"`, `errorCode: "CANCELLED"`), updated `openspec/specs/location-guides/spec.md`, added UI regression tests in `src/tests/guides-workspace.test.mjs`, and added a fixture cancellation test in `src/tests/guides-domain.test.mjs`.
+- Affected files:
+  - [openspec/specs/location-guides/spec.md](../../../openspec/specs/location-guides/spec.md)
+  - [src/app/dispatch/guides/review-workspace.tsx](../../../src/app/dispatch/guides/review-workspace.tsx)
+  - [src/lib/guides/adapters/fixture-normalizer.ts](../../../src/lib/guides/adapters/fixture-normalizer.ts)
+  - [src/tests/guides-domain.test.mjs](../../../src/tests/guides-domain.test.mjs)
+  - [src/tests/guides-workspace.test.mjs](../../../src/tests/guides-workspace.test.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `OPENSPEC_TELEMETRY=0 npx --no-install openspec validate location-guides --type spec --strict` -> valid (`passed`).
+  - `OPENSPEC_TELEMETRY=0 npx --no-install openspec validate --specs` -> `18 passed, 0 failed`.
+  - `RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `222 passed, 0 failed, 0 skipped`.
+  - `npm run lint` (`eslint .`) -> passed.
+  - `npm run build` (`next build --webpack`, `31/31` routes) -> passed.
+  - `npm run typecheck` (`next typegen && tsc --noEmit`) -> passed.
+  - Ephemeral Playwright Chromium (`Google Chrome 154.0.8037.57`) check against `next start` (`VEYLO_F07_MODE=fixture`) + disposable PostgreSQL 18 (`veylo-pa5-pg-58`, stopped and removed cleanly) -> verified mid-flight `Cancel preparation` and `Draft manually` `AbortController` fetch abort, `S18-07` manual input preservation across delayed HTTP `201`, zero unexpected HTTP/console/page errors (`BROWSER_58_OK`).
+  - `git diff --exit-code origin/dev -- src/prisma` and `git diff --check` -> exited `0`.
+- Human validation (pending unless performed): Pending reviewer (`@Yelgsef` / QA `#58`) check and PR approval into `dev`.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes; OpenSpec `location-guides` scenario updated for UI cancellation alignment with existing `UC18` Branch `1e`.
+- Outcome, limitations, and remaining work: Ready for PR review on branch `fix/booyah-49-f06-mid-prep-cancel` against `dev` (`origin/dev` `976ddb3`); PR #47 follow-up Issue #59 integrated walkthrough still runs separately on exact release SHA `976ddb3`.
+
+## 2026-12-15 — BOOYAH-49 Issue #59 Integrated Walkthrough on Release SHA 976ddb3
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Collect `BOOYAH-53` 8-field traceability for PR #47 reusable runs (`12feaa9593a061ddd83d5b3baf94dbad1f33bfda` / `edc32f2`) and run the targeted browser & live OpenRouter integrated walkthrough (`UC18-I01`, `UC18-I02`, `UC18-I03`/`N08`, Rider F06 + `EP11-B`, `tests/rider-touch-targets.browser.mjs`) against exact `origin/dev` merge commit `976ddb36a438214eba7a492c900dc6a18fee590e` for GitHub Issue #59.
+- AI-generated work / AI review:
+  - Audited PR #47 metadata and earlier verification runs on `12feaa9593a061ddd83d5b3baf94dbad1f33bfda` and `edc32f2`.
+  - Built and ran temporary Playwright Chrome walkthrough scripts (kept in scratch outside Git) against detached `origin/dev` (`976ddb36a438214eba7a492c900dc6a18fee590e`) + disposable Docker PostgreSQL `18-alpine` (`TZ=UTC`, `veylo_demo`, cleanly stopped and removed afterward).
+  - Posted sanitized 8-field traceability & Pass/Fail report on [Issue #59](https://github.com/DankDaPancake/Veylo/issues/59#issuecomment-7736194822), cross-referencing [PR #62](https://github.com/DankDaPancake/Veylo/pull/62) (pending review) and documenting the PA4 legacy `%3A` URL-decoding bug discovered on `976ddb3`.
+- Affected files:
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md) (walkthrough scripts kept in external scratch directory; repository release commit `976ddb3` was inspected unmodified)
+- Commands/checks and actual results:
+  - Phase A (`976ddb3`, live OpenRouter in server memory + PG18 UTC, `Google Chrome 154.0.8037.57`, `playwright-core@1.65.1`): `UC18-I01` passed (`PHASE_A_OK`, `booyah-50-note-normalization`, `3676 ms`, `missing-fact`, title edit preserving `uncertaintyFlags`, `3d` cancel, `v1 -> v2` supersede, `auditRowsMatched: 2`, `metadataStripped: true`, Rider `S15-02`/`S15-04`/`S15-05`).
+  - Phase B (`976ddb3`, `VEYLO_F07_MODE=fixture`, `OPENROUTER_API_KEY=""` + PG18 UTC): `UC18-I02` (`S18-13` reject + `3d` cancel, `auditUnchangedOnReject: true`, Rider `S15-05` hidden) passed; `UC18-I03` & `N08` (`S18-06` label + timeout manual draft recovery in `294 ms`) passed; Rider `F06` (`360x800`) passed PA5 detail `S15-02`, `/rider/guides/notes` validation + `S16-02`, `scrollWidth = 360`, and `EP11-B` `<- Back`, while **failing** on PA4 legacy `pa4-guide%3A...` links (`legacyPageScreenId: "S15-05"` / `ep11bScreenId: "S15-05"`, `legacyApiStatus: 200`) due to undecoded `%3A` in `params.guideId`.
+  - Fresh Phase B server + `node --test tests/rider-touch-targets.browser.mjs` on `976ddb3` -> `1/1` passed (`1132.35ms`).
+- Human validation (pending unless performed): QA (`@thepenguinguy123`) triage of Issue #59 results and human approval for PR #62 (Issue #58) plus any follow-up PR for PA4 legacy `pa4-guide%3A...` URL decoding.
+- Requirements/database or other approvals (if applicable): None modified on `976ddb3`; follow-up bugfix for PA4 legacy `pa4-guide%3A...` detail page remains to be proposed/approved separately.
+- Outcome, limitations, and remaining work: Walkthrough completed on `976ddb3`, Issue #59 updated with 8-field traceable Pass/Fail evidence; Issue #58 fix waits for review on [PR #62](https://github.com/DankDaPancake/Veylo/pull/62), and PA4 legacy `%3A` bug on `976ddb3` awaits a small follow-up bugfix PR.
+
+## 2026-12-16 — BOOYAH-49 PR #62 Recheck Fixes (Draft Switch & Stale Queue Refresh Guards)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Resolve the two Medium concurrency race findings reported in `@thepenguinguy123`'s independent recheck of PR #62 (`605e578` for Issue #58): (1) invalidating active AI preparation when switching to or editing another draft, and (2) guarding `reloadQueue` state updates and fetch signals against stale queue refreshes.
+- AI-generated work / AI review:
+  - Updated `src/app/dispatch/guides/review-workspace.tsx`:
+    - Added `queueRefreshTokenRef` and `queueRefreshAbortRef` (with unmount cleanup) and extended `reloadQueue(preserveEditor, { prepareToken, signal })` to abort superseded/parent-aborted `GET /api/dispatch/guides` fetches, suppress `AbortError`/stale errors, and check `isStale()` before `setData(fresh)` and post-refresh editor updates.
+    - Extended `cancelInFlightPreparation` with `"context-switch"`, added `handleSelectDraft` (wired to queue draft buttons and conflict comparison draft loads) and `invalidatePreparationForEditing` (wired to draft title/guidance edits, uncertainty flag editors, `Keep my edits`, and mutation handlers `handleCreateManualDraft`, `handleSaveEdits`, `handleApprovePublish`, `handleRejectDraft`, `handleReloadLatestForComparison`).
+  - Refined the `Normalization fails, times out, or is cancelled safely` scenario in `openspec/specs/location-guides/spec.md` for draft-switching invalidation and stale queue refresh suppression.
+  - Added 4 regression tests (`Finding 1A`, `Finding 1B`, `Finding 2A`, `Finding 2B`) in `src/tests/guides-workspace.test.mjs`.
+- Affected files:
+  - [openspec/specs/location-guides/spec.md](../../../openspec/specs/location-guides/spec.md)
+  - [src/app/dispatch/guides/review-workspace.tsx](../../../src/app/dispatch/guides/review-workspace.tsx)
+  - [src/tests/guides-workspace.test.mjs](../../../src/tests/guides-workspace.test.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `OPENSPEC_TELEMETRY=0 npx --no-install openspec validate location-guides --type spec --strict` -> valid; `--specs` -> `18 passed, 0 failed`.
+  - `RUN_NOTE_TIMEOUT_PROBE=1 node --test --test-concurrency=1 tests/guides-*.test.mjs tests/note-normalization*.test.mjs` -> `137 passed, 0 failed, 0 skipped`.
+  - `RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `226 passed, 0 failed, 0 skipped`.
+  - `npm run lint` (`eslint .`), `npm run typecheck` (`next typegen && tsc --noEmit`), `npm run build` (`next build --webpack`, `31/31` routes) -> all passed.
+  - Playwright `Google Chrome 154.0.8037.57` against `next start` (`VEYLO_F07_MODE=fixture`) + disposable Docker `postgres:18-alpine` (`TZ=UTC`, `veylo_demo`, cleanly stopped and removed) -> `BROWSER_62_RECHECK_OK {"cancelOk":true,"finding1SwitchPreserved":true,"finding2StaleGetIgnored":true}`.
+  - `git diff --exit-code 976ddb3 -- src/prisma` and `git diff --check` -> exited `0`.
+- Human validation (pending unless performed): Pending `@thepenguinguy123` / `@Yelgsef` re-review and approval on PR #62.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes.
+- Outcome, limitations, and remaining work: Both PR #62 race findings fixed with regression coverage and verified locally in Node and Chromium; awaiting reviewer confirmation and merge into `dev`.
+
+## 2026-12-15 — BOOYAH-49 Follow-up: Rider Legacy `pa4-guide%3A...` Route Param Decode Fix
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Follow up on the PA4 legacy `pa4-guide%3A...` detail-page failure found during the Issue #59 walkthrough on `origin/dev` (`976ddb36a438214eba7a492c900dc6a18fee590e`): open a separate bugfix PR from `origin/dev` fixing single-encoded route param decoding on `/rider/guides/[guideId]` with unit, SSR integration, and browser regression coverage.
+- AI-generated work / AI review:
+  - Branched `fix/booyah-49-legacy-guide-route-decode` directly from `origin/dev` (`976ddb3`).
+  - Added `decodeGuideIdRouteParam` in `src/lib/guides/validation.ts` to decode dynamic `[guideId]` segments safely once without throwing on malformed percent escapes.
+  - Updated `src/app/rider/guides/[guideId]/page.tsx` to decode `params.guideId` once before `requireActiveRiderPage` (avoiding `%253A` redirect double-encoding) and `readMergedRiderGuideById`, and to map `GuideError` `400`/`404` cleanly to `S15-05` (`Guide unavailable`). Left `/api/rider/guides/[guideId]/route.ts` untouched.
+  - Added unit tests in `src/tests/guides-domain.test.mjs` and SSR HTML / unauthenticated redirect / post-upgrade `S15-04` assertions in `src/tests/guides-persistence.integration.mjs`.
+- Affected files:
+  - [src/lib/guides/validation.ts](../../../src/lib/guides/validation.ts)
+  - [src/app/rider/guides/%5BguideId%5D/page.tsx](../../../src/app/rider/guides/%5BguideId%5D/page.tsx)
+  - [src/tests/guides-domain.test.mjs](../../../src/tests/guides-domain.test.mjs)
+  - [src/tests/guides-persistence.integration.mjs](../../../src/tests/guides-persistence.integration.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `218 passed, 0 failed, 0 skipped` (includes `decodeGuideIdRouteParam` unit coverage).
+  - `npm run lint` (`eslint .`), `npm run typecheck`, `npm run build` (`next build --webpack`, `31/31` routes) -> passed.
+  - Disposable Docker `postgres:18-alpine` (`TZ=UTC`, `veylo_demo`, cleanly stopped and removed):
+    - Ephemeral Playwright `Google Chrome 154.0.8037.57` (`360x800`) against `next start` (`VEYLO_F07_MODE=fixture`) -> `LEGACY_GUIDE_BROWSER_OK` (`/rider/guides` search PA4 legacy link -> `S15-02`; `EP11-B` `Open full guide` on `stop-pa4-a01` -> `S15-02` -> `← Back`).
+    - Fresh `next start` + `node --test tests/rider-touch-targets.browser.mjs` -> `1/1` passed (`1133.93ms`).
+    - `node --test tests/guides-persistence.integration.mjs` -> `1/1` passed (`14001.45ms`; verifies legacy `S15-02`, `%253A` `S15-05`, `bad%00id` `S15-05`, single-encoded `/sign-in?next=...`, and superseded `S15-04`).
+- Human validation (pending unless performed): Pending reviewer (`@Yelgsef` / QA `#59`) check and PR approval into `dev`.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes.
+- Outcome, limitations, and remaining work: Ready for PR review on `fix/booyah-49-legacy-guide-route-decode` against `dev`; awaiting human approval and merge alongside PR #62.
+
+## 2026-12-16 — BOOYAH-49 PR #63 Review Fixes (Legacy ID >160 Chars & Post-Login Guide Redirect)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Resolve the two pre-existing navigation findings identified in `@thepenguinguy123`'s review of PR #63 (`664af88`): (1) support canonical PA4 legacy guide IDs exceeding 160 characters (up to 255 address code points / 1370 encoded chars) consistently across search, detail page, API, and note submission while preserving the 160-char limit for regular IDs; (2) restore valid Rider guide detail URLs (`/rider/guides/...`, `/rider/guides/notes?...`) after sign-in while keeping redirect safety and existing routes intact.
+- AI-generated work / AI review:
+  - Updated `src/lib/guides/validation.ts` to share client-safe Web `TextEncoder`/`TextDecoder`/Base64URL `legacyGuideId` & `decodeLegacyAddressKey`, add `validateGuideId` (allowing regular IDs `<= 160` and canonical PA4 legacy IDs up to 255 address code points / `1370` chars), and validate `sourceGuideId` via `validateGuideId`.
+  - Updated `src/lib/guides/adapters/prisma-repository.ts`, `src/lib/guides/runtime.ts`, and `src/lib/guides/service.ts` to reuse the shared helpers from `validation.ts` and call `validateGuideId` on guide lookups.
+  - Added `src/app/sign-in/destination.ts` (`resolveSignInDestination`) allowing verified internal `/rider/guides` and `/rider/guides/<valid-id>` (plus optional `returnTo`) and `/rider/guides/notes` targets while rejecting traversal, external/protocol-relative URLs, double-encoded legacy IDs, hash fragments, and unknown params; wired into `src/app/sign-in/page.tsx`. Left `src/lib/auth/**` untouched.
+  - Updated `src/app/rider/guides/[guideId]/page.tsx` to preserve sanitized `returnTo` query context across `/sign-in?next=...` redirects when present.
+  - Added unit tests in `src/tests/guides-domain.test.mjs` (`112`/`113`/`114`-byte Unicode / `255`/`256`-char boundaries and `resolveSignInDestination`) and boundary DB integration assertions in `src/tests/guides-persistence.integration.mjs` (`160`/`161`/`162` chars across search, API, and SSR).
+- Affected files:
+  - [src/lib/guides/validation.ts](../../../src/lib/guides/validation.ts)
+  - [src/lib/guides/adapters/prisma-repository.ts](../../../src/lib/guides/adapters/prisma-repository.ts)
+  - [src/lib/guides/runtime.ts](../../../src/lib/guides/runtime.ts)
+  - [src/lib/guides/service.ts](../../../src/lib/guides/service.ts)
+  - [src/app/sign-in/destination.ts](../../../src/app/sign-in/destination.ts)
+  - [src/app/sign-in/page.tsx](../../../src/app/sign-in/page.tsx)
+  - [src/app/rider/guides/%5BguideId%5D/page.tsx](../../../src/app/rider/guides/%5BguideId%5D/page.tsx)
+  - [src/tests/guides-domain.test.mjs](../../../src/tests/guides-domain.test.mjs)
+  - [src/tests/guides-persistence.integration.mjs](../../../src/tests/guides-persistence.integration.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `220 passed, 0 failed, 0 skipped` (`24178.13ms`).
+  - `npm run lint` (`eslint .`), `npm run typecheck` (`next typegen && tsc --noEmit`), `npm run build` (`next build --webpack`, `31/31` routes) -> all passed.
+  - Disposable Docker `postgres:18-alpine` (`TZ=UTC`, `veylo_demo`, cleanly stopped and removed):
+    - `node --test tests/guides-persistence.integration.mjs` -> `1/1` passed (`14072.35ms`).
+    - `node --test tests/admin.integration.mjs` -> `4/4` passed (`37821.24ms`).
+    - Playwright `Google Chrome 154.0.8037.57` (`360x800`) on `next start` (`VEYLO_F07_MODE=fixture`):
+      - `BROWSER_63_MAIN_OK {"id113Len":161,"id114Len":162,"restoredAfterLogin":true}`
+      - `BROWSER_63_FALLBACK_OK {"evilNextFallbackRoot":true}`
+    - `node --test tests/rider-touch-targets.browser.mjs` -> `1/1` passed (`1084.32ms`).
+  - `git diff --exit-code 976ddb3 -- src/prisma`, `git diff --exit-code 976ddb3 -- src/lib/auth`, and `git diff --check` -> exited `0`.
+- Human validation (pending unless performed): Pending `@thepenguinguy123` / `@Yelgsef` re-review and approval on PR #63.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or `src/lib/auth/**` changes.
+- Outcome, limitations, and remaining work: Ready for PR #63 merge review on `fix/booyah-49-legacy-guide-route-decode` targeting `dev`.
+
+## 2026-12-16 — BOOYAH-49 PR #63 Rebase onto origin/dev (265cfb3)
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Rebase PR #63 (`fix/booyah-49-legacy-guide-route-decode`) onto `origin/dev` (`265cfb39a830f5b37468eb90116f71944afcd018`) after PR #62 merged into `dev`, resolving conflicts cleanly and re-verifying all checks.
+- AI-generated work / AI review:
+  - Rebased the two PR #63 commits (`0505c62`, `f307040`) onto `origin/dev` (`265cfb3`).
+  - Resolved append-only merge conflicts in `src/tests/guides-domain.test.mjs` (retaining both `origin/dev`'s `createFixtureNormalizationAdapter` cancellation test and PR #63's route-decode, legacy-ID boundary, and sign-in destination tests) and `docs/ai-log/PA5/Cee-Ka.md` (preserving all `origin/dev` entries followed chronologically by PR #63 entries).
+- Affected files:
+  - [src/tests/guides-domain.test.mjs](../../../src/tests/guides-domain.test.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `git diff --exit-code origin/dev -- src/prisma` and `git diff --exit-code origin/dev -- src/lib/auth` -> exited `0`.
+  - `cd src && OPENSPEC_TELEMETRY=0 npx --no-install openspec validate --specs` -> `18 passed, 0 failed`.
+  - `cd src && RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `229 passed, 0 failed, 0 skipped` (`24891.30ms`).
+  - `cd src && npm run lint` (`eslint .`), `npm run build` (`next build --webpack`, `31/31` routes), `npm run typecheck` (`next typegen && tsc --noEmit`) -> all passed.
+  - Disposable Docker `postgres:18-alpine` (`TZ=UTC`, `127.0.0.1:54399/veylo_demo`, cleanly stopped and removed): `migrate deploy` (`6` migrations), four baseline seeds (`seed.ts`, `seed-pa4.ts`, `seed-rider.ts`, `seed-pa5.ts`), and `node --test tests/guides-persistence.integration.mjs` -> `1/1` passed (`14074.95ms`, total `19190.44ms`).
+- Human validation (pending unless performed): Pending `@thepenguinguy123` / `@Yelgsef` re-review and approval on PR #63.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or `src/lib/auth/**` changes.
+- Outcome, limitations, and remaining work: PR #63 cleanly rebased onto `origin/dev` (`265cfb3`) with all automated checks re-verified; pushed to `fix/booyah-49-legacy-guide-route-decode` awaiting human review and merge.

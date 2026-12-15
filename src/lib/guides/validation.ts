@@ -16,6 +16,12 @@ export class GuideError extends Error {
   }
 }
 
+export const PA4_GUIDE_PREFIX = "pa4-guide:";
+export const MAX_RESOURCE_ID_LENGTH = 160;
+export const MAX_LEGACY_ADDRESS_KEY_CODE_POINTS = 255;
+export const MAX_LEGACY_ADDRESS_KEY_UTF8_BYTES = MAX_LEGACY_ADDRESS_KEY_CODE_POINTS * 4;
+export const MAX_LEGACY_GUIDE_ID_LENGTH =
+  PA4_GUIDE_PREFIX.length + Math.ceil((MAX_LEGACY_ADDRESS_KEY_UTF8_BYTES * 4) / 3);
 export const MAX_NOTE_LENGTH = 500;
 export const MAX_LOCATION_LENGTH = 200;
 export const MAX_TITLE_LENGTH = 120;
@@ -26,6 +32,45 @@ export const MAX_SEARCH_QUERY_LENGTH = 120;
 const POSTGRES_INT4_MAX = 2_147_483_647;
 const SIMULATED_OUTCOMES: readonly GuideSimulatedOutcome[] = ["success", "missing-fact", "timeout"];
 const UNCERTAINTY_KINDS: readonly GuideUncertaintyKind[] = ["missing", "ambiguous"];
+const UTF8_ENCODER = new TextEncoder();
+const UTF8_DECODER = new TextDecoder("utf-8", { fatal: true });
+
+function encodeBase64UrlUtf8(text: string): string {
+  const bytes = UTF8_ENCODER.encode(text);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64UrlUtf8(token: string): string | null {
+  if (!token || !/^[A-Za-z0-9_-]+$/.test(token) || token.length % 4 === 1) return null;
+  const padded = token.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((token.length + 3) % 4);
+  try {
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return UTF8_DECODER.decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+export function legacyGuideId(addressKey: string): string {
+  return `${PA4_GUIDE_PREFIX}${encodeBase64UrlUtf8(addressKey)}`;
+}
+
+export function decodeLegacyAddressKey(guideId: string): string | null {
+  if (!guideId.startsWith(PA4_GUIDE_PREFIX)) return null;
+  const token = guideId.slice(PA4_GUIDE_PREFIX.length);
+  const decoded = decodeBase64UrlUtf8(token);
+  if (!decoded || hasNul(decoded)) return null;
+  if (encodeBase64UrlUtf8(decoded) !== token) return null;
+  return decoded;
+}
 
 export function normalizeAddressKey(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -223,7 +268,39 @@ function requireSafeInt(value: unknown, field: string, min: number, message: str
 }
 
 export function validateResourceId(value: unknown, field: string): string {
-  return requireTrimmedString(value, field, field, 160);
+  return requireTrimmedString(value, field, field, MAX_RESOURCE_ID_LENGTH);
+}
+
+/** Validate guide identifiers, allowing canonical PA4 legacy Base64URL IDs up to 255 address code points. */
+export function validateGuideId(value: unknown, field = "guideId", label = field): string {
+  if (typeof value !== "string" || hasNul(value)) {
+    throw new GuideError(400, "VALIDATION_ERROR", [{ field, message: `Provide a valid ${label}` }]);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    throw new GuideError(400, "VALIDATION_ERROR", [{ field, message: `${label} is required` }]);
+  }
+  if (trimmed.length <= MAX_RESOURCE_ID_LENGTH) {
+    return trimmed;
+  }
+  if (trimmed.startsWith(PA4_GUIDE_PREFIX) && trimmed.length <= MAX_LEGACY_GUIDE_ID_LENGTH) {
+    const decoded = decodeLegacyAddressKey(trimmed);
+    if (decoded !== null && [...decoded].length <= MAX_LEGACY_ADDRESS_KEY_CODE_POINTS) {
+      return trimmed;
+    }
+  }
+  throw new GuideError(400, "VALIDATION_ERROR", [
+    { field, message: `${label} must not exceed ${MAX_RESOURCE_ID_LENGTH} characters` },
+  ]);
+}
+
+/** Decode a Next.js App Router dynamic `[guideId]` segment once without throwing on malformed escapes. */
+export function decodeGuideIdRouteParam(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
 }
 
 export function validateSearchQuery(value: string | null | undefined): string {
@@ -286,7 +363,7 @@ export function validateSubmitNoteInput(value: unknown): {
 
   if (body.sourceGuideId !== undefined && body.sourceGuideId !== null && body.sourceGuideId !== "") {
     try {
-      sourceGuideId = requireTrimmedString(body.sourceGuideId, "sourceGuideId", "Source guide ID", 160);
+      sourceGuideId = validateGuideId(body.sourceGuideId, "sourceGuideId", "Source guide ID");
     } catch (err) {
       if (err instanceof GuideError) errors.push(...err.errors);
       else throw err;
