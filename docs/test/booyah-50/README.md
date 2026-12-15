@@ -6,7 +6,7 @@ Performed by: Codex for Yelgsef (AI-assisted). Reviewed by: pending. Edited by: 
 
 The standalone adapter prepares private, source-grounded Vietnamese rider-note drafts for Dispatcher review. It preserves the original note and returns a controlled error with manual fallback when preparation fails. It does not write storage, publish guidance or implement F06 integration.
 
-OpenRouter Gemma 4 31B prepares private drafts. The pre-v6 prompt is active again. Recorded v4 fidelity and latency passed. Rescoring v5 with the approved N10 rule leaves one unsupported fact in A-18. Human validation and F06 integration remain pending. See the [runtime results](runtime.md) for the original scores and the revised decision.
+OpenRouter Gemma 4 31B prepares private drafts. The pre-v6 prompt is active again. Recorded v4 fidelity and latency passed. Rescoring v5 with the approved N10 rule leaves one unsupported fact in A-18. Human validation and integrated live-provider acceptance remain pending. See the [runtime results](runtime.md) for the original scores and the revised decision.
 
 The retired GLiNER candidate is documented in the [evaluation report](gliner-evaluation-report.md). Historical raw artifacts are archived outside Git, rather than included in feature commits. See the [result summary](evidence/README.md) and [archive inventory](evidence/archive-index.md).
 
@@ -16,6 +16,7 @@ The retired GLiNER candidate is documented in the [evaluation report](gliner-eva
 - Standalone synthetic-note runner: `src/scripts/normalize-note.mjs`.
 - Independent scorer/evaluator: `src/scripts/evaluate-note-normalization.mjs`.
 - [Frozen reference](../../../src/tests/fixtures/note-normalization-reference.json): 40 fidelity and 40 ambiguity notes, with AI-authored labels awaiting human review.
+- [Sanitized Gemma results and UC18 mapping](evidence/Gemma-UC18.md), [PDF](evidence/Gemma-UC18.pdf) and [120 attempt rows](evidence/gemma-cases.csv).
 - [UC18 case sheet](UC18-cases.md), [runtime/deadline guidance](runtime.md) and [pending N11 protocol](evidence/N11-protocol.md).
 
 The fixture version is `booyah-50-note-normalization-reference-v1`. Its canonical JSON digest, excluding `contentDigest`, is `8772bd4de93ed367116deddcda7dc02dbda8e949776bd4bf13be1cd26dfe0cc8`. Fixture labels remain unchanged. Automated N10 acceptance now requires zero unsupported facts.
@@ -47,11 +48,9 @@ A successful result contains `status: "draft"`, `manualFallback: false`, `public
 
 Shared contract v0.1.1 maps `success` to a supported draft, `missing-fact` to a draft with `parking/missing`, and `timeout` to a controlled `TIMEOUT`. Shared fixtures and F06 publication semantics are unchanged.
 
-## Proposed integration mapping for BOOYAH-47 and BOOYAH-49
+## Integrated F06 binding
 
-[Storage PR #49](https://github.com/DankDaPancake/Veylo/pull/49) and [F06 PR #47](https://github.com/DankDaPancake/Veylo/pull/47) use string arrays for uncertainty. The adapter returns structured flags. Before integration, agree on a reversible representation of each field, kind and nullable excerpt for both GuideDraft and GuidePreparation. A field name alone would lose the distinction between missing and ambiguous evidence.
-
-Neither shared outcome list includes CANCELLED or PROVIDER_ERROR. Preserve the note, keep the draft link null and offer manual fallback. Confirm how to record cancellation separately from provider failure. A generic HTTP failure does not establish quota exhaustion. No mapping or schema change has been applied.
+At dev revision `976ddb3`, [F06](../../../src/lib/guides/runtime.ts) defaults to Prisma storage and the live adapter. Storage and inference can independently use fixtures. The [PA5 architecture handoff](../../analysis-and-design/PA5-Admin-Guides.md) describes request identity, flag encoding, error categories and transactional publication. Persistence tests with fixture inference and the standalone Gemma measurements answer different questions. Integrated live inference remains unverified here.
 
 ## Evidence limits
 

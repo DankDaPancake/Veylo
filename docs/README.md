@@ -71,5 +71,10 @@ The PA3 package remains the historical baseline. The Use-Case Model, F02, F03/F0
 - [Adapter and evaluation handoff](test/booyah-50/README.md)
 - [Local runtime and timeout evidence](test/booyah-50/runtime.md)
 - [UC18 case sheet](test/booyah-50/UC18-cases.md)
+- [Sanitized Gemma evidence](test/booyah-50/evidence/Gemma-UC18.md), [PDF](test/booyah-50/evidence/Gemma-UC18.pdf) and [attempts](test/booyah-50/evidence/gemma-cases.csv)
 
 This delivery prepares private drafts independently of F06 storage and publication. Evaluation and human/integrated acceptance status are recorded in the linked handoff.
+
+## PA5 architecture and contribution evidence
+
+- [Admin, audit and location guide integration](analysis-and-design/PA5-Admin-Guides.md) and [PDF](analysis-and-design/PA5-Admin-Guides.pdf)
