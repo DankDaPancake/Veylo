@@ -885,3 +885,23 @@ test("PR #47 recheck #4: private details in location or addressKey block publica
     );
   }
 });
+
+test("createFixtureNormalizationAdapter returns CANCELLED immediately when AbortSignal is already aborted", async () => {
+  const adapter = createFixtureNormalizationAdapter({ contract });
+  const controller = new AbortController();
+  controller.abort();
+
+  const result = await adapter.normalize({
+    noteId: "pa5-note-full",
+    rawText: "Entrance on left side.",
+    location: "Synthetic Building 12",
+    addressKey: "synthetic building 12",
+    signal: controller.signal,
+  });
+
+  assert.equal(result.outcome, "cancelled");
+  assert.equal(result.errorCode, "CANCELLED");
+  assert.equal(result.draft, null);
+  assert.equal(result.manualFallback, true);
+  assert.equal(result.publicationChanged, false);
+});
