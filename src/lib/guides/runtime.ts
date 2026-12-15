@@ -19,10 +19,16 @@ import type {
   GuideRepository,
   RiderPublishedGuideView,
 } from "./types.ts";
-import { GuideError, normalizeAddressKey, validateResourceId, validateSearchQuery } from "./validation.ts";
+import {
+  GuideError,
+  decodeLegacyAddressKey,
+  legacyGuideId,
+  normalizeAddressKey,
+  validateGuideId,
+  validateSearchQuery,
+} from "./validation.ts";
 
 const OPERATING_HUB_CODES = new Set(["hub-a", "pa4-a", "pa5-hub-a"]);
-const PA4_GUIDE_PREFIX = "pa4-guide:";
 
 type GuideRuntimeContainer = {
   storageMode: "prisma" | "fixture";
@@ -133,24 +139,6 @@ export async function ensureOperatingHubSeeded(hubId: string | null | undefined)
   }
 }
 
-function legacyGuideId(addressKey: string): string {
-  return `${PA4_GUIDE_PREFIX}${Buffer.from(addressKey, "utf8").toString("base64url")}`;
-}
-
-function decodeLegacyAddressKey(guideId: string): string | null {
-  if (!guideId.startsWith(PA4_GUIDE_PREFIX)) return null;
-  const token = guideId.slice(PA4_GUIDE_PREFIX.length);
-  if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
-  try {
-    const decoded = Buffer.from(token, "base64url").toString("utf8");
-    if (!decoded || decoded.includes("\u0000")) return null;
-    if (Buffer.from(decoded, "utf8").toString("base64url") !== token) return null;
-    return decoded;
-  } catch {
-    return null;
-  }
-}
-
 function formatLocationLabel(addressKey: string): string {
   return addressKey
     .split(/\s+/)
@@ -258,7 +246,7 @@ export async function readMergedRiderGuides(actor: GuideActor | null, rawQuery =
 
 export async function readMergedRiderGuideById(actor: GuideActor | null, rawGuideId: string): Promise<RiderPublishedGuideView> {
   const rider = assertActiveRider(actor);
-  const guideId = validateResourceId(rawGuideId, "guideId");
+  const guideId = validateGuideId(rawGuideId, "guideId");
   const runtime = getRuntimeContainer();
   if (runtime.storageMode === "prisma") {
     return runtime.service.getPublishedGuide(rider, guideId);

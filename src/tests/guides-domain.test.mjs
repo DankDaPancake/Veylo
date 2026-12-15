@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { resolveSignInDestination } from "../app/sign-in/destination.ts";
 import { loadPa5ContractFixture } from "../lib/guides/adapters/contract-fixture.ts";
 import { createFixtureNormalizationAdapter } from "../lib/guides/adapters/fixture-normalizer.ts";
 import { createFixtureGuideRepository } from "../lib/guides/adapters/fixture-repository.ts";
 import { createInMemoryGuideAuditLogger } from "../lib/guides/adapters/memory-audit.ts";
+import { decodeLegacyAddressKey } from "../lib/guides/adapters/prisma-repository.ts";
 import {
   buildInitialManualDraftInputs,
   buildUpdateDraftPatchPayload,
@@ -17,9 +19,14 @@ import { createGuideService } from "../lib/guides/service.ts";
 import {
   GuideError,
   assertPublishableGuideContent,
+  decodeGuideIdRouteParam,
   findPrivateGuideDetails,
+  legacyGuideId,
   normalizeAddressKey,
   sanitizeRiderReturnTo,
+  validateGuideId,
+  validateResourceId,
+  validateSubmitNoteInput,
 } from "../lib/guides/validation.ts";
 
 const contract = loadPa5ContractFixture();
@@ -904,4 +911,150 @@ test("createFixtureNormalizationAdapter returns CANCELLED immediately when Abort
   assert.equal(result.draft, null);
   assert.equal(result.manualFallback, true);
   assert.equal(result.publicationChanged, false);
+});
+
+test("decodeGuideIdRouteParam decodes single-encoded legacy IDs safely without double-decoding", () => {
+  const canonical = "pa4-guide:c3ludGhldGljIHRlc3Qgc3RyZWV0IDE";
+  assert.equal(decodeGuideIdRouteParam("pa4-guide%3Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE"), canonical);
+  assert.equal(decodeGuideIdRouteParam("pa4-guide%3ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE"), canonical);
+  assert.equal(decodeGuideIdRouteParam(canonical), canonical);
+  assert.equal(decodeLegacyAddressKey(decodeGuideIdRouteParam("pa4-guide%3Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE")), "synthetic test street 1");
+  assert.equal(decodeGuideIdRouteParam("pa5-guide-full"), "pa5-guide-full");
+  assert.equal(
+    decodeGuideIdRouteParam("pa4-guide%253Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE"),
+    "pa4-guide%3Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE",
+  );
+  assert.equal(decodeGuideIdRouteParam("%E0%A4%A"), "%E0%A4%A");
+  assert.throws(
+    () => validateResourceId(decodeGuideIdRouteParam("bad%00id"), "guideId"),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+});
+
+test("validateGuideId and submit-note sourceGuideId accept canonical legacy IDs over 160 chars up to 255 code points", () => {
+  const key112 = "a".repeat(112);
+  const id112 = legacyGuideId(key112);
+  assert.equal(id112.length, 160);
+  assert.equal(validateGuideId(id112, "guideId"), id112);
+  assert.equal(decodeLegacyAddressKey(id112), key112);
+
+  const key113 = "b".repeat(113);
+  const id113 = legacyGuideId(key113);
+  assert.equal(id113.length, 161);
+  assert.equal(validateGuideId(id113, "guideId"), id113);
+  assert.equal(decodeLegacyAddressKey(id113), key113);
+
+  const unicodePrefix = "đường ";
+  const key114 = unicodePrefix + "c".repeat(114 - Buffer.byteLength(unicodePrefix, "utf8"));
+  assert.equal(Buffer.byteLength(key114, "utf8"), 114);
+  const id114 = legacyGuideId(key114);
+  assert.equal(id114.length, 162);
+  assert.equal(validateGuideId(id114, "guideId"), id114);
+  assert.equal(decodeLegacyAddressKey(id114), key114);
+
+  const key255Unicode = "ờ".repeat(255);
+  assert.ok(Buffer.byteLength(key255Unicode, "utf8") > 700);
+  const id255Unicode = legacyGuideId(key255Unicode);
+  assert.equal(validateGuideId(id255Unicode, "guideId"), id255Unicode);
+  assert.equal(decodeLegacyAddressKey(id255Unicode), key255Unicode);
+
+  const id256Unicode = legacyGuideId("đ".repeat(256));
+  assert.throws(
+    () => validateGuideId(id256Unicode, "guideId"),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+
+  const reg160 = "p".repeat(160);
+  const reg161 = "p".repeat(161);
+  assert.equal(validateGuideId(reg160, "guideId"), reg160);
+  assert.throws(
+    () => validateGuideId(reg161, "guideId"),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+
+  assert.throws(
+    () => validateGuideId(`pa4-guide:${"!".repeat(155)}`, "guideId"),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+  assert.throws(
+    () => validateGuideId(`pa4-guide:${"a".repeat(153)}`, "guideId"),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+
+  const accepted113 = validateSubmitNoteInput({
+    location: key113,
+    rawText: "Entrance near east security desk.",
+    sourceGuideId: id113,
+  });
+  assert.equal(accepted113.sourceGuideId, id113);
+
+  const accepted114 = validateSubmitNoteInput({
+    location: key114,
+    rawText: "Vào cổng bên hông tòa nhà.",
+    sourceGuideId: id114,
+  });
+  assert.equal(accepted114.sourceGuideId, id114);
+
+  assert.throws(
+    () =>
+      validateSubmitNoteInput({
+        location: "Synthetic Building",
+        rawText: "Entrance on left.",
+        sourceGuideId: reg161,
+      }),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
+});
+
+test("resolveSignInDestination restores valid Rider guide routes and rejects unsafe targets", () => {
+  for (const existing of [
+    "/orders",
+    "/admin/accounts",
+    "/admin/hub",
+    "/admin/audit",
+    "/shifts",
+    "/rider/shift",
+    "/dispatch",
+    "/dispatch/guides",
+    "/rider",
+    "/rider/shifts/shift-pa4-a01",
+    "/rider/shifts/shift-pa4-a01/stops/stop-pa4-a01",
+  ]) {
+    assert.equal(resolveSignInDestination(existing), existing);
+  }
+
+  const unicodeKey114 = "đường " + "c".repeat(114 - Buffer.byteLength("đường ", "utf8"));
+  const longLegacyEncoded = encodeURIComponent(legacyGuideId(unicodeKey114));
+  const shortLegacyEncoded = encodeURIComponent(legacyGuideId("synthetic test street 1"));
+  for (const guideDest of [
+    "/rider/guides",
+    "/rider/guides/pa5-guide-full",
+    `/rider/guides/${shortLegacyEncoded}`,
+    `/rider/guides/${longLegacyEncoded}`,
+    `/rider/guides/${shortLegacyEncoded}?returnTo=%2Frider%2Fshifts%2Fshift-pa4-a01%2Fstops%2Fstop-pa4-a01`,
+    `/rider/guides/notes?address=101+Le+Loi&guideId=${longLegacyEncoded}&returnTo=%2Frider%2Fguides`,
+  ]) {
+    assert.equal(resolveSignInDestination(guideDest), guideDest);
+  }
+
+  for (const rejected of [
+    null,
+    undefined,
+    "",
+    "https://evil.example/rider/guides",
+    "//evil.example/rider/guides",
+    "/\\evil.example",
+    "/rider/guides/../admin/accounts",
+    "/rider/guides/%2e%2e",
+    "/rider/guides/pa4-guide%253Ac3ludGhldGlj",
+    "/rider/guides/bad%00id",
+    `/rider/guides/${"g".repeat(161)}`,
+    "/rider/guides/pa5-guide-full?returnTo=https%3A%2F%2Fevil.example",
+    "/rider/guides/pa5-guide-full?next=%2Forders",
+    "/rider/guides/notes?foo=bar",
+    "/rider/guides/pa5-guide-full#section",
+    "/unknown",
+  ]) {
+    assert.equal(resolveSignInDestination(rejected), "/", `Expected fallback '/' for: ${String(rejected)}`);
+  }
 });
