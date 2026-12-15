@@ -73,7 +73,16 @@ test("CSV accepts template, 20 rows, BOM, CRLF and quoted commas/quotes/newlines
 });
 
 test("CSV rejects invalid encoding, structure, file limits and record limits", () => {
-  for (const text of ["", csvHeader, csvHeader + "\n", csvHeader + ",unknown\n" + csvRow("A") + ",x", csvHeader.replace("note", "priority") + "\n" + csvRow("A"), csvHeader + '\n"unterminated', csvHeader + '\n"a"x,b', csvHeader + "\nwrong,count", csvHeader + "\r" + csvRow("A"), csvHeader + "\n" + Array.from({ length: 501 }, (_, i) => csvRow(`X-${i}`)).join("\n"), csvHeader + "\n" + "\n".repeat(900_000)]) invalid(() => parseOrdersCsv(bytes(text), "x.csv"), "file");
+  for (const text of ["", csvHeader, csvHeader + "\n", csvHeader + ",unknown\n" + csvRow("A") + ",x", csvHeader.replace("note", "priority") + "\n" + csvRow("A"), csvHeader.replace("order_code,", "") + "\n" + csvRow("A").replace("A,", ""), csvHeader.replace(",weight_kg", "") + "\n" + csvRow("A").replace(",1,", ","), csvHeader + '\n"unterminated', csvHeader + '\n"a"x,b', csvHeader + "\nwrong,count", csvHeader + "\r" + csvRow("A"), csvHeader + "\n" + Array.from({ length: 501 }, (_, i) => csvRow(`X-${i}`)).join("\n"), csvHeader + "\n" + "\n".repeat(900_000)]) invalid(() => parseOrdersCsv(bytes(text), "x.csv"), "file");
+  for (const missingRequired of [
+    csvHeader.replace("order_code,", "") + "\n" + csvRow("A").replace("A,", ""),
+    csvHeader.replace(",weight_kg", "") + "\n" + csvRow("A").replace(",1,", ","),
+  ]) {
+    assert.throws(() => parseOrdersCsv(bytes(missingRequired), "x.csv"), (error) =>
+      error instanceof OrderError && error.status === 400 && error.code === "INVALID_CSV" &&
+      error.errors.some((item) => item.field === "file" &&
+        item.message === "Headers must be unique and contain only the required and optional template columns"));
+  }
   invalid(() => parseOrdersCsv(new Uint8Array([0xff]), "x.csv"), "file");
   invalid(() => parseOrdersCsv(new Uint8Array(1_000_001), "x.csv"), "file");
   invalid(() => parseOrdersCsv(bytes(csvTemplate), "x.xlsx"), "file");

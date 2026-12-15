@@ -265,3 +265,68 @@ test("successful import reaches completion and clears the selected file", async 
   assert.match(elementText(complete), /1 orders imported/);
   assert.ok(app.button(complete, "View orders"));
 });
+
+test("cancelling at CSV preview returns to order list without importing", async () => {
+  const file = { name: "preview.csv" };
+  const app = workspace({ fetch: async () => success(preview) });
+  let tree = await beginImport(app, file);
+  assert.equal(app.requests[0].url, "/api/orders/import/preview");
+  assert.ok(app.find(tree, node => node.type === "section" && node.props["data-screen-id"] === "S06-02"));
+  app.button(tree, "Cancel import").props.onClick();
+  tree = app.render();
+  assert.ok(app.find(tree, node => node.type === "section" && node.props["data-screen-id"] === "S07-01"));
+  assert.match(elementText(tree), /0 orders imported\. Import cancelled\./);
+  app.button(tree, "Import CSV").props.onClick();
+  tree = app.render();
+  await app.submit(app.find(tree, node => node.type === "form" && elementText(node).includes("Check CSV")));
+  tree = app.render();
+  assert.match(elementText(tree), /Choose a CSV file/);
+  assert.equal(app.requests.length, 1);
+});
+
+test("409 confirmation conflict renders row diagnostics and replacement picker clears old file", async () => {
+  const oldFile = { name: "conflict.csv" };
+  const app = workspace({ fetch: async (_url, _init, call) => call === 2
+    ? response(409, { errors: [{ row: 2, field: "order_code", message: "Order code already exists" }] })
+    : success(preview) });
+  let tree = await beginImport(app, oldFile);
+  tree = await confirmImport(app, tree);
+  assert.equal(app.requests[0].url, "/api/orders/import/preview");
+  assert.equal(app.requests[1].url, "/api/orders/import");
+  assert.ok(app.find(tree, node => node.type === "section" && node.props["data-screen-id"] === "S06-02-row-errors"));
+  assert.match(elementText(tree), /Order code already exists/);
+  assert.match(elementText(tree), /0 orders imported/);
+  app.button(tree, "Choose a replacement CSV").props.onClick();
+  tree = app.render();
+  assert.ok(app.find(tree, node => node.type === "input" && node.props.type === "file"));
+  await app.submit(app.find(tree, node => node.type === "form" && elementText(node).includes("Check CSV")));
+  tree = app.render();
+  assert.match(elementText(tree), /Choose a CSV file/);
+  assert.equal(app.requests.length, 2, "replacement picker without a new file must not resend old file");
+});
+
+for (const phase of ["preview", "confirm"]) {
+  for (const status of [401, 403]) {
+    test(`import ${phase} ${status} hides import controls and offers recovery without replay`, async () => {
+      const file = { name: "denied.csv" };
+      const app = workspace({ fetch: async (_url, _init, call) => {
+        if (phase === "confirm" && call === 1) return success(preview);
+        return response(status, {});
+      } });
+      let tree = await beginImport(app, file);
+      if (phase === "confirm") tree = await confirmImport(app, tree);
+      const link = app.find(tree, node => node.type === "a" && elementText(node).includes(status === 401 ? "Sign in" : "Return to staff workspace"));
+      assert.ok(link);
+      if (status === 401) {
+        assert.equal(link.props.href, "/sign-in?next=/orders");
+        assert.match(elementText(tree), /Your previous action will not be replayed\./);
+      } else {
+        assert.equal(link.props.href, "/");
+      }
+      assert.equal(app.button(tree, "Check CSV"), undefined);
+      assert.equal(app.button(tree, "Import 1 orders"), undefined);
+      assert.equal(app.button(tree, "Cancel import"), undefined);
+      assert.equal(app.requests.length, phase === "preview" ? 1 : 2);
+    });
+  }
+}

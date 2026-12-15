@@ -179,6 +179,10 @@ test("combined F02 database/auth/API/CSV verification", async (t) => {
       const codes = Array.from({ length: 20 }, (_, i) => `${prefix}-CSV-${i}`);
       assert.deepEqual(await upload(csv(codes), cookieA), { status: 201, data: { imported: 20 } });
       assert.equal((await call(`/api/orders?q=${prefix}-CSV-`, cookieA)).data.total, 20);
+      const importedOrders = await prisma.order.findMany({ where: { hubId: hubA.id, order_code: { in: codes } }, select: { id: true, status: true } });
+      assert.equal(importedOrders.length, 20);
+      assert.ok(importedOrders.every((item) => item.status === "NEW"));
+      assert.equal(await prisma.deliveryAttempt.count({ where: { hubId: hubA.id, orderId: { in: importedOrders.map((item) => item.id) } } }), 0);
       const mixed = [`${prefix}-MIX-0`, `${prefix}-MIX-1`];
       const bad = await upload(csv(mixed, true), cookieA);
       assert.equal(bad.status, 400);
