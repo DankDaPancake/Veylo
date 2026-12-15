@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireActiveRiderPage } from "@/lib/guides/auth";
 import { readMergedRiderGuideById } from "@/lib/guides/runtime";
-import { GuideError, sanitizeRiderReturnTo } from "@/lib/guides/validation";
+import { decodeGuideIdRouteParam, GuideError, sanitizeRiderReturnTo } from "@/lib/guides/validation";
 import type { RiderPublishedGuideView } from "@/lib/guides/types";
 import s from "@/app/delivery.module.css";
 
@@ -11,7 +11,8 @@ type PageProps = {
 };
 
 export default async function RiderGuideDetailPage({ params, searchParams }: PageProps) {
-  const { guideId } = await params;
+  const { guideId: rawGuideId } = await params;
+  const guideId = decodeGuideIdRouteParam(rawGuideId);
   const resolvedSearch = await searchParams;
   const rawReturnTo = Array.isArray(resolvedSearch.returnTo)
     ? resolvedSearch.returnTo[0]
@@ -24,7 +25,7 @@ export default async function RiderGuideDetailPage({ params, searchParams }: Pag
   try {
     guide = await readMergedRiderGuideById(rider, guideId);
   } catch (error) {
-    if (!(error instanceof GuideError && error.status === 404)) {
+    if (!(error instanceof GuideError && (error.status === 404 || error.status === 400))) {
       throw error;
     }
   }

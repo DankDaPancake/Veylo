@@ -140,7 +140,38 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
 
   const initialSearch = await (await api(origin, "/api/rider/guides", { cookie: riderCookie })).json();
   assert.ok(initialSearch.guides.some((g) => g.id === "pa5-guide-full" && g.version === 1));
-  assert.ok(initialSearch.guides.some((g) => g.addressKey === "synthetic test street 1" && g.id.startsWith("pa4-guide:")));
+  const initialLegacyGuide = initialSearch.guides.find(
+    (g) => g.addressKey === "synthetic test street 1" && g.id.startsWith("pa4-guide:"),
+  );
+  assert.ok(initialLegacyGuide);
+
+  const legacyPageRes = await fetch(
+    `${origin}/rider/guides/${encodeURIComponent(initialLegacyGuide.id)}?returnTo=%2Frider%2Fshifts%2Fshift-pa4-a01%2Fstops%2Fstop-pa4-a01`,
+    { headers: { cookie: riderCookie } },
+  );
+  assert.equal(legacyPageRes.status, 200);
+  const legacyPageHtml = await legacyPageRes.text();
+  assert.ok(legacyPageHtml.includes('data-screen-id="S15-02"'));
+  assert.ok(legacyPageHtml.includes("Synthetic guide: use the signed visitor entrance."));
+  assert.equal(legacyPageHtml.includes('data-screen-id="S15-05"'), false);
+
+  const doubleEncodedRes = await fetch(
+    `${origin}/rider/guides/${encodeURIComponent(encodeURIComponent(initialLegacyGuide.id))}`,
+    { headers: { cookie: riderCookie } },
+  );
+  assert.equal(doubleEncodedRes.status, 200);
+  assert.ok((await doubleEncodedRes.text()).includes('data-screen-id="S15-05"'));
+
+  const malformedIdRes = await fetch(`${origin}/rider/guides/bad%00id`, { headers: { cookie: riderCookie } });
+  assert.equal(malformedIdRes.status, 200);
+  assert.ok((await malformedIdRes.text()).includes('data-screen-id="S15-05"'));
+
+  const unauthLegacyPath = `/rider/guides/${encodeURIComponent(initialLegacyGuide.id)}`;
+  const unauthLegacyRes = await fetch(`${origin}${unauthLegacyPath}`, { redirect: "manual" });
+  assert.ok(unauthLegacyRes.status === 307 || unauthLegacyRes.status === 303);
+  const redirectLoc = new URL(unauthLegacyRes.headers.get("location") ?? "", origin);
+  assert.equal(redirectLoc.pathname, "/sign-in");
+  assert.equal(redirectLoc.searchParams.get("next"), unauthLegacyPath);
 
   const hubB = await db.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
   const otherHubSearch = await (await api(origin, "/api/rider/guides", { cookie: otherHubRiderCookie })).json();
@@ -515,6 +546,15 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
   assert.equal(redirectedLegacy.guide.version, 2);
   assert.equal(redirectedLegacy.guide.superseded, true);
   assert.equal(redirectedLegacy.guide.supersededFromVersion, 1);
+
+  const supersededLegacyPageRes = await fetch(`${origin}/rider/guides/${encodeURIComponent(oldLegacyId)}`, {
+    headers: { cookie: riderCookie },
+  });
+  assert.equal(supersededLegacyPageRes.status, 200);
+  const supersededLegacyHtml = await supersededLegacyPageRes.text();
+  assert.ok(supersededLegacyHtml.includes('data-screen-id="S15-04"'));
+  assert.ok(supersededLegacyHtml.replaceAll("<!-- -->", "").includes("Version 1 has been superseded"));
+  assert.equal(supersededLegacyHtml.includes('data-screen-id="S15-05"'), false);
 
   const postRestartQueue = await (await api(origin, "/api/dispatch/guides", { cookie: dispatcherCookie })).json();
   assert.ok(postRestartQueue.notes.some((n) => n.id === createdNote.id));

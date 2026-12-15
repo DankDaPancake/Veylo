@@ -226,6 +226,15 @@ export function validateResourceId(value: unknown, field: string): string {
   return requireTrimmedString(value, field, field, 160);
 }
 
+/** Decode a Next.js App Router dynamic `[guideId]` segment once without throwing on malformed escapes. */
+export function decodeGuideIdRouteParam(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function validateSearchQuery(value: string | null | undefined): string {
   if (value === null || value === undefined) return "";
   if (typeof value !== "string" || hasNul(value)) {

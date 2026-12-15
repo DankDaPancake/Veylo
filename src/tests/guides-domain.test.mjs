@@ -4,6 +4,7 @@ import { loadPa5ContractFixture } from "../lib/guides/adapters/contract-fixture.
 import { createFixtureNormalizationAdapter } from "../lib/guides/adapters/fixture-normalizer.ts";
 import { createFixtureGuideRepository } from "../lib/guides/adapters/fixture-repository.ts";
 import { createInMemoryGuideAuditLogger } from "../lib/guides/adapters/memory-audit.ts";
+import { decodeLegacyAddressKey } from "../lib/guides/adapters/prisma-repository.ts";
 import {
   buildInitialManualDraftInputs,
   buildUpdateDraftPatchPayload,
@@ -17,9 +18,11 @@ import { createGuideService } from "../lib/guides/service.ts";
 import {
   GuideError,
   assertPublishableGuideContent,
+  decodeGuideIdRouteParam,
   findPrivateGuideDetails,
   normalizeAddressKey,
   sanitizeRiderReturnTo,
+  validateResourceId,
 } from "../lib/guides/validation.ts";
 
 const contract = loadPa5ContractFixture();
@@ -904,4 +907,22 @@ test("createFixtureNormalizationAdapter returns CANCELLED immediately when Abort
   assert.equal(result.draft, null);
   assert.equal(result.manualFallback, true);
   assert.equal(result.publicationChanged, false);
+});
+
+test("decodeGuideIdRouteParam decodes single-encoded legacy IDs safely without double-decoding", () => {
+  const canonical = "pa4-guide:c3ludGhldGljIHRlc3Qgc3RyZWV0IDE";
+  assert.equal(decodeGuideIdRouteParam("pa4-guide%3Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE"), canonical);
+  assert.equal(decodeGuideIdRouteParam("pa4-guide%3ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE"), canonical);
+  assert.equal(decodeGuideIdRouteParam(canonical), canonical);
+  assert.equal(decodeLegacyAddressKey(decodeGuideIdRouteParam("pa4-guide%3Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE")), "synthetic test street 1");
+  assert.equal(decodeGuideIdRouteParam("pa5-guide-full"), "pa5-guide-full");
+  assert.equal(
+    decodeGuideIdRouteParam("pa4-guide%253Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE"),
+    "pa4-guide%3Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE",
+  );
+  assert.equal(decodeGuideIdRouteParam("%E0%A4%A"), "%E0%A4%A");
+  assert.throws(
+    () => validateResourceId(decodeGuideIdRouteParam("bad%00id"), "guideId"),
+    (err) => err instanceof GuideError && err.status === 400 && err.code === "VALIDATION_ERROR",
+  );
 });

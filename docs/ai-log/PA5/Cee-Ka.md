@@ -257,3 +257,30 @@
 - Human validation (pending unless performed): Pending `@thepenguinguy123` / `@Yelgsef` re-review and approval on PR #62.
 - Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes.
 - Outcome, limitations, and remaining work: Both PR #62 race findings fixed with regression coverage and verified locally in Node and Chromium; awaiting reviewer confirmation and merge into `dev`.
+
+## 2026-12-15 — BOOYAH-49 Follow-up: Rider Legacy `pa4-guide%3A...` Route Param Decode Fix
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Follow up on the PA4 legacy `pa4-guide%3A...` detail-page failure found during the Issue #59 walkthrough on `origin/dev` (`976ddb36a438214eba7a492c900dc6a18fee590e`): open a separate bugfix PR from `origin/dev` fixing single-encoded route param decoding on `/rider/guides/[guideId]` with unit, SSR integration, and browser regression coverage.
+- AI-generated work / AI review:
+  - Branched `fix/booyah-49-legacy-guide-route-decode` directly from `origin/dev` (`976ddb3`).
+  - Added `decodeGuideIdRouteParam` in `src/lib/guides/validation.ts` to decode dynamic `[guideId]` segments safely once without throwing on malformed percent escapes.
+  - Updated `src/app/rider/guides/[guideId]/page.tsx` to decode `params.guideId` once before `requireActiveRiderPage` (avoiding `%253A` redirect double-encoding) and `readMergedRiderGuideById`, and to map `GuideError` `400`/`404` cleanly to `S15-05` (`Guide unavailable`). Left `/api/rider/guides/[guideId]/route.ts` untouched.
+  - Added unit tests in `src/tests/guides-domain.test.mjs` and SSR HTML / unauthenticated redirect / post-upgrade `S15-04` assertions in `src/tests/guides-persistence.integration.mjs`.
+- Affected files:
+  - [src/lib/guides/validation.ts](../../../src/lib/guides/validation.ts)
+  - [src/app/rider/guides/%5BguideId%5D/page.tsx](../../../src/app/rider/guides/%5BguideId%5D/page.tsx)
+  - [src/tests/guides-domain.test.mjs](../../../src/tests/guides-domain.test.mjs)
+  - [src/tests/guides-persistence.integration.mjs](../../../src/tests/guides-persistence.integration.mjs)
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md)
+- Commands/checks and actual results:
+  - `RUN_NOTE_TIMEOUT_PROBE=1 npm test` -> `218 passed, 0 failed, 0 skipped` (includes `decodeGuideIdRouteParam` unit coverage).
+  - `npm run lint` (`eslint .`), `npm run typecheck`, `npm run build` (`next build --webpack`, `31/31` routes) -> passed.
+  - Disposable Docker `postgres:18-alpine` (`TZ=UTC`, `veylo_demo`, cleanly stopped and removed):
+    - Ephemeral Playwright `Google Chrome 154.0.8037.57` (`360x800`) against `next start` (`VEYLO_F07_MODE=fixture`) -> `LEGACY_GUIDE_BROWSER_OK` (`/rider/guides` search PA4 legacy link -> `S15-02`; `EP11-B` `Open full guide` on `stop-pa4-a01` -> `S15-02` -> `← Back`).
+    - Fresh `next start` + `node --test tests/rider-touch-targets.browser.mjs` -> `1/1` passed (`1133.93ms`).
+    - `node --test tests/guides-persistence.integration.mjs` -> `1/1` passed (`14001.45ms`; verifies legacy `S15-02`, `%253A` `S15-05`, `bad%00id` `S15-05`, single-encoded `/sign-in?next=...`, and superseded `S15-04`).
+- Human validation (pending unless performed): Pending reviewer (`@Yelgsef` / QA `#59`) check and PR approval into `dev`.
+- Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes.
+- Outcome, limitations, and remaining work: Ready for PR review on `fix/booyah-49-legacy-guide-route-decode` against `dev`; awaiting human approval and merge alongside PR #62.
