@@ -46,4 +46,4 @@ At 360 × 800, Chrome opened the shift and selected the second stop. The server 
 
 [Assigned stops](01-assigned-stops.png) · [Stop before Start](02-stop-start.png) · [Same stop after reload](03-started-after-reload.png)
 
-[OpenSpec change](../../../openspec/changes/booyah-40-rider-start/proposal.md) · [Scenario-derived integration test](../../../src/tests/rider-start.integration.mjs) · [Start input tests](../../../src/tests/rider-start.test.mjs)
+[OpenSpec change](../../../openspec/changes/archive/2026-12-15-booyah-40-rider-start/proposal.md) · [Scenario-derived integration test](../../../src/tests/rider-start.integration.mjs) · [Start input tests](../../../src/tests/rider-start.test.mjs)

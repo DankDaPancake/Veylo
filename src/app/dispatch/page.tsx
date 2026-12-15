@@ -15,7 +15,10 @@ export default async function MonitoringPage() {
     <>
       <p className={s.label}>Dispatcher workspace</p>
       <h1>Delivery monitoring</h1>
-      <p><Link className={s.back} href="/dispatch/reports">Shift and rider reports</Link></p>
+      <nav aria-label="Dispatcher tools" className="flex flex-wrap gap-4">
+        <Link className={s.back} href="/dispatch/guides">Location guides review</Link>
+        <Link className={s.back} href="/dispatch/reports">Shift and rider reports</Link>
+      </nav>
       <p>{pendingFailures ? `Awaiting resolution: ${pendingFailures}` : "No failed orders awaiting resolution."}</p>
       {!shifts.length && <p>No published shifts in this hub.</p>}
       {shifts.map((shift) => (

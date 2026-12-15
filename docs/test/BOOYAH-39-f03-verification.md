@@ -1,7 +1,7 @@
 # BOOYAH-39 (PA4-T06) — F03 Shift Planning and Assignment Verification
 Performed by: Phạm Công Khánh / Antigravity. Reviewed by: pending (Nguyễn Thành Trung). Edited by: Antigravity.
 
-This record provides traceability from OpenSpec scenarios in [f03-shift-planning](../../openspec/changes/f03-shift-planning/proposal.md) to automated unit, UI, and PostgreSQL integration tests, synthetic fixtures, rerun commands, and actual observed results for T12 (`BOOYAH-45`) and T11 (`BOOYAH-44`).
+This record provides traceability from OpenSpec scenarios in [f03-shift-planning](../../openspec/changes/archive/2026-12-15-f03-shift-planning/proposal.md) to automated unit, UI, and PostgreSQL integration tests, synthetic fixtures, rerun commands, and actual observed results for T12 (`BOOYAH-45`) and T11 (`BOOYAH-44`).
 
 - **Verified code baseline:** `1efa3247d6450e01b824fa4a1ce5939420b34110` merged with `origin/dev` (`4c3f481`, PR #26 `BOOYAH-40` baseline) and delta migration `20261130000300_f03_shift_planning` on branch `feat/booyah-39-f03-shift-planning`
 
