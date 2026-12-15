@@ -211,3 +211,22 @@
 - Human validation (pending unless performed): Pending reviewer (`@Yelgsef` / QA `#58`) check and PR approval into `dev`.
 - Requirements/database or other approvals (if applicable): No Prisma schema, migration, seed, or contract changes; OpenSpec `location-guides` scenario updated for UI cancellation alignment with existing `UC18` Branch `1e`.
 - Outcome, limitations, and remaining work: Ready for PR review on branch `fix/booyah-49-f06-mid-prep-cancel` against `dev` (`origin/dev` `976ddb3`); PR #47 follow-up Issue #59 integrated walkthrough still runs separately on exact release SHA `976ddb3`.
+
+## 2026-12-15 — BOOYAH-49 Issue #59 Integrated Walkthrough on Release SHA 976ddb3
+
+- Task owner: Phạm Công Khánh (`Cee-Ka`)
+- AI tool/model (or unavailable): Antigravity (`gemini-pro-orchestrator-neon`)
+- Request/prompt reference and purpose: Collect `BOOYAH-53` 8-field traceability for PR #47 reusable runs (`12feaa9593a061ddd83d5b3baf94dbad1f33bfda` / `edc32f2`) and run the targeted browser & live OpenRouter integrated walkthrough (`UC18-I01`, `UC18-I02`, `UC18-I03`/`N08`, Rider F06 + `EP11-B`, `tests/rider-touch-targets.browser.mjs`) against exact `origin/dev` merge commit `976ddb36a438214eba7a492c900dc6a18fee590e` for GitHub Issue #59.
+- AI-generated work / AI review:
+  - Audited PR #47 metadata and earlier verification runs on `12feaa9593a061ddd83d5b3baf94dbad1f33bfda` and `edc32f2`.
+  - Built and ran temporary Playwright Chrome walkthrough scripts (kept in scratch outside Git) against detached `origin/dev` (`976ddb36a438214eba7a492c900dc6a18fee590e`) + disposable Docker PostgreSQL `18-alpine` (`TZ=UTC`, `veylo_demo`, cleanly stopped and removed afterward).
+  - Posted sanitized 8-field traceability & Pass/Fail report on [Issue #59](https://github.com/DankDaPancake/Veylo/issues/59#issuecomment-7736194822), cross-referencing [PR #62](https://github.com/DankDaPancake/Veylo/pull/62) (pending review) and documenting the PA4 legacy `%3A` URL-decoding bug discovered on `976ddb3`.
+- Affected files:
+  - [docs/ai-log/PA5/Cee-Ka.md](Cee-Ka.md) (walkthrough scripts kept in external scratch directory; repository release commit `976ddb3` was inspected unmodified)
+- Commands/checks and actual results:
+  - Phase A (`976ddb3`, live OpenRouter in server memory + PG18 UTC, `Google Chrome 154.0.8037.57`, `playwright-core@1.65.1`): `UC18-I01` passed (`PHASE_A_OK`, `booyah-50-note-normalization`, `3676 ms`, `missing-fact`, title edit preserving `uncertaintyFlags`, `3d` cancel, `v1 -> v2` supersede, `auditRowsMatched: 2`, `metadataStripped: true`, Rider `S15-02`/`S15-04`/`S15-05`).
+  - Phase B (`976ddb3`, `VEYLO_F07_MODE=fixture`, `OPENROUTER_API_KEY=""` + PG18 UTC): `UC18-I02` (`S18-13` reject + `3d` cancel, `auditUnchangedOnReject: true`, Rider `S15-05` hidden) passed; `UC18-I03` & `N08` (`S18-06` label + timeout manual draft recovery in `294 ms`) passed; Rider `F06` (`360x800`) passed PA5 detail `S15-02`, `/rider/guides/notes` validation + `S16-02`, `scrollWidth = 360`, and `EP11-B` `<- Back`, while **failing** on PA4 legacy `pa4-guide%3A...` links (`legacyPageScreenId: "S15-05"` / `ep11bScreenId: "S15-05"`, `legacyApiStatus: 200`) due to undecoded `%3A` in `params.guideId`.
+  - Fresh Phase B server + `node --test tests/rider-touch-targets.browser.mjs` on `976ddb3` -> `1/1` passed (`1132.35ms`).
+- Human validation (pending unless performed): QA (`@thepenguinguy123`) triage of Issue #59 results and human approval for PR #62 (Issue #58) plus any follow-up PR for PA4 legacy `pa4-guide%3A...` URL decoding.
+- Requirements/database or other approvals (if applicable): None modified on `976ddb3`; follow-up bugfix for PA4 legacy `pa4-guide%3A...` detail page remains to be proposed/approved separately.
+- Outcome, limitations, and remaining work: Walkthrough completed on `976ddb3`, Issue #59 updated with 8-field traceable Pass/Fail evidence; Issue #58 fix waits for review on [PR #62](https://github.com/DankDaPancake/Veylo/pull/62), and PA4 legacy `%3A` bug on `976ddb3` awaits a small follow-up bugfix PR.
