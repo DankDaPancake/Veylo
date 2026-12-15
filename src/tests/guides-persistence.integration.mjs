@@ -6,6 +6,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.ts";
+import { legacyGuideId } from "../lib/guides/validation.ts";
 import { assertDemoDatabaseUrl } from "../prisma/seed-demo-accounts.ts";
 import { signInAt, signInResponse } from "./helpers/sign-in.mjs";
 
@@ -172,6 +173,71 @@ test("F06 PostgreSQL persistence, transactional N18 audit rollback, restart read
   const redirectLoc = new URL(unauthLegacyRes.headers.get("location") ?? "", origin);
   assert.equal(redirectLoc.pathname, "/sign-in");
   assert.equal(redirectLoc.searchParams.get("next"), unauthLegacyPath);
+
+  // Boundary check for PA4 legacy guide IDs at 160, 161, and 162 (Unicode) chars across search, API, and SSR.
+  const boundaryTag = randomUUID().slice(0, 8);
+  const boundaryKey112 = `longkey-${boundaryTag}-` + "a".repeat(112 - `longkey-${boundaryTag}-`.length);
+  const boundaryKey113 = `longkey-${boundaryTag}-` + "b".repeat(113 - `longkey-${boundaryTag}-`.length);
+  const unicodeMid = `longkey-${boundaryTag}-đường-`;
+  const boundaryKey114 = unicodeMid + "c".repeat(114 - Buffer.byteLength(unicodeMid, "utf8"));
+  const boundaryRows = [
+    {
+      addressKey: boundaryKey112,
+      expectedIdLen: 160,
+      guidance: `Boundary 112-byte guide ${boundaryTag}`,
+    },
+    {
+      addressKey: boundaryKey113,
+      expectedIdLen: 161,
+      guidance: `Boundary 113-byte guide ${boundaryTag}`,
+    },
+    {
+      addressKey: boundaryKey114,
+      expectedIdLen: 162,
+      guidance: `Boundary 114-byte Unicode guide ${boundaryTag}`,
+    },
+  ];
+  try {
+    for (const item of boundaryRows) {
+      await db.publishedGuide.create({
+        data: { hubId: "hub-pa4-a", addressKey: item.addressKey, guidance: item.guidance },
+      });
+    }
+
+    const boundarySearch = await (
+      await api(origin, `/api/rider/guides?q=${encodeURIComponent(`longkey-${boundaryTag}`)}`, { cookie: riderCookie })
+    ).json();
+    assert.equal(boundarySearch.guides.length, 3);
+
+    for (const item of boundaryRows) {
+      const expectedId = legacyGuideId(item.addressKey);
+      assert.equal(expectedId.length, item.expectedIdLen);
+      assert.ok(boundarySearch.guides.some((g) => g.id === expectedId && g.addressKey === item.addressKey));
+
+      const apiRes = await api(origin, `/api/rider/guides/${encodeURIComponent(expectedId)}`, { cookie: riderCookie });
+      assert.equal(apiRes.status, 200);
+      const apiBody = await apiRes.json();
+      assert.equal(apiBody.guide.id, expectedId);
+      assert.equal(apiBody.guide.addressKey, item.addressKey);
+
+      const pageRes = await fetch(`${origin}/rider/guides/${encodeURIComponent(expectedId)}`, {
+        headers: { cookie: riderCookie },
+      });
+      assert.equal(pageRes.status, 200);
+      const html = await pageRes.text();
+      assert.ok(html.includes('data-screen-id="S15-02"'));
+      assert.ok(html.includes(item.guidance));
+    }
+
+    assert.equal(
+      (await api(origin, `/api/rider/guides/${"g".repeat(161)}`, { cookie: riderCookie })).status,
+      400,
+    );
+  } finally {
+    await db.publishedGuide.deleteMany({
+      where: { hubId: "hub-pa4-a", addressKey: { in: boundaryRows.map((row) => row.addressKey) } },
+    });
+  }
 
   const hubB = await db.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
   const otherHubSearch = await (await api(origin, "/api/rider/guides", { cookie: otherHubRiderCookie })).json();

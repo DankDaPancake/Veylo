@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
 import { useRouter } from "next/navigation";
+import { resolveSignInDestination } from "./destination";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -24,17 +25,7 @@ export default function SignInPage() {
         return;
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      const destination =
-        next &&
-        (next === "/orders" ||
-          next === "/admin/accounts" ||
-          next === "/admin/hub" ||
-          next === "/admin/audit" ||
-          next === "/shifts" ||
-          next === "/rider/shift" ||
-          /^\/dispatch(?:\/[A-Za-z0-9_-]+)?$/.test(next) ||
-          /^\/rider(?:\/shifts\/[A-Za-z0-9_-]+(?:\/stops\/[A-Za-z0-9_-]+)?)?$/.test(next));
-      router.replace(destination ? next : "/");
+      router.replace(resolveSignInDestination(next));
       router.refresh();
     } catch {
       setError("Sign-in is temporarily unavailable.");

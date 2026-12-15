@@ -24,6 +24,7 @@ import {
   normalizeAddressKey,
   validateApproveDraftInput,
   validateCreateManualDraftInput,
+  validateGuideId,
   validatePrepareNoteInput,
   validateRejectDraftInput,
   validateResourceId,
@@ -125,7 +126,7 @@ export function createGuideService({
 
     async getPublishedGuide(actor: GuideActor | null, rawGuideId: unknown): Promise<RiderPublishedGuideView> {
       const rider = assertActiveRider(actor);
-      const guideId = validateResourceId(rawGuideId, "guideId");
+      const guideId = validateGuideId(rawGuideId, "guideId");
       const found = await repository.findPublishedGuideById(rider.hubId, guideId);
       if (!found) {
         throw new GuideError(404, "GUIDE_UNAVAILABLE");

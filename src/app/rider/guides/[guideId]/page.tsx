@@ -19,7 +19,9 @@ export default async function RiderGuideDetailPage({ params, searchParams }: Pag
     : resolvedSearch.returnTo;
   const returnTo = sanitizeRiderReturnTo(rawReturnTo, "/rider/guides");
 
-  const rider = await requireActiveRiderPage(`/rider/guides/${encodeURIComponent(guideId)}`);
+  const detailPath = `/rider/guides/${encodeURIComponent(guideId)}`;
+  const authNextPath = rawReturnTo ? `${detailPath}?returnTo=${encodeURIComponent(returnTo)}` : detailPath;
+  const rider = await requireActiveRiderPage(authNextPath);
 
   let guide: RiderPublishedGuideView | null = null;
   try {
