@@ -4,11 +4,12 @@
 
 See [proposal.md](proposal.md) for the `BOOYAH-52` (`PA5-T07`) motivation and scope boundaries.
 
-Authoritative baseline inspected on branch `test/booyah-52-pa5-functional-cases` aligned with `origin/dev` at `976ddb3` (Merge PR `#47`, `2026-12-15`):
-- **Live Jira (`bdd03229-36d9-4eab-9326-6a12033cb35f`):** `BOOYAH-46` (`Done`), `BOOYAH-47`/`48`/`49` (`In QA Review`, PRs `#49`/`#50`/`#47` merged), `BOOYAH-50`/`51` (`Done`, PRs `#48`/`#45` merged), `BOOYAH-52` (`In Progress`, updated `2026-12-15T15:00+0700`), and `BOOYAH-53` (`To Do`, updated `2026-12-15T15:06+0700`).
+Authoritative baseline inspected on branch `test/booyah-52-pa5-functional-cases`: initially implemented at `976ddb3` (Merge PR `#47`) and updated after merge commit `38f994c` with `origin/dev` at `a0bda18` (incorporating merged PRs `#62`, `#63`, `#64`, and `#65`):
+- **Live Jira (`bdd03229-36d9-4eab-9326-6a12033cb35f`):** `BOOYAH-46` (`Done`), `BOOYAH-47`/`48`/`49` (`In QA Review`, PRs `#49`/`#50`/`#47`/`#62`/`#63` merged), `BOOYAH-50`/`51` (`Done`, PRs `#48`/`#45`/`#64`/`#65` merged), `BOOYAH-52` (`In Progress`, updated `2026-12-16T00:57+0700`), and `BOOYAH-53` (`To Do`, updated `2026-12-16T00:57+0700`).
+- **GitHub Coordination State (verified `2026-12-16`):** Issues `#58`, `#59`, and `#60` are `CLOSED` (`PR #62`, Khánh's evidence in `#59`, `PR #65` respectively); Issues `#51`, `#55`, and `#61` remain `OPEN`; PR `#66` (`6058764` by `DankDaPancake`, follow-up on `#58`/`#62`/`#61`) remains `OPEN` and unmerged (with Hải's `[High]` concurrency review comment `7745079870`).
 - **Course Materials & Templates:** `PA5-2026.pdf` (Sections A–D, Submission Guidelines, Grading Criteria), `test-cases template-v1.1.xlsx` (`Features` and `Test cases` 10-column worksheets), and `test-report template-v1.1.xlsx` (`Test summary report` and `Bug report` 9-column worksheets).
 - **Requirements & Specifications:** [VisionDocument.md](../../../docs/requirements/VisionDocument.md), [UseCaseModel.md](../../../docs/analysis-and-design/use-cases/UseCaseModel.md), [UC-F01-Access.md](../../../docs/analysis-and-design/use-cases/UC-F01-Access.md), [UC-F02-Orders.md](../../../docs/analysis-and-design/use-cases/UC-F02-Orders.md), [UC-F03-F05-Shifts.md](../../../docs/analysis-and-design/use-cases/UC-F03-F05-Shifts.md), [UC-F04-F08-Delivery-Reporting.md](../../../docs/analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.md), [UC-F06-F07-Guides.md](../../../docs/analysis-and-design/use-cases/UC-F06-F07-Guides.md), [TestPlan.md](../../../docs/test/TestPlan.md), [pa5-test-plan/spec.md](../../../openspec/specs/pa5-test-plan/spec.md), [order-intake/spec.md](../../../openspec/specs/order-intake/spec.md), [order-intake-interactions/spec.md](../../../openspec/specs/order-intake-interactions/spec.md), and [location-guides/spec.md](../../../openspec/specs/location-guides/spec.md).
-- **Contributed PA5 Case Sheets & Automated Tests:** [PA5-UC02-cases.md](../../../docs/test/PA5-UC02-cases.md) (17 rows), [PA5-UC03-UC04-cases.md](../../../docs/test/PA5-UC03-UC04-cases.md) (12 supplemental rows), [PA5-UC09-cases.md](../../../docs/test/PA5-UC09-cases.md) (12 rows), [UC18-cases.md](../../../docs/test/booyah-50/UC18-cases.md) (23 rows), [PA5-UC19-cases.md](../../../docs/test/PA5-UC19-cases.md) (18 rows), and all 28 automated test files in `src/tests/` (`217` unit/domain/HTTP/mocked-F07 tests + `11` integration/browser suites).
+- **Contributed PA5 Case Sheets, Verification Evidence & Automated Tests:** [PA5-UC02-cases.md](../../../docs/test/PA5-UC02-cases.md) (17 rows), [PA5-UC03-UC04-cases.md](../../../docs/test/PA5-UC03-UC04-cases.md) (12 supplemental rows), [PA5-UC09-cases.md](../../../docs/test/PA5-UC09-cases.md) (12 rows), [UC18-cases.md](../../../docs/test/booyah-50/UC18-cases.md) (23 rows), [PA5-UC19-cases.md](../../../docs/test/PA5-UC19-cases.md) (18 rows), [Gemma-UC18.md](../../../docs/test/booyah-50/evidence/Gemma-UC18.md) (120 rows in `gemma-cases.csv`), [PA5-Admin-Guides.md](../../../docs/analysis-and-design/PA5-Admin-Guides.md), [PR64-windows-capture-verification.md](../../../docs/test/PR64-windows-capture-verification.md), and all **37** executable test files in `src/tests/` (`25` `*.test.mjs`, `10` `*.integration.{mjs,ts}`, `2` `*.browser.mjs`).
 
 ## Goals / Non-Goals
 
@@ -94,13 +95,53 @@ Update `docs/test/TestPlan.md` Sections `1`, `2.1`–`2.4`, `4.2`, `5.2`, `6.1`,
 
 ### D4 — Targeted `UC06` Automation Boundary
 
-Implement only `Cee-Ka`-approved `G-AUT-01`, `G-AUT-02`, and `G-AUT-03` in `src/tests/orders.test.mjs`, `src/tests/orders-workspace.test.mjs`, and `src/tests/orders.integration.mjs`. Verify via targeted dry runs (`node --test tests/orders.test.mjs tests/orders-workspace.test.mjs`), `npm run lint`, and `npm run typecheck` only—no PostgreSQL integration run, no browser run, no live AI, and no full-suite execution during `BOOYAH-52`. Completing `BOOYAH-52` does not depend on `BOOYAH-53` execution evidence or external feature-owner GitHub Issues.
+Implement only `Cee-Ka`-approved `G-AUT-01`, `G-AUT-02`, and `G-AUT-03` in `src/tests/orders.test.mjs`, `src/tests/orders-workspace.test.mjs`, and `src/tests/orders.integration.mjs`. Verify via targeted dry runs (`node --test tests/orders.test.mjs tests/orders-workspace.test.mjs`), `npm run lint`, and `npm run typecheck` in initial implementation—deferring PostgreSQL/browser/offline targeted runs to post-merge Decision `D7` (no live AI and no full-suite execution during `BOOYAH-52`). Completing `BOOYAH-52` does not depend on `BOOYAH-53` formal acceptance or open external GitHub Issues/PR `#66`.
+
+### D5 — Post-Merge Policy Alignment (`2026-12-16` Jira `BOOYAH-53` Rules)
+
+Update `docs/test/TestPlan.md` (§1, §2.1, §2.4, §5.2, §6.1–§6.3) and regenerate `docs/test/TestPlan.pdf` to codify the `2026-12-16` Jira `BOOYAH-53` commit-traceability taxonomy and anti-double-counting guard:
+1. **`Tested Commit SHA`:** Exact 40-char software revision where execution ran (mandatory for new runs, targeted reruns, and release verification).
+2. **`Evidence Reference SHA`:** Commit containing/documenting evidence (distinct from `Tested Commit SHA` and never represented as an execution-time SHA).
+3. **`Historical specialized evidence`:** Acceptable without an execution-time Git SHA only when alternative provenance is documented (matching file/source hashes, identifiable source snapshots, model/configuration details, fixture identifiers/digests, execution dates, tester/AI attribution, methods, documented outcomes, explicit `Tested Commit SHA: unavailable`, and reviewed source equivalence/applicability).
+4. **`Verified Release SHA`:** Exact release candidate SHA reconciled and handed off at `BOOYAH-53` exit.
+5. **No Double-Counting (`BOOYAH-53` AC2):** Benchmark attempts (e.g., 120 Gemma rows), automated assertions, and the 94 functional/regression cases must remain separated in summaries.
+
+### D6 — Coverage & Automated Test Reassessment (`38f994c`, `origin/dev` `a0bda18`)
+
+- **Preserve 94-Case Baseline (`0` New Case IDs):** Reassessing PRs `#62`–`#65` confirms no functional case gaps requiring extra Case IDs; align steps/expected results on 3 existing rows consistently in `TestCases.xlsx` and `TestCases.md`:
+  - `UC18-I03`: Align Branch `1e` (`PR #62`, closing Issue `#58`) verifying `Cancel preparation` and non-blocking `Draft manually` mid-preparation abort without clobbering `S18-07`, removing the stale open-defect note on `review-workspace.tsx`.
+  - `REG-F06-01`: Align PA4 legacy `pa4-guide%3A...` percent-encoded detail view (`S15-02` + `S15-04`) and post-login `/sign-in?next=...` redirect (`PR #63`).
+  - `REG-F07-01`: Align platform-specific capture verification—POSIX `0o700`/`0o600` + Windows PowerShell NTFS current-user protected DACL + readback (`PR #64` and `PR64-windows-capture-verification.md`).
+- **Automated Inventory Correction:** Update `TestCases.md` §4 from the outdated 36-file wording to the exact **37** executable test files in `src/tests/` (`25` `*.test.mjs` including newly added `src/tests/guides-workspace.test.mjs`, `10` `*.integration.{mjs,ts}`, `2` `*.browser.mjs`).
+- **0 New Mandatory Automated Tests in `BOOYAH-52`:** Retain `G-AUT-01`–`G-AUT-03` in `orders*.{mjs}` only. Do **not** modify `src/tests/guides-workspace.test.mjs` (covers PR `#62`'s 8 tests; active PR `#66` concurrently adds workspace tests and owns its fix/regression PR with Khánh/Đăng) and do **not** add new integration/Playwright files beyond team conventions.
+
+### D7 — Reused Evidence Audit & Phase 4 Targeted Offline Execution Plan
+
+- **Reused Team Evidence (Verify Release-SHA Applicability in Phase 3):**
+  - `Gemma-UC18.md` + `gemma-cases.csv` (`PR #65`, closed `#60`): `Historical specialized evidence` (`Tested Commit SHA: unavailable`, 11 hashes matched to `6239d72`/`066bedf`, `976ddb3` scorer recheck) covering `N09` `72/73` `Pass`, `N12` p95 `3,897.1 ms` `Pass`, and **`N10`/`UC18-A-18` `Fail` preserved**.
+  - Issue `#59` (`7745036786` at `a0bda18`, `2026-12-16 01:11 ICT`): Khánh live OpenRouter Gemma 4 31B runs for **`UC18-02` (`Pass`, `4275.79 ms`)** and **`UC18-11` (`Pass`, 2 fresh calls on `UC18-F-39`)**; plus `976ddb3` walkthrough (`7736194822`) for `UC18-I01` live AI, `UC18-I02`, `UC18-I03`/`N08` (`294 ms`), and `rider-touch-targets.browser.mjs` (`N04` `1/1` `Pass`, resolving `G-EXE-03`).
+  - `PR #64` (`cfc9d53`): Linux `217/217` + Windows Server 2025 NTFS `3/3` (`PR64-windows-capture-verification.md`).
+  - `PR #62` (`94cec11`/`7681ff7`), `PR #63` (`664af88`, `LEGACY_GUIDE_BROWSER_OK`, `218/218`), `PR #45`/`#47`/`#49`/`#50`, Issue `#57`.
+- **Phase 4 Targeted Offline Execution (Zero Live AI Calls, Commit Checkpoint First):**
+  Before running new targeted tests, create a clean Git commit checkpoint so execution records reference an immutable 40-char `Tested Commit SHA`. Execute only under `Node.js >=24.20.0 <25` + isolated UTC PostgreSQL 18 (`veylo_demo` + 4 seeds) + Playwright Chromium (`VEYLO_F07_MODE=fixture`):
+  1. **`UC06` (`F02`):** Native Node `24.x` `tests/orders.test.mjs` & `tests/orders-workspace.test.mjs`, PostgreSQL `tests/orders.integration.mjs` (`G-AUT-03`), and `/orders` interactive CSV UI walkthrough (`UC06-01`..`12`, `REG-F02-01`).
+  2. **`UC18-I01` Offline UI Gaps (Issue `#59` `7745036786`):** (a) Rider invisibility of an `UNAPPROVED` draft *before* publication (`/rider/guides` & `/rider/guides/<draftId>` -> `S15-05`); (b) Editing `Draft guidance` in `/dispatch/guides` while preserving structured `uncertaintyFlags`. (Fixture mode suffices; live AI already evidenced in `#59`.)
+  3. **Remaining `Potentially Outdated` UI/Regression Checks (confirmed in Phase 3):** `UC09` `/shifts` + `/rider/shift` browser smoke (incl. `PA4-ORD-04` map fallback), unmapped `UC02`/`REG-F01` UI flows (incl. `UC03`/`UC04` cursor check), and lightweight `/dispatch/reports` smoke—explicitly **excluding** `N02`/`N03`/`N09`/`N10`/`N12` benchmarks and live AI calls.
+- Capture results in `docs/test/BOOYAH-52-targeted-offline-verification.md` (mapping `Case ID`, `Tested Commit SHA`, tester, ICT date, env/seed, commands/steps, expected/actual results, `Pass`/`Fail`, sanitized logs), link it in `TestCases.md` §5, and leave `TestCases.xlsx` `F:I` blank for `BOOYAH-53`.
+
+### D8 — Sprint Defect History & Non-Blocking External Dependencies
+
+Maintain a separate register in `TestCases.md` §6 distinguishing:
+- **Closed sprint defects:** `D-01` Windows `0o600` capture failure (`PR #64`), `D-02` `UC18` Branch `1e` mid-prep cancellation (`PR #62`, closed `#58`), `D-03` PA4 legacy `pa4-guide%3A...` decode (`PR #63`).
+- **Open defects/limitations:** `D-04` `UC18-A-18` `N10` classification defect & open `Task 4.8` / human `N09`/`N10` gates (`PR #65`), `D-05` `[High]` concurrency mismatch in `review-workspace.tsx` `handleCreateManualDraft()` (`L477–478`) & `handleSaveEdits()` (`L532–533`) present on both `origin/dev` (`a0bda18`) and open `PR #66` (`6058764`), `D-06` `Issue #55` `PROVIDER_ERROR` persistence replay collapse (`PA5-Admin-Guides.md`).
+- **Open non-blocking coordination:** `Issue #61` (`BOOYAH-47` Task `3.1` optional sidebar links) and `Issue #55` (`BOOYAH-53` QA handoff). Neither blocks `BOOYAH-52` completion; if `PR #66` merges later, `BOOYAH-53` performs replacement-SHA retesting on affected `UC18`/`F06` review cases.
 
 ## Risks / Trade-offs
 
 - **Excel formatting drift when writing via script** → Modify a copy of `test-cases template-v1.1.xlsx` preserving existing styles/columns/sheet names and verify cell-by-cell parity against `TestCases.md`.
 - **Large Markdown tables clipping in A4 PDF** → Use `docs/management/pa3/export-pdf.py` with concise token widths and visually inspect every rasterized page via `pdftoppm`.
-- **`orders.integration.mjs` 1-line edit cannot be dry-run against DB under Principle 1** → Keep the edit strictly limited to the `Cee-Ka`-approved single `prisma.deliveryAttempt.count` assertion verified statically via `npm run lint` and `npm run typecheck`, leaving runtime execution to `BOOYAH-53`.
+- **Host Node.js runtime mismatch (`v22.22.1` vs `>=24.20.0 <25`)** → The current Linux workstation only has `/usr/bin/node` (`v22.22.1`); Phase 4 Task `8.1` requires provisioning/using a `Node.js 24.x` (`>=24.20.0 <25`) runtime alongside isolated PostgreSQL 18 and Playwright Chromium so native test/integration execution meets `src/package.json` `engines.node` and `BOOYAH-53` traceability.
+- **Open PR `#66` (`6058764`) evolving concurrently on `review-workspace.tsx`** → Keep `BOOYAH-52` decoupled from pending PR `#66` and `Issue #61` per Principle 5; track `D-05` openly in the defect register and schedule replacement-SHA retesting under `BOOYAH-53` once PR `#66` lands in `dev`.
 
 ## Migration Plan
 

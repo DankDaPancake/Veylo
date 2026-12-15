@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the consolidated PA5 functional and regression test case deliverables (`docs/test/TestCases.xlsx`, `docs/test/TestCases.md`, and `docs/test/TestCases.pdf`), PA3/PA4 generated-test review record, `BOOYAH-53` evidence traceability handoff, and validated minimum `UC06` automated test additions under `BOOYAH-52` (`PA5-T07`).
+Define the consolidated PA5 functional and regression test case deliverables (`docs/test/TestCases.xlsx`, `docs/test/TestCases.md`, and `docs/test/TestCases.pdf`), PA3/PA4 generated-test review record, `BOOYAH-53` evidence traceability handoff, validated minimum `UC06` automated test additions, and targeted offline evidence preparation against a clean commit checkpoint under `BOOYAH-52` (`PA5-T07`).
 
 ## ADDED Requirements
 
@@ -14,8 +14,9 @@ Define the consolidated PA5 functional and regression test case deliverables (`d
 
 - **WHEN** a reviewer inspects `docs/test/TestCases.xlsx`
 - **THEN** the `Features` and `Test cases` worksheets preserve the course template structure, headers, and formatting verbatim
-- **AND** each of the five core use cases (`UC02`, `UC06`, `UC09`, `UC18`, `UC19`) contains at least 10 meaningful functional cases with clear preconditions/data, steps, and expected results alongside `F01`–`F08` feature-level regression cases (`Function/Feature ID` = `F01`–`F08`, globally unique `Case ID`s `REG-F01-01`..`REG-F08-01`)
-- **AND** `Actual Result`, `Status`, `Tester`, and `Tested Date` remain completely blank across all rows pending `BOOYAH-53`
+- **AND** each of the five core use cases (`UC02`, `UC06`, `UC09`, `UC18`, `UC19`) contains at least 10 meaningful functional cases with clear preconditions/data, steps, and expected results alongside `F01`–`F08` feature-level regression cases (`Function/Feature ID` = `F01`–`F08`, globally unique `Case ID`s `REG-F01-01`..`REG-F08-01`; `94` total cases preserved with `0` new Case IDs)
+- **AND** case preconditions, steps, and expected results stay aligned with merged `origin/dev` behavior (`UC18-I03` PR `#62` Branch `1e` mid-preparation cancel and non-blocking `Draft manually` fallback, `REG-F06-01` PR `#63` PA4 legacy `pa4-guide%3A...` percent-encoded route decode and `/sign-in?next=...` redirect, and `REG-F07-01` PR `#64` POSIX `0o700`/`0o600` + Windows NTFS DACL capture protection)
+- **AND** `Actual Result`, `Status`, `Tester`, and `Tested Date` remain completely blank across all rows pending `BOOYAH-53` formal acceptance
 
 #### Scenario: Defect and summary report workbook stays reserved for BOOYAH-53
 
@@ -35,21 +36,22 @@ Define the consolidated PA5 functional and regression test case deliverables (`d
 
 ### Requirement: Generated-test review record, evidence mapping, and defect coordination
 
-`docs/test/TestCases.md` SHALL include a PA3/PA4 generated-test and contributor review record (`BOOYAH-52` AC2), a per-case execution evidence matrix separating readiness (`Available`, `Partial`, `Potentially Outdated`, `Missing`) from outcome (`Pass`/`Fail`, preserving valid failed runs such as `UC18-A-18`), and a non-blocking feature-owner coordination register without editing production code.
+`docs/test/TestCases.md` SHALL audit all `37` files in `src/tests/`, record PA3/PA4/PA5 review dispositions (`BOOYAH-52` AC2), map per-case evidence provenance (`Tested Commit SHA`, `Evidence Reference SHA`, `Historical specialized evidence`, preserving `UC18-A-18` `Fail`), and track sprint defects/open issues without code edits.
 
 #### Scenario: Reviewer audits PA3/PA4 review notes and BOOYAH-53 evidence handoff
 
 - **WHEN** a reviewer inspects the review record and traceability matrix in `docs/test/TestCases.md`
-- **THEN** retained, corrected, and supplemented cases and rationale are recorded transparently—including the `UC09-12` documentation-only fixture alignment (`rider@example.test` -> `rider-a@example.test` matching `shifts.integration.mjs` without requiring new automation or forced re-execution), `401` vs. `403` clarification in `UC09-12`/`UC19-12`, and preserving all 23 `booyah-50/UC18-cases.md` rows (refining `UC18-I01`–`UC18-I03` steps/expected results with zero extra `UC18` Case IDs and mapping `F06` concurrency/privacy/RBAC coverage through `REG-F06` and existing PR `#47` automation)
-- **AND** every `Case ID` maps to requirements, automated tests, truthful existing evidence readiness (`Available`, `Partial`, `Potentially Outdated`, `Missing`), and historical execution outcome (`Pass`, `Fail`), preserving original tester attribution, Commit SHAs, and valid failed outcomes (including `UC18-A-18` rescored `N10` failure and unresolved acceptance status) for `BOOYAH-53` defect linkage rather than classifying them as missing evidence or requiring `BOOYAH-52` code fixes/reruns
-- **AND** confirmed feature-owner findings and potential implementation defects are recorded in the non-blocking coordination register with responsible owners rather than altering production code or weakening expected results
+- **THEN** retained, corrected, and supplemented cases and rationale are recorded transparently across the `37` executable test files (`25` unit/HTTP/workspace `*.test.mjs`, `10` `*.integration.{mjs,ts}`, `2` `*.browser.mjs`)—including `UC09-12` documentation-only fixture alignment (`rider@example.test` -> `rider-a@example.test`), `401` vs. `403` clarification in `UC09-12`/`UC19-12`, and preserving all 23 `booyah-50/UC18-cases.md` rows (refining `UC18-I01`–`UC18-I03`, `REG-F06-01`, and `REG-F07-01` with `0` new Case IDs)
+- **AND** every `Case ID` maps to requirements, automated tests, truthful evidence readiness (`Available`, `Partial`, `Potentially Outdated`, `Missing`), historical execution outcome (`Pass`, `Fail`), and reconciled evidence from PRs `#45`, `#47`–`#50`, `#62`–`#65`, Issues `#51`/`#55`/`#57`–`#61`, `Gemma-UC18.md`, `PA5-Admin-Guides.md`, `PR64-windows-capture-verification.md`, and offline verification records—explicitly distinguishing `Tested Commit SHA` from `Evidence Reference SHA` and recording alternative provenance (`Tested Commit SHA: unavailable`) for historical Gemma runs while preserving `UC18-A-18` `Fail` and open `N09`/`N10` gates
+- **AND** a Sprint Defect History & Open Limitations Register records sprint-fixed defects (`D-01` PR `#64`, `D-02` PR `#62`, `D-03` PR `#63`), open limitations/defects (`D-04` `UC18-A-18`, `D-05` open PR `#66` `[High]` `review-workspace.tsx` concurrency bug in `handleCreateManualDraft`/`handleSaveEdits`, `D-06` Issue `#55` `PROVIDER_ERROR` replay collapse), and open `Issue #61` status without altering production code, weakening expected results, or blocking `BOOYAH-52` completion
 
-### Requirement: Validated minimum UC06 automated test additions without official execution
+### Requirement: Validated minimum UC06 automated test additions and targeted offline evidence preparation
 
-`BOOYAH-52` SHALL add automated tests only for validated `UC06` coverage gaps in existing `F02` test files (`orders.test.mjs`, `orders-workspace.test.mjs`, and `orders.integration.mjs`, approved by `Cee-Ka`), permitting only targeted dry runs of newly added or modified unit tests and forbidding production code edits, live AI calls, or full-suite execution.
+`BOOYAH-52` SHALL retain validated `G-AUT-01`–`G-AUT-03` `UC06` tests without unsolicited feature-owner test rewrites, and MAY execute targeted offline checks against a clean commit checkpoint (zero live AI, zero production edits), capturing sanitized results separately while keeping `TestCases.xlsx` `F:I` blank for `BOOYAH-53`.
 
-#### Scenario: Contributor implements validated UC06 automated assertions safely
+#### Scenario: Contributor implements validated UC06 automated assertions and captures targeted offline evidence
 
-- **WHEN** the approved `UC06` automated test additions are implemented
-- **THEN** `src/tests/orders.test.mjs` covers missing required CSV header columns (`UC06` `06.A3` / `D-F02-4`), `src/tests/orders-workspace.test.mjs` covers `Cancel import` at preview (`06.A7`), confirmation `409` conflict reporting (`06.A8`), and `401`/`403` import denial recovery (`06.A9`), and `src/tests/orders.integration.mjs` asserts `DeliveryAttempt` count remains `0` after CSV import (`D-F02-6`)
-- **AND** only targeted dry runs of modified unit tests plus `npm run lint` and `npm run typecheck` run during `BOOYAH-52`, with zero changes to production code, schemas, or seeds and no official suite execution or live AI calls
+- **WHEN** `BOOYAH-52` prepares targeted offline evidence after establishing a clean Git commit checkpoint on the repository-supported `Node.js >=24.20.0 <25` runtime, isolated UTC PostgreSQL 18 (`veylo_demo`), and Playwright Chromium (`VEYLO_F07_MODE=fixture`)
+- **THEN** `src/tests/orders.test.mjs`, `src/tests/orders-workspace.test.mjs`, and `src/tests/orders.integration.mjs` preserve the validated `G-AUT-01`–`G-AUT-03` coverage (`06.A3`, `06.A7`–`A9`, `DeliveryAttempt === 0`) with zero unsolicited rewrites of feature-owner test suites (keeping `guides-workspace.test.mjs` with `Cee-Ka`/`DankDaPancake` and open PR `#66`)
+- **AND** targeted offline execution verifies `UC06` (`orders.test.mjs`, `orders-workspace.test.mjs`, `orders.integration.mjs`, `/orders` UI walkthrough), the two remaining offline `UC18-I01` fixture UI assertions (`UNAPPROVED` draft Rider invisibility before publication + `Draft guidance` edit preserving structured `uncertaintyFlags`), and only confirmed `Potentially Outdated` UI/regression gaps without running full suites, benchmarks, or live AI API calls
+- **AND** all sanitized offline execution records (with `Case ID`, exact checkpoint `Tested Commit SHA`, tester, ICT date, environment/seed, commands/steps, expected/actual results, and `Pass`/`Fail`) are preserved in `docs/test/BOOYAH-52-targeted-offline-verification.md` and referenced in `docs/test/TestCases.md`, while `TestCases.xlsx` official columns `Actual Result`, `Status`, `Tester`, and `Tested Date` remain blank for `BOOYAH-53`
