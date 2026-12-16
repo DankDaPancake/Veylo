@@ -4,17 +4,17 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted via
 ## 1. Scope and QA Boundary
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted via GitHub Actions). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
-This document records **targeted cross-platform PR verification** on native Windows NTFS for unmerged [PR #64](https://github.com/DankDaPancake/Veylo/pull/64) (`fix(BOOYAH-50): verify private F07 captures with platform-specific permissions`) as a follow-up to [BOOYAH-52](TestPlan.md) and [GitHub Issue #55](https://github.com/DankDaPancake/Veylo/issues/55).
+This document records **targeted cross-platform PR verification** on native Windows NTFS for [PR #64](https://github.com/DankDaPancake/Veylo/pull/64) (`fix(BOOYAH-50): verify private F07 captures with platform-specific permissions`; unmerged at verification time, subsequently merged into `dev` at `585d9f5`) as a follow-up to [BOOYAH-52](TestPlan.md) and [GitHub Issue #55](https://github.com/DankDaPancake/Veylo/issues/55).
 
 - **Scope Boundary:** This run verified only the targeted F07 capture test (`tests/note-normalization-capture.test.mjs`) against PR #64 commit `cfc9d5392795429ba8bba9b143183019498b19cd` using synthetic loopback responses and without secrets, API keys, live AI inference, databases, or full-suite execution.
-- **Distinction from `BOOYAH-53`:** Targeted PR verification evaluates whether `@Yelgsef`'s PR #64 Windows ACL fix resolves the cross-platform `0o600` vs. `0o666` failure reported in Issue `#55`. It is **not** formal `BOOYAH-53` QA acceptance, which remains pending PR #64 review/merge into `dev` and release-candidate verification. Official `BOOYAH-53` execution fields in [TestCases.xlsx](TestCases.xlsx) and [TestCases.md](TestCases.md) remain blank.
+- **Distinction from `BOOYAH-53`:** Targeted PR verification evaluates whether `@Yelgsef`'s PR #64 Windows ACL fix resolves the cross-platform `0o600` vs. `0o666` failure reported in Issue `#55`. It is **not** formal `BOOYAH-53` QA acceptance, which remains pending release-candidate verification (PR #64 was unmerged at verification time and subsequently merged into `dev` at `585d9f5`). Official `BOOYAH-53` execution fields in [TestCases.xlsx](TestCases.xlsx) and [TestCases.md](TestCases.md) remain blank.
 
 ## 2. Traceability and Environment Metadata
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted via GitHub Actions). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 | Metadata Field | Recorded Value |
 | :--- | :--- |
-| **Related Pull Request** | [PR #64](https://github.com/DankDaPancake/Veylo/pull/64) (`fix/booyah-50-windows-capture` -> `dev`, `OPEN` at verification time) |
+| **Related Pull Request** | [PR #64](https://github.com/DankDaPancake/Veylo/pull/64) (`fix/booyah-50-windows-capture` -> `dev`, `OPEN` at verification time; subsequently merged into `dev` at `585d9f5`) |
 | **Related GitHub Issue / Jira** | [Issue #55](https://github.com/DankDaPancake/Veylo/issues/55) · `BOOYAH-50` · `BOOYAH-52` |
 | **Tested PR #64 Commit SHA** | `cfc9d5392795429ba8bba9b143183019498b19cd` (`cfc9d53 fix(BOOYAH-50): verify private capture permissions on POSIX and Windows`) |
 | **Temporary Workflow Commit SHA** | `8332186f369b9ac3d6826b9422fea71453addd9c` on `refs/heads/test/booyah-52-pa5-functional-cases` (workflow removed afterward so no `.github/` diff enters PR diff vs. `dev`) |
@@ -80,6 +80,6 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted via
   - `@Yelgsef` confirmed in [PR #64](https://github.com/DankDaPancake/Veylo/pull/64) and [Issue #55 comment `IC_kwDOVUtYec8AAAABzS1Ceg`](https://github.com/DankDaPancake/Veylo/issues/55#issuecomment-7737262714) that Linux verification at `cfc9d5392795429ba8bba9b143183019498b19cd` on Node `v24.22.2` passed `3/3` capture tests, `217/217` tests (including `RUN_NOTE_TIMEOUT_PROBE=1`), `npm run lint`, `npm run typecheck`, and `npm run build`.
 - **Combined Cross-Platform Conclusion for PR #64:** Both halves of cross-platform capture-permission verification (`0o700`/`0o600` on POSIX and current-user protected NTFS DACL on Windows via PowerShell) are now verified on PR #64 commit `cfc9d5392795429ba8bba9b143183019498b19cd` without weakening POSIX security checks.
 - **Remaining Limitations and Deferred Work:**
-  1. PR #64 (`cfc9d5392795429ba8bba9b143183019498b19cd`) remains `OPEN` and unmerged into `dev`; formal QA rerun on the combined `dev` release candidate belongs to `BOOYAH-53`.
+  1. PR #64 (`cfc9d5392795429ba8bba9b143183019498b19cd`) was `OPEN` and unmerged into `dev` at verification time (subsequently merged into `dev` at `585d9f5`); formal QA rerun on the combined `dev` release candidate belongs to `BOOYAH-53`.
   2. This Windows run verified `tests/note-normalization-capture.test.mjs` (`REG-F07-01` capture-permission scope) using synthetic loopback inputs, not live OpenRouter evaluation on Windows or the full `npm test` suite on Windows.
   3. On Windows, private capture protection assumes `powershell.exe` availability and an ACL-capable temp volume such as `NTFS` (fail-closed behavior is documented in `src/README.md`).

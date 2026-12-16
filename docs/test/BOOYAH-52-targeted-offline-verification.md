@@ -1,10 +1,8 @@
 # BOOYAH-52 Targeted Offline Verification and Evidence Preparation
-
-**Performed by:** Trần Lê Hải (`thepenguinguy123`, QA test design, verification setup, execution, and evidence consolidation with Gemini/Antigravity CLI assistance)  
-**Reviewed by:** Pending assigned `BOOYAH-52` reviewer  
-**Edited by:** Trần Lê Hải (`thepenguinguy123`)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 ## 1. Scope and Provenance Summary
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 - **Jira Task:** `BOOYAH-52` (`PA5-T07` — Review generated tests and finalize functional cases), preparing traceable offline evidence for reuse under `BOOYAH-53` (`PA5-T08`) per the revised `2026-12-16` evidence-reuse policy in [TestPlan.md](TestPlan.md).
 - **Branch:** `test/booyah-52-pa5-functional-cases` (synchronized with `origin/dev` via merge commit `38f994c`).
@@ -16,6 +14,7 @@
   - Official `BOOYAH-53` execution columns `F:I` in [TestCases.xlsx](TestCases.xlsx) remain intentionally blank; this record documents `BOOYAH-52` offline verification for later `BOOYAH-53` applicability validation and formal acceptance.
 
 ## 2. Isolated Execution Environment
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 | Component | Exact Verified Configuration |
 | :--- | :--- |
@@ -23,11 +22,13 @@
 | Database Containers | Disposable `postgres:18-alpine` (`TZ=UTC`, Pass 1: `veylo-booyah52-pg-20261216`; Pass 2: `veylo-booyah52-pg-verify-20261216`; Pass 3 clean-phase containers: `veylo-booyah52-pg-pass3-r3`, `r6`, `r12`) bound to `127.0.0.1:54399`, database `veylo_demo`, torn down cleanly after each run |
 | Schema & Seeds | All 6 Prisma migrations (`20261120000100_f02_shared` through `20261214000100_pa5_storage_integrity`), `scripts/db-check.mjs` passed, and all 4 official seeds (`prisma/seed.ts`, `prisma/seed-pa4.ts`, `prisma/seed-rider.ts`, `prisma/seed-pa5.ts`) loaded using synthetic demo passwords |
 | Application Runtime | Next.js `16.4.6` production build served on `http://127.0.0.1:3152` with `VEYLO_OPERATING_HUB_CODE=pa4-a`, `VEYLO_F07_MODE=fixture`, `OPENROUTER_API_KEY=""` |
-| Browser Runtimes | **Original host lookup:** `/opt/google/chrome/chrome` absent on this Linux host (`channel: "chrome"` launch fails `0/6`).<br>**Bundled Playwright Chromium:** `/home/tranlehai/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`, version **`159.0.8154.6`** (`headless: true`) |
+| Browser Runtimes | **Original host lookup:** `/opt/google/chrome/chrome` absent on this Linux host (`channel: "chrome"` launch fails `0/6`).<br>**Bundled Playwright Chromium:** `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`, version **`159.0.8154.6`** (`headless: true`) |
 
 ## 3. Executed Suites and Observed Results
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 ### 3.1 Static Checks, Production Build, and All 25 Offline Unit/HTTP/Workspace Suites
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 All checks in Table 3.1 executed against checkpoint commit `d98a24df32f359f7077101b255fdd3ca78fc297a` under isolated Node `v24.20.0` (`VEYLO_F07_MODE=fixture`, `OPENROUTER_API_KEY=""`).
 
@@ -42,6 +43,7 @@ All checks in Table 3.1 executed against checkpoint commit `d98a24df32f359f70771
 | Opt-in 20s Adapter Deadline Probe | `RUN_NOTE_TIMEOUT_PROBE=1 OPENROUTER_API_KEY="" node --test tests/note-normalization.test.mjs` | **Pass** (`58/58` pass, `0` fail, `0` skip; `REAL_TIMEOUT_PROBE_MS=20001.7`, `20165.90 ms`) | **`UC18-09`** (`Whole-note deadline`) and **`REG-F07-01`** (fixed 20s HTTP body timeout & late response discard) |
 
 ### 3.2 PostgreSQL 18 UTC Integration Suites (`9/10` Executed at `d98a24d`)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 All `9` executed PostgreSQL integration suites below ran against `d98a24df32f359f7077101b255fdd3ca78fc297a` on isolated UTC PostgreSQL 18 (`veylo_demo` + 4 seeds) and `http://127.0.0.1:3152`. `tests/shift-rider-reporting.integration.mjs` (`UC19` / `N03`) was intentionally omitted from re-execution to avoid duplicating Kiệt's already valid 1,000-order benchmark (`75 ms` p95, `0` report edits in PRs `#47`/`#62`–`#65`).
 
@@ -56,10 +58,11 @@ All `9` executed PostgreSQL integration suites below ran against `d98a24df32f359
 | `tests/next-stop.integration.mjs` | **Pass** (`3/3` subtests pass, `0` fail, `0` skip; `11705.95 ms`) | `REG-F05-01` (`UC14` read eligibility, reference snapshot, empty shift, RBAC). *Note: running right after 2 multi-user suites can hit Better Auth loopback `429` burst limits unless allowed to clear; requires `VEYLO_PA4_DEMO_PASSWORD`.* |
 
 ### 3.3 Original Browser Tests (`6/6` Rerun via Bundled Chromium vs. Host Chrome Environment Failure)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 - **Original Host Environment Failure (Preserved):** Running unmodified `cd src && node --test tests/admin.browser.mjs tests/rider-touch-targets.browser.mjs` failed immediately (`0/6` pass, `6/6` fail) with `browserType.launch: Chromium distribution 'chrome' is not found at /opt/google/chrome/chrome`, because Google Chrome is not installed on the host.
-- **Bundled Chromium Rerun Method (Pass 2, `2026-12-16` ~`03:05 ICT`, `d98a24df32f359f7077101b255fdd3ca78fc297a`):** Temporary copies of both original test files were placed in `/tmp/booyah52-browser-rerun/` (deleted cleanly after teardown; zero edits to `src/tests/*`), adapting **only**: (1) `chromium.launch({ channel: "chrome" })` -> `chromium.launch()`, and (2) Node ESM resolution paths from relative `src/` paths to `/home/tranlehai/Veylo/src/...` while retaining **all scenarios, assertions, fixtures, timeouts, and expected results verbatim**. Executed via `node --test --test-concurrency=1` against `http://127.0.0.1:3152` and freshly seeded `veylo-booyah52-pg-verify-20261216` (`VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_OPERATING_HUB_CODE=pa4-a`).
-- **Browser Executable & Version:** `/home/tranlehai/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` — Chromium **`159.0.8154.6`**.
+- **Bundled Chromium Rerun Method (Pass 2, `2026-12-16` ~`03:05 ICT`, `d98a24df32f359f7077101b255fdd3ca78fc297a`):** Temporary copies of both original test files were placed in `/tmp/booyah52-browser-rerun/` (deleted cleanly after teardown; zero edits to `src/tests/*`), adapting **only**: (1) `chromium.launch({ channel: "chrome" })` -> `chromium.launch()`, and (2) Node ESM resolution paths from relative `src/` paths to `<repo>/src/...` while retaining **all scenarios, assertions, fixtures, timeouts, and expected results verbatim**. Executed via `node --test --test-concurrency=1` against `http://127.0.0.1:3152` and freshly seeded `veylo-booyah52-pg-verify-20261216` (`VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_OPERATING_HUB_CODE=pa4-a`).
+- **Browser Executable & Version:** `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` — Chromium **`159.0.8154.6`**.
 - **Individual Results (`6/6` Pass, `0` Fail, `0` Skip; `28361.16 ms` total; Performer: Trần Lê Hải with Antigravity):**
 
 | # | Original Test File & Scenario Title | Expected Result (Original Assertion) | Actual Observed Output & Measurements | Duration & Status |
@@ -72,6 +75,7 @@ All `9` executed PostgreSQL integration suites below ran against `d98a24df32f359
 | 6 | `rider-touch-targets.browser.mjs`: `Rider stop links and disclosures meet N04 at 360 × 800` | Mobile `360x800` check on `stop-pa4-a01`: `scrollWidth === 360`, disclosures toggle `open` via tap/Enter, phone `tel:` href valid, zero touch targets `< 44x44` | `[360,800,360]`, `Home` `44x44`, `Delivery details` (open/closed) `298x44`, `Phone` `88.98x44`, `Published location guide` (open/closed) `298x44`; `0` violations | `711.76 ms` — **Pass** |
 
 ### 3.4 Targeted Bundled-Chromium Playwright Workflow Verification (`Chromium 159.0.8154.6`)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 To verify the remaining UI workflows not covered by `admin.browser.mjs` / `rider-touch-targets.browser.mjs` without altering `src/tests/*.browser.mjs`, `veylo-booyah52-pg-20261216` was cleanly reset and reseeded (`seed.ts`, `seed-pa4.ts`, `seed-rider.ts`, `seed-pa5.ts`). **Test-ordering note for `BOOYAH-53`:** `tests/shifts.integration.mjs` clears `Shift`/`ShiftStop` across `veylo_demo`, and `tests/guides-persistence.integration.mjs` supersedes `synthetic test street 1`; UI runs that rely on clean `shift-pa4-a01`, `stop-pa4-a01`, or PA4 `pa4-guide:...` rows must execute on a freshly reseeded database.
 
@@ -87,6 +91,7 @@ The targeted Playwright script (`Chromium 159.0.8154.6`, `19s`) passed **`6/6` s
 | `UC02/F01`, `UC09`, `UC19/REG-F08-01` Smokes | `/admin/accounts`, `/admin/hub`, `/admin/audit` headings visible; `/shifts` `S09-01` visible; `/dispatch/reports` returns `HTTP 200` with `Apply filters` control | `reportsHttpStatus: 200` | **Pass** |
 
 ### 3.5 Pass 3 Comprehensive Partial-Evidence Completion (`33` Cases + Non-Blocked `REG-F06-02`)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 Executed on `2026-12-16 03:56–04:26 ICT` against exact `Tested Commit SHA` **`d98a24df32f359f7077101b255fdd3ca78fc297a`** (`Node.js v24.20.0`, `VEYLO_F07_MODE=fixture`, `OPENROUTER_API_KEY=""`, Playwright bundled Chromium `159.0.8154.6`, tester: Trần Lê Hải with Antigravity AI assistance). Each script ran against a dedicated cleanly migrated and 4-seed-populated UTC PostgreSQL 18 container (`veylo-booyah52-pg-pass3-r3`, `r6`, `r12`, torn down immediately after completion; zero production edits).
 
@@ -95,6 +100,7 @@ Executed on `2026-12-16 03:56–04:26 ICT` against exact `Tested Commit SHA` **`
 2. **`UC18-I01` -> `Reusable pending release applicability verification`:** Live single-dispatcher OpenRouter verification (`976ddb3` `PHASE_A_OK` in `Issue #59`) combined with offline UI gap verification at `d98a24d` (§3.4: pre-approval `S15-03`/`S15-05` invisibility + `Draft guidance` edit preserving `uncertaintyFlags`) satisfy all `UC18-I01` functional steps (`Issue #61` `OPEN` & `PR #66` `OPEN` as of `2026-12-16 03:54 ICT` remain non-blocking; concurrent editing stays mapped to `REG-F06-02` / `D-05`).
 
 #### 3.5.1 `pass3-uc02-uc06.mjs` — `UC02` (`7` Cases) & `UC06` (`8` Cases) on Clean `r3` (`15/15` Pass)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 | Case ID | Expected Result Verified | Actual Observed Evidence & Sanitized Output | Duration & Status |
 | :--- | :--- | :--- | :--- |
@@ -115,6 +121,7 @@ Executed on `2026-12-16 03:56–04:26 ICT` against exact `Tested Commit SHA` **`
 | `UC06-11` | Real Playwright `409` confirmation conflict rolls back batch and enables replacement CSV | Concurrent `CONFLICT-01` trigger returned `HTTP 409` (`"An order code already exists in this hub."`, UI phase `S06-02-row-errors`); clicked `"Choose a replacement CSV"` -> returned to `S06-01` (`0` partial writes) | `223.07 ms` — **Pass** |
 
 #### 3.5.2 `pass3-uc09.mjs` — All `12` `UC09` Cases on Clean `r6` (`12/12` Pass)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 | Case ID | Expected Result Verified | Actual Observed Evidence & Sanitized Output | Duration & Status |
 | :--- | :--- | :--- | :--- |
@@ -132,6 +139,7 @@ Executed on `2026-12-16 03:56–04:26 ICT` against exact `Tested Commit SHA` **`
 | `UC09-12` | Multi-actor RBAC across `/shifts` and `/api/shifts` | Unauth redirected to `/sign-in?next=/shifts` (`401`); Admin (`403/403`); `rider-a` (`403/403`); `pa5-rider-inactive` refused (`401`); cross-hub `dispatcher-b` (`404`) | `644.70 ms` — **Pass** |
 
 #### 3.5.3 `pass3-regression.mjs` — Remaining `6` `Partial` Regression Cases + Non-Blocked `REG-F06-02` on Clean `r12` (`7/7` Pass)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 | Case ID | Expected Result Verified | Actual Observed Evidence & Sanitized Output | Duration & Status |
 | :--- | :--- | :--- | :--- |
@@ -146,6 +154,7 @@ Executed on `2026-12-16 03:56–04:26 ICT` against exact `Tested Commit SHA` **`
 **Pass 3 Triage & Teardown Summary:** Zero new production defects were uncovered (`0` `src/` edits, `0` weakened assertions). Three documentation clarifications were applied consistently in [TestCases.md](TestCases.md) and [TestCases.xlsx](TestCases.xlsx): `UC02-01, 11, 13, 14` route wording (`/admin/accounts` & `/api/admin/accounts`), `UC06-11` observed UI `409` phase (`S06-02-row-errors` + `"Choose a replacement CSV"`), and `REG-F06-02` clarifying that `PRIVATE_CONTENT_BLOCKED` blocks at `Approve & publish` while draft creation warns inline and disables approval. All disposable containers (`veylo-booyah52*`) and Next.js daemons were stopped cleanly.
 
 ## 4. Complete 94-Case Evidence Readiness Audit (Post-Pass 3 Reconciliation)
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 Every case in the `94`-case [TestCases.xlsx](TestCases.xlsx) suite is assigned to **exactly one mutually exclusive readiness category**, kept strictly separate from `Pass`/`Fail` execution outcomes:
 
@@ -167,6 +176,7 @@ Every case in the `94`-case [TestCases.xlsx](TestCases.xlsx) suite is assigned t
 | **Total (`94`)** | **68** (`57` Core + `11` Reg) | **25** (`25` Core + `0` Reg) | **0** | **0** | **1** (`1` Reg) | Reconciles strictly: **`68 + 25 + 0 + 0 + 1 = 94`** (`82` Core + `12` Regression; `0` avoidable `Partial` or `Missing` cases). |
 
 ## 5. Boundary Between BOOYAH-52 Offline Verification and BOOYAH-53 Acceptance
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
 
 1. **What this report covers:** Complete offline/fixture verification against exact `Tested Commit SHA` `d98a24df32f359f7077101b255fdd3ca78fc297a` (`25/25` unit suites incl. `RUN_NOTE_TIMEOUT_PROBE=1`, `9/10` PG integration suites, `6/6` original browser tests on Playwright bundled Chromium `159.0.8154.6`, `6/6` Pass 1 targeted offline workflow groups, and all `33` Pass 3 browser/UI cases + non-blocked `REG-F06-02` checks), reducing avoidable `Partial` and `Missing` evidence cases to **`0`**.
 2. **What remains for `BOOYAH-53`:**
