@@ -25,7 +25,7 @@ QA SHALL evaluate all `94` approved cases individually before recording formal o
 #### Scenario: Reused team and historical specialized evidence satisfies BOOYAH-53 AC4
 - **WHEN** QA accepts reusable evidence from `BOOYAH-52` (`d98a24d`), `PR #64` (`cfc9d53`), `PR #65` (`Gemma-UC18.md`), Issue `#59` (`976ddb3`, `a0bda18`), `PR #45` (`34257f8`), or PA4 `N02` (`96f7920`)
 - **THEN** each accepted case records its original `Tester`, original ICT `Tested Date`, verification method, accessible reference, release-candidate applicability basis, and exact `Tested Commit SHA` separate from any `Evidence Reference SHA` or merge commit
-- **AND** historical Gemma evidence (`UC18-01`, `UC18-03`, `UC18-04`, `UC18-12`) explicitly records `Tested Commit SHA: unavailable` together with verified 11-file source equivalence, fixture digest, model configuration, and preserved `UC18-A-18` failure
+- **AND** historical Gemma evidence (`UC18-01`, `UC18-03`, `UC18-04`, `UC18-12`) explicitly records `Tested Commit SHA: unavailable` together with verified `EVALUATION_SOURCE_FILES` hash comparison (`8/11` vs `066bedf`; `10/11` runtime & fixture files vs PR `#48` `56b6370`), fixture digest, model configuration, and preserved `UC18-A-18` failure
 
 #### Scenario: Composite UC18-I01 evidence separates live inference from offline UI retest
 - **WHEN** QA evaluates `UC18-I01` under the approved live-plus-offline reuse strategy

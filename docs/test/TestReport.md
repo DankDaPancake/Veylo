@@ -70,7 +70,7 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). R
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending Lý Huỳnh Minh Đăng (BOOYAH-53). Edited by: Trần Lê Hải (AI-assisted).
 
 - **Candidate Revision:** `HEAD` (`test/booyah-53-pa5-test-execution`) === live `origin/dev` === `c60178d635a74943a2f6815ecdd898269a001fa1` (`git ls-remote origin refs/heads/dev`).
-- **Revision Diff vs. `BOOYAH-52` (`d98a24d..c60178d`):** `git status --short src/` is clean (`0` local edits); `git diff --stat d98a24df32f359f7077101b255fdd3ca78fc297a..c60178d635a74943a2f6815ecdd898269a001fa1 -- src/` contains solely `PR #66` edits to `src/app/dispatch/guides/review-workspace.tsx` (`+90 / -6`) and `src/tests/guides-workspace.test.mjs` (`+239`).
+- **Revision Diff vs. `BOOYAH-52` (`d98a24d..c60178d`):** `git status --short src/` is clean (`0` local edits); `git diff --numstat d98a24df32f359f7077101b255fdd3ca78fc297a..c60178d635a74943a2f6815ecdd898269a001fa1 -- src/` contains solely `PR #66` edits to `src/app/dispatch/guides/review-workspace.tsx` (`+77 / -13`, `90` total changed lines in `--stat`) and `src/tests/guides-workspace.test.mjs` (`+239`).
 - **Isolated Runtime Stack:** Disposable Node.js `v24.20.0` (`npm 11.19.0`), disposable `postgres:18-alpine` container (`TZ=UTC`, database `veylo_demo`, all `6` Prisma migrations `20261120000100_f02_shared`..`20261214000100_pa5_storage_integrity`), all `4` seed scripts (`db:seed`, `db:seed:pa4`, `db:seed:rider`, `db:seed:pa5` with `VEYLO_ENABLE_DEMO_SEED=1`, `VEYLO_OPERATING_HUB_CODE=pa4-a`), loopback Next.js production server (`127.0.0.1`), Playwright bundled Chromium `159.0.8154.6`, and `VEYLO_F07_MODE=fixture` (`OPENROUTER_API_KEY=""`).
 
 ### 3.2 Phase 1 Baseline Checks on `c60178d`
@@ -113,7 +113,7 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). R
 | **Reused + Supplemented on `c60178d`** | **20** | `UC18-I01`, `UC19-01`..`18`, `REG-F06-01` | `UC18-I01`: live `976ddb3` (`Khánh`) + `c60178d` UI (`Hải`); `UC19`: `34257f8` (`Kiệt`) + `c60178d` `11/11` (`Hải`); `REG-F06-01`: `d98a24d` full + `c60178d` smoke. |
 | **Reused `BOOYAH-52` `d98a24d` Offline** | **50** | `UC02-01`..`17`, `UC06-01`..`12`, `UC09-01`..`12`, `REG-F01`..`F05`, `REG-F08-01` | `Tested Commit SHA: d98a24df32f359f7077101b255fdd3ca78fc297a` (`2026-12-16`; baseline `96f7920`/`34257f8` also preserved); `0` edits outside `review-workspace.tsx` & `guides-workspace.test.mjs` between `d98a24d` and `c60178d`, plus `npm test` `248/249` green on `c60178d`. |
 | **Reused Live AI Inference** | **2** | `UC18-02`, `UC18-11` | `Tested Commit SHA: a0bda18963f480d0fe30c91c61534b9e538203cf` (`Khánh`, Issue `#59` comment `7745036786`, `2026-12-16 01:11 ICT`); `0` `src/lib/ai/` or API edits from `a0bda18` to `c60178d`. |
-| **Historical Specialized Evidence (`PR #65`)** | **4** | `UC18-01`, `UC18-03`, `UC18-04`, `UC18-12` | `Tested Commit SHA: unavailable`; `Evidence Reference SHA: 99276ce9b31612b69dbb081ba5e53beafadfe134` (`Nguyễn Thành Trung`, `2026-12-13`/`14`); all `11` F07 adapter, prompt & fixture SHA-256 hashes verified unchanged on `c60178d`. |
+| **Historical Specialized Evidence (`PR #65`)** | **4** | `UC18-01`, `UC18-03`, `UC18-04`, `UC18-12` | `Tested Commit SHA: unavailable`; `Evidence Reference SHA: 99276ce9b31612b69dbb081ba5e53beafadfe134` (`Nguyễn Thành Trung`, `2026-12-13`/`14`); `EVALUATION_SOURCE_FILES` comparison shows `8/11` files match `066bedf` (changes only in `PR #48` `normalize.ts`/`validation.ts` and `PR #48`/`PR #64` `evaluate-note-normalization.mjs`) and `10/11` (all `9` runtime files under `src/lib/ai/note-normalization/` + frozen `note-normalization-reference.json`) match `PR #48` (`56b6370`) on `c60178d` (only `evaluate-note-normalization.mjs` changed in `PR #64` `cfc9d53` for Windows capture ACLs). Prompt, wire schema, grounding/strict-JSON rules, and frozen fixture semantics remain unchanged. |
 | **Total Reconciled** | **94** | **82 Core + 12 Regression** | `0` gaps, `0` blocked, `0` double-counting |
 
 ---
@@ -130,7 +130,7 @@ Mirrors the `Bug report` worksheet of [TestReport.xlsx](TestReport.xlsx) cell-fo
 | B003 | PA4 legacy percent-encoded guide links fail lookup and drop post-login return redirects | Summary: Rider /rider/guides/pa4-guide%3A... links failed to decode, long legacy IDs failed validation, and unauthenticated hits dropped the post-login next redirect.<br>Steps to Reproduce: 1. As Rider or anonymous user on stop-pa4-a01, open /rider/guides/pa4-guide%3Ac3ludGhldGljIHRlc3Qgc3RyZWV0IDE?returnTo=.... 2. Sign in and inspect the rendered guide screen.<br>Expected vs. Actual Result: Expected 307 redirect to /sign-in?next=... and S15-02 published guide with Back link; Actual rendered S15-05 unavailable and lost return path. | F06 | High | Trần Lê Hải / Phạm Công Khánh | 2026-12-15 | Closed | Linked Case ID(s): REG-F06-01; Observed SHA: 976ddb36a438214eba7a492c900dc6a18fee590e (Issue #59); Fixed SHA: 1ceb53e950d258e9f70811f67b0563a2ff31bc7e (0505c62/f307040/1ceb53e950d258e9f70811f67b0563a2ff31bc7e, PR #63 merged a0bda18963f480d0fe30c91c61534b9e538203cf); Retest SHA: d98a24df32f359f7077101b255fdd3ca78fc297a (BOOYAH-52 Pass 1) & c60178d635a74943a2f6815ecdd898269a001fa1 (Task 2.1 smoke); Severity Justification: High (completely blocked primary stop-to-guide Rider access to upgraded PA4 guides without workaround). Release Blocker: No (fixed). |
 | B004 | D-05 stale revision and old editor values overwrite concurrent draft edits after prepare/create/save | Summary: handlePrepareNote(), handleCreateManualDraft(), and handleSaveEdits() paired editor values from the write payload with a newer revision from reloadQueue(), causing the next title-only PATCH to overwrite newer guidance and clear uncertaintyFlags silently without HTTP 409.<br>Steps to Reproduce: 1. Create/save/prepare a draft where a concurrent PATCH increments revision (e.g., rev 1->2 or 2->3) before the client's GET /api/dispatch/guides completes. 2. Perform a title-only edit and Save edits.<br>Expected vs. Actual Result: Expected editor to load matching revision/guidance/flags from refreshed queue and PATCH only changed title; Actual pre-PR #66 code resent stale guidance and cleared newer flags. | F06 | High | Trần Lê Hải / GPT-6.3 Astra | 2026-12-15 | Closed | Linked Case ID(s): REG-F06-02, UC18-I01, UC18-I03; Observed SHA: a0bda18963f480d0fe30c91c61534b9e538203cf & 605876404467cb8d786e395b765818c0d2a6cf63 (PR #66 comment 7745079870); Fixed SHA: 16272bf482ffd9a56a2027d38f28dcdcbead8280 (605876404467cb8d786e395b765818c0d2a6cf63/bb5be2d7c1fa168f406ab4260b51f814ff4dc8d5, PR #66 merged c60178d635a74943a2f6815ecdd898269a001fa1); Retest SHA: c60178d635a74943a2f6815ecdd898269a001fa1 (BOOYAH-53 Task 2.1: guides-workspace 22/22 + Playwright E2E PATCH {expectedRevision: 2/4, title} verified); Release Blocker: No (cleared after c60178d retest). |
 | B005 | Opening Reject draft or typing rejection reason fails to cancel competing AI preparation | Summary: Clicking Reject draft... or typing into the rejection reason textarea did not call invalidatePreparationForEditing(), letting a late in-flight preparation on another note clobber the active rejection UI.<br>Steps to Reproduce: 1. Start delayed Prepare draft on pa5-note-partial. 2. Select another draft, click Reject draft..., enter a reason, and let the delayed preparation settle.<br>Expected vs. Actual Result: Expected rejection confirmation panel and typed reason preserved; Actual pre-PR #66 code reset rejection UI when preparation finished. | UC18 | Medium | GPT-6.3 Astra / Lý Huỳnh Minh Đăng | 2026-12-16 | Closed | Linked Case ID(s): UC18-I02; Observed SHA: 7681ff758b969f0d9f90b780f4859a9eb4170317 (PR #66 Astra Medium finding); Fixed SHA: 16272bf482ffd9a56a2027d38f28dcdcbead8280 (605876404467cb8d786e395b765818c0d2a6cf63, PR #66 merged c60178d635a74943a2f6815ecdd898269a001fa1); Retest SHA: c60178d635a74943a2f6815ecdd898269a001fa1 (BOOYAH-53 Task 2.1: S18-11 & typed reason survived delayed pa5-note-partial prepare + guides-workspace 22/22); Release Blocker: No (cleared after c60178d retest). |
-| B006 | Standalone Gemma 4 31B ambiguity-v5 misclassifies UC18-A-18 door condition (N10 rule) | Summary: In standalone Gemma 4 31B ambiguity-v5 rescoring (Gemma-UC18.md), UC18-A-18 classified 'Cửa kính thường mở' under 'entrance' instead of reference 'access' (1/2 facts, 1/3 flags matched), producing 1 unsupported fact under the approved N10 zero-unsupported rule.<br>Steps to Reproduce: 1. Run scripts/evaluate-note-normalization.mjs --suite ambiguity on booyah-50-note-normalization-reference-v1 (digest 8772bd4...). 2. Inspect UC18-A-18.<br>Expected vs. Actual Result: Expected 0 unsupported facts under N10 automated criterion; Actual 1 unsupported field mismatch recorded on UC18-A-18 (preserved truthfully outside the 94 functional cases). | UC18 | Medium | Nguyễn Thành Trung (rescore by Codex) | 2026-12-14 | Open | Linked Case ID(s): Standalone N10 benchmark UC18-A-18 (referenced alongside UC18-03/04 context without double-counting into 94 functional cases); Observed SHA: unavailable (11 F07 hashes match 6239d72/066bedf/c60178d635a74943a2f6815ecdd898269a001fa1; Evidence Ref SHA: 99276ce9b31612b69dbb081ba5e53beafadfe134 / PR #65); Release Blocker: No (Team decision 2026-12-16: non-release-blocking because UC18-A-18 only produces a private unapproved draft subject to mandatory Dispatcher review/edit before publication; BOOYAH-50 Task 4.8 & N09/N10 human validation remain Open). |
+| B006 | Standalone Gemma 4 31B ambiguity-v5 misclassifies UC18-A-18 door condition (N10 rule) | Summary: In standalone Gemma 4 31B ambiguity-v5 rescoring (Gemma-UC18.md), UC18-A-18 classified 'Cửa kính thường mở' under 'entrance' instead of reference 'access' (1/2 facts, 1/3 flags matched), producing 1 unsupported fact under the approved N10 zero-unsupported rule.<br>Steps to Reproduce: 1. Run scripts/evaluate-note-normalization.mjs --suite ambiguity on booyah-50-note-normalization-reference-v1 (digest 8772bd4...). 2. Inspect UC18-A-18.<br>Expected vs. Actual Result: Expected 0 unsupported facts under N10 automated criterion; Actual 1 unsupported field mismatch recorded on UC18-A-18 (preserved truthfully outside the 94 functional cases). | UC18 | Medium | Nguyễn Thành Trung (rescore by Codex) | 2026-12-14 | Open | Linked Case ID(s): Standalone N10 benchmark UC18-A-18 (referenced alongside UC18-03/04 context without double-counting into 94 functional cases); Observed SHA: unavailable (Historical source snapshots: Gemma v4 matched non-Git local snapshot 6239d72 differing in 1/11 files from 066bedf; Gemma v5 matched 066bedf — at c60178d635a74943a2f6815ecdd898269a001fa1, 8/11 EVALUATION_SOURCE_FILES match 066bedf and 10/11 runtime & fixture files under src/lib/ai/note-normalization/ + note-normalization-reference.json match PR #48 56b6370, with only evaluate-note-normalization.mjs updated in PR #64 cfc9d53 for Windows capture ACLs; Evidence Ref SHA: 99276ce9b31612b69dbb081ba5e53beafadfe134 / PR #65); Release Blocker: No (Team decision 2026-12-16: non-release-blocking because UC18-A-18 only produces a private unapproved draft subject to mandatory Dispatcher review/edit before publication; BOOYAH-50 Task 4.8 & N09/N10 human validation remain Open). |
 
 ### 5.1 Severity Justification & Release-Blocker Disposition
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending Lý Huỳnh Minh Đăng (BOOYAH-53). Edited by: Trần Lê Hải (AI-assisted).
@@ -155,7 +155,7 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). R
 | **`N11` & `N15` Human Gates** | Open Non-Functional Gate | Formal post-merge Dispatcher `N11` manual timing study and clean second-machine `N15` walkthrough await scheduled team verification. |
 | **GitHub `Issue #55`** | Administrative Closure (Technical Evidence Complete) | `F06`/`F07` persistence/rollback/restart (`guides-persistence.integration.mjs` `1/1` on `c60178d`), `F04` `N18` audit/rollback/replay/PG-restart (`@kiettheis0702` `11/11` on `c60178d`, [comment `7768801178`](https://github.com/DankDaPancake/Veylo/issues/55#issuecomment-7768801178)), `F03` `N18` forced rollback (`shifts.integration.mjs` at `d98a24d`, `0` F03 diffs to `c60178d`), and `PR #64` Windows NTFS `3/3` are complete for `BOOYAH-53`; only administrative owner sign-off/closure remains. |
 | **GitHub `Issue #61`** | Closed / Resolved (Non-Blocking) | `CLOSED` on `2026-12-16 02:50 UTC` after `@DankDaPancake` confirmed ([comment `7757374363`](https://github.com/DankDaPancake/Veylo/issues/61#issuecomment-7757374363)) keeping Home (`/`) and Dispatcher (`/dispatch`) as PA5 guide entry points without optional `/orders` or `/shifts` sidebar links. |
-| **`BOOYAH-53` Peer Review & `BOOYAH-54`/`56`/`57`** | Delivery Workflow Gate | Pending independent peer review by Lý Huỳnh Minh Đăng (`PR` -> `dev`), followed by release tagging/deployment packaging (`BOOYAH-54`), demo rehearsal (`BOOYAH-56`), and user documentation (`BOOYAH-57`). |
+| **`BOOYAH-53` Peer Review & `BOOYAH-54`/`56`/`57`** | Delivery Workflow Gate | Pending independent peer review by Lý Huỳnh Minh Đăng (`PR` -> `dev`), followed by rehearsing the five-person live demo (`BOOYAH-54`), reconciling PA1–PA5 documentation with the final product (`BOOYAH-56`), and assembling and verifying `PA5-Group09.zip` (`BOOYAH-57`). |
 
 ### 6.2 Verified Release SHA & Reproduction Instructions for `BOOYAH-54`, `BOOYAH-56`, and `BOOYAH-57`
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending Lý Huỳnh Minh Đăng (BOOYAH-53). Edited by: Trần Lê Hải (AI-assisted).
@@ -163,22 +163,42 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). R
 Use **`Verified Release SHA: c60178d635a74943a2f6815ecdd898269a001fa1`** (`origin/dev`, conditional on pending `BOOYAH-53` peer review & open human gates documented above) with the isolated reproduction sequence below:
 
 ```bash
-# 1. Verify exact commit & PostgreSQL 18 (UTC) isolated container
+# 1. Verify exact commit & loopback-only PostgreSQL 18 (UTC) container
 git checkout c60178d635a74943a2f6815ecdd898269a001fa1
 docker run -d --name veylo-pg18-verify -e POSTGRES_USER=veylo -e POSTGRES_PASSWORD=veylo \
-  -e POSTGRES_DB=veylo_demo -e TZ=UTC -e PGTZ=UTC -p 54329:5432 postgres:18-alpine
+  -e POSTGRES_DB=veylo_demo -e TZ=UTC -e PGTZ=UTC -p 127.0.0.1:54329:5432 postgres:18-alpine
+until docker exec veylo-pg18-verify pg_isready -U veylo -d veylo_demo; do sleep 1; done
 
-# 2. Apply migrations & 4 deterministic PA5 seeds in strict order (from src/)
+# 2. Export synthetic environment variables (Node.js 24.x >=24.20.0 <25 on PATH; query-free DATABASE_URL required by Prisma 7 & F06 tests)
 cd src
-export DATABASE_URL="postgresql://veylo:veylo@127.0.0.1:54329/veylo_demo?schema=public"
+export DATABASE_URL="postgresql://veylo:veylo@127.0.0.1:54329/veylo_demo"
 export VEYLO_ENABLE_DEMO_SEED=1 VEYLO_OPERATING_HUB_CODE=pa4-a TZ=UTC
-npx prisma migrate deploy
+export VEYLO_PA4_DEMO_PASSWORD="Synthetic-PA4-Demo-Pass-1!"
+export VEYLO_PA5_DEMO_PASSWORD="Synthetic-PA5-Demo-Pass-1!"
+export BETTER_AUTH_SECRET="synthetic-pa5-repro-secret-minimum-32-chars"
+export BETTER_AUTH_URL="http://127.0.0.1:3151" VEYLO_TEST_URL="http://127.0.0.1:3151"
+export VEYLO_F07_MODE=fixture OPENROUTER_API_KEY=""
+
+# 3. Install locked dependencies, generate Prisma client, migrate, and run all 4 deterministic seeds in order
+npm ci
+npx --no-install prisma generate
+npm run db:migrate
 npm run db:check && npm run db:seed && npm run db:seed:pa4 && npm run db:seed:rider && npm run db:seed:pa5
 
-# 3. Verify build, unit suite, and PA5 offline/reporting checks
+# 4. Run static checks, production build, unit suite, timeout probe, and F06 persistence suite (which spawns its own loopback server)
 npm run lint && npm run typecheck && npm run build
 npm test
-RUN_NOTE_TIMEOUT_PROBE=1 OPENROUTER_API_KEY="" node --test tests/note-normalization.test.mjs
-VEYLO_F07_MODE=fixture OPENROUTER_API_KEY="" node --test tests/guides-persistence.integration.mjs
+RUN_NOTE_TIMEOUT_PROBE=1 node --test tests/note-normalization.test.mjs
+node --test tests/guides-persistence.integration.mjs
+
+# 5. Start loopback Next.js production server for F08 reporting integration verification, then clean up
+npx --no-install next start --hostname 127.0.0.1 --port 3151 >/tmp/veylo-next-verify.log 2>&1 &
+SERVER_PID=$!
+trap 'kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true' EXIT
+until curl -fsS http://127.0.0.1:3151/api/health >/dev/null; do sleep 1; done
 node --test --test-concurrency=1 tests/shift-rider-reporting.integration.mjs
+
+# 6. Teardown
+kill "$SERVER_PID" 2>/dev/null || true
+docker rm -f veylo-pg18-verify && rm -f /tmp/veylo-next-verify.log
 ```
