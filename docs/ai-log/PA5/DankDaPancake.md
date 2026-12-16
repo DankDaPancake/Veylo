@@ -243,3 +243,13 @@
 - Production build preflight measured 2.788 GiB free physical RAM against the documented minimum of 8 GiB; the build did not start. A second memory reading showed 2.842 GiB free. Build evidence and PR/Jira re-handoff remain pending; no live inference or database suite was run for this fixture-only finding.
 - Committed the verified runtime and test changes as `bb5be2d7c1fa168f406ab4260b51f814ff4dc8d5`; `git diff --exit-code HEAD --` for those two files confirmed no difference from the verified worktree. Appended local reproduction and verification results to the [integration handoff](../../management/pa5/Dang-PA5-Integration-Handoff.md). A third free-RAM check showed 3.201 GiB, still below the build gate. The existing remote PR remains at the original head; no push, PR comment or Jira write occurred during this task.
 - Re-ran the two title-only regressions on the committed runtime/test tree with `node --test --test-name-pattern 'sends only the title' tests/guides-workspace.test.mjs`: 2/2 passed. Verified the plan, handoff and log links, UTF-8/LF, and whitespace. The evidence update contains only Markdown changes.
+
+## 2026-12-16 ICT — Run the guarded PR #66 production build
+
+- Đăng requested “cứ thực hiện production build và liên tục đo ram để abort khi cần”, authorizing this run after the earlier low-memory preflight blocked it. OpenCode GPT-6.2 Sol (`high`) ran the existing PowerShell guard (`veylo-n18-20261215/build.ps1`) from `src` on `7a3bedffd2a1c7387a3ac591104d70a9aeb07bdd` (clean runtime tree; the diff from `bb5be2d7c1fa168f406ab4260b51f814ff4dc8d5` lists only three Markdown files).
+- Initial available physical RAM: 1.911 GiB. The guard sampled whole-system physical RAM at 0.1, 5.2, 10.3, 15.4 and 20.5 seconds: 88.048%, 89.038%, 87.566%, 83.669% and 82.742%. No sample exceeded 95%, so no process was stopped. `next build --webpack` exited 0 after 24.4 seconds and generated 31/31 static pages; `src/.next/BUILD_ID` exists.
+- Updated the [handoff](../../management/pa5/Dang-PA5-Integration-Handoff.md) and [plan status](../../superpowers/plans/2026-12-16-pa5-guide-editor-snapshots.md) with the build SHA and result. No new app tests, human review, QA acceptance, push or Jira update occurred in this build request.
+
+## 2026-12-16 ICT — Publish the PR #66 fix and Jira re-handoff
+
+- Đăng requested “cập nhật lên PR, Jira”. OpenCode GPT-6.2 Sol (`high`) checked that PR #66 was open from `fix/pa5-pr62-review` into `dev` at `6058764`, and read BOOYAH-49 (In QA Review) and BOOYAH-53 (To Do). Updated the PA5 handoff, plan and AI log with the already-run guard results, clearly separating the tested runtime SHA, build SHA and publication commit. This update does not accept a QA baseline or authorize a merge.
