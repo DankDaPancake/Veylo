@@ -105,6 +105,12 @@ The shared seed SHALL expose the agreed synthetic inputs to integrated QA. Commo
 - **WHEN** the owning PA5 feature route is unavailable
 - **THEN** existing PA4 navigation remains usable and the proposed route stays in integration planning
 
+#### Scenario: A user opens a guide workspace from a shared entry point
+- **WHEN** an authorized user uses the guide workspace links described in the [location-guides specification](../../../../specs/location-guides/spec.md#requirement-persistent-postgresql-storage-transactional-n18-audit-and-shared-navigation)
+- **THEN** Home (`/`) links to both guide workspaces, `/dispatch` links to `/dispatch/guides`, and `/rider` links to `/rider/guides`; each destination enforces its existing role guard
+
+The shared entry-point scenario does not prescribe links in the Orders or Shifts sidebar. Dispatcher reporting remains available from `/dispatch`.
+
 #### Scenario: The F07 adapter is supplied
 - **WHEN** the F07 owner delivers the typed interface and outcome examples
 - **THEN** T02 and F06 compare the handoff examples with that interface and verify success, missing-fact and timeout against the integrated build

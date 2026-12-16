@@ -315,6 +315,46 @@ test("ReviewWorkspace normal completion loads AI draft when not cancelled", asyn
   assert.match(elementText(app.find(tree, (n) => n.type === "section" && n.props.role === "status")), /Prepared success draft/);
 });
 
+test("ReviewWorkspace loads the queue revision and its editor values together after prepare", async () => {
+  const initialData = makeInitialData();
+  const prepared = makePreparedPayload();
+  const latestDraft = { ...prepared.draft, revision: 2, guidance: "Use the courtyard gate." };
+  const app = createWorkspaceHarness({
+    initialData,
+    fetchImpl: async (url) => String(url).endsWith("/prepare")
+      ? { ok: true, status: 201, json: async () => prepared }
+      : { ok: true, status: 200, json: async () => ({ ...initialData, drafts: [latestDraft] }) },
+  });
+
+  await app.button(app.render(), "Prepare draft").props.onClick();
+  await flushMicrotasks();
+  const tree = app.render();
+  const editor = app.find(tree, (node) => node.props["data-screen-id"] === "S18-02");
+  assert.equal(app.find(editor, (node) => node.type === "textarea").props.value, "Use the courtyard gate.");
+  assert.equal(app.button(editor, "Save edits").props.disabled, true);
+});
+
+test("ReviewWorkspace does not announce or open a prepared draft missing from the refreshed queue", async () => {
+  const { noteA, noteB, draftB } = makeTwoNoteData();
+  const initialData = { ...makeInitialData(), notes: [noteA, noteB], drafts: [draftB] };
+  const prepared = makePreparedPayload();
+  const latestDraftB = { ...draftB, revision: 2, guidance: "Use the new dock entrance." };
+  const app = createWorkspaceHarness({
+    initialData,
+    fetchImpl: async (url) => String(url).endsWith("/prepare")
+      ? { ok: true, status: 201, json: async () => prepared }
+      : { ok: true, status: 200, json: async () => ({ ...initialData, drafts: [latestDraftB] }) },
+  });
+
+  await app.button(app.render(), "Prepare draft").props.onClick();
+  await flushMicrotasks();
+  const tree = app.render();
+  const editor = app.find(tree, (node) => node.props["data-screen-id"] === "S18-02");
+  assert.equal(app.find(editor, (node) => node.type === "textarea").props.value, draftB.guidance);
+  assert.equal(app.button(editor, "Save edits").props.disabled, true);
+  assert.match(elementText(app.find(tree, (node) => node.props.role === "alert")), /no longer in the review queue/);
+});
+
 test("ReviewWorkspace unmounting aborts any still-in-flight preparation", async () => {
   const signals = [];
   const app = createWorkspaceHarness({
@@ -375,6 +415,205 @@ function makeTwoNoteData() {
     rejectionReason: null,
   };
   return { noteA, noteB, draftB };
+}
+
+function draftWriteScenario(mode, refresh) {
+  const { noteB, draftB } = makeTwoNoteData();
+  const initialData = { ...makeInitialData(), notes: [noteB], drafts: mode === "create" ? [] : [draftB] };
+  const saved = { ...draftB, revision: mode === "create" ? 1 : 2, guidance: "My saved guidance" };
+  const newer = {
+    ...saved,
+    revision: saved.revision + 1,
+    guidance: "Use the courtyard gate.",
+    uncertaintyFlags: [{ field: "parking", kind: "ambiguous", sourceExcerpt: "near the gate, possibly across the street" }],
+  };
+  const writes = [];
+  const app = createWorkspaceHarness({
+    initialData,
+    fetchImpl: async (_url, init = {}) => {
+      if (init.method) {
+        writes.push({ method: init.method, body: JSON.parse(init.body) });
+        if (refresh === "conflict") return { ok: false, status: 409, json: async () => ({}) };
+        return { ok: true, status: init.method === "POST" ? 201 : 200, json: async () => ({ draft: saved }) };
+      }
+      return refresh({ initialData, draftB, saved, newer, signal: init.signal });
+    },
+  });
+  const manualForm = (tree) => app.find(tree, (node) => node.type === "form" && node.props["data-screen-id"] === "S18-07");
+  const editor = (tree) => app.find(tree, (node) => node.type === "div" && ["S18-02", "S18-13"].includes(node.props["data-screen-id"]));
+  const editForm = (tree) => app.find(editor(tree), (node) => node.type === "form");
+  return {
+    app,
+    editor,
+    manualForm,
+    writes,
+    submit() {
+      if (mode === "create") app.button(app.render(), "Draft manually").props.onClick();
+      const form = mode === "create" ? manualForm : editForm;
+      app.find(form(app.render()), (node) => node.type === "textarea").props.onChange({ target: { value: saved.guidance } });
+      return form(app.render()).props.onSubmit({ preventDefault() {} });
+    },
+    async changeTitle() {
+      app.find(editForm(app.render()), (node) => node.type === "input").props.onChange({ target: { value: "Title only change" } });
+      await editForm(app.render()).props.onSubmit({ preventDefault() {} });
+    },
+  };
+}
+
+function queueResponse(initialData, drafts) {
+  return { ok: true, status: 200, json: async () => ({ ...initialData, drafts }) };
+}
+
+for (const mode of ["create", "save"]) {
+  test(`ReviewWorkspace sends only the title after ${mode} refresh returns a newer draft revision`, async () => {
+    const scenario = draftWriteScenario(mode, ({ initialData, newer }) => queueResponse(initialData, [newer]));
+    const { app, editor, writes } = scenario;
+    await scenario.submit();
+    const current = editor(app.render());
+    const guidance = app.find(current, (node) => node.type === "textarea").props.value;
+    const excerpt = app.find(current, (node) => node.props["aria-label"] === "Uncertainty source excerpt 1")?.props.value;
+    const pristine = app.button(current, "Save edits").props.disabled;
+
+    await scenario.changeTitle();
+    assert.equal(writes.length, 2);
+    assert.deepEqual(writes[1], {
+      method: "PATCH",
+      body: { expectedRevision: mode === "create" ? 2 : 3, title: "Title only change" },
+    });
+    assert.equal(guidance, "Use the courtyard gate.");
+    assert.equal(excerpt, "near the gate, possibly across the street");
+    assert.equal(pristine, true);
+  });
+
+  test(`ReviewWorkspace preserves the acknowledged ${mode} snapshot when queue refresh fails`, async () => {
+    const scenario = draftWriteScenario(mode, () => {
+      if (mode === "save") throw new Error("offline");
+      return { ok: false, status: 503 };
+    });
+    const { app, editor, manualForm, writes } = scenario;
+    await scenario.submit();
+    const tree = app.render();
+    assert.equal(writes.length, 1);
+    assert.ok(app.find(tree, (node) => node.props.role === "alert"));
+    assert.equal(app.find(tree, (node) => node.type === "section" && node.props.role === "status"), undefined);
+    assert.equal(manualForm(tree), undefined);
+    assert.equal(app.find(editor(tree), (node) => node.type === "textarea").props.value, "My saved guidance");
+    assert.equal(app.button(editor(tree), "Save edits").props.disabled, true);
+
+    await scenario.changeTitle();
+    assert.deepEqual(writes[1]?.body, { expectedRevision: mode === "create" ? 1 : 2, title: "Title only change" });
+  });
+
+  test(`ReviewWorkspace leaves no editor selected when the ${mode} draft is missing from a successful refresh`, async () => {
+    const otherDraft = { ...makeTwoNoteData().draftB, id: "other-draft" };
+    const scenario = draftWriteScenario(mode, ({ initialData }) => queueResponse(initialData, [otherDraft]));
+    const { app, editor, manualForm, writes } = scenario;
+    await scenario.submit();
+    const tree = app.render();
+    assert.equal(writes.length, 1);
+    assert.match(elementText(app.find(tree, (node) => node.props.role === "alert")), /no longer in the review queue/);
+    assert.equal(app.find(tree, (node) => node.type === "section" && node.props.role === "status"), undefined);
+    assert.ok(app.button(tree, "other-draft"));
+    assert.match(elementText(tree), /Verbatim raw note \(note-b\)/);
+    assert.equal(editor(tree), undefined);
+    assert.equal(manualForm(tree), undefined);
+  });
+}
+
+test("ReviewWorkspace keeps the acknowledged revision when queue GET predates PATCH", async () => {
+  const scenario = draftWriteScenario("save", ({ initialData, draftB }) => queueResponse(initialData, [draftB]));
+  const { app, editor, writes } = scenario;
+  await scenario.submit();
+  const tree = app.render();
+  assert.equal(app.find(editor(tree), (node) => node.type === "textarea").props.value, "My saved guidance");
+  assert.match(elementText(editor(tree)), /UNAPPROVED · rev 2/);
+  assert.ok(app.find(tree, (node) => node.props.role === "alert"));
+  await scenario.changeTitle();
+  assert.deepEqual(writes[1]?.body, { expectedRevision: 2, title: "Title only change" });
+});
+
+test("ReviewWorkspace shows a concurrent rejection read-only after saving", async () => {
+  const scenario = draftWriteScenario("save", ({ initialData, newer }) => queueResponse(initialData, [
+    { ...newer, status: "REJECTED", rejectionReason: "Needs source clarification." },
+  ]));
+  const { app, editor } = scenario;
+  await scenario.submit();
+  const current = editor(app.render());
+  const guidance = app.find(current, (node) => node.type === "textarea");
+  assert.equal(guidance.props.value, "Use the courtyard gate.");
+  assert.equal(guidance.props.disabled, true);
+  assert.equal(app.button(current, "Save edits"), undefined);
+  assert.equal(app.button(current, "Approve & publish"), undefined);
+  assert.equal(app.button(current, "Reject draft"), undefined);
+});
+
+test("ReviewWorkspace ignores the post-write queue response after unmount", async () => {
+  let resolveRefresh;
+  let refreshSignal;
+  const scenario = draftWriteScenario("create", ({ initialData, saved, signal }) => new Promise((resolve) => {
+    refreshSignal = signal;
+    resolveRefresh = () => resolve(queueResponse(initialData, [saved]));
+  }));
+  const { app, editor } = scenario;
+  const submission = scenario.submit();
+  await flushMicrotasks();
+  assert.equal(refreshSignal.aborted, false);
+  app.unmount();
+  assert.equal(refreshSignal.aborted, true);
+  resolveRefresh();
+  await submission;
+  const tree = app.render();
+  assert.equal(editor(tree), undefined);
+  assert.equal(app.find(tree, (node) => node.type === "section" && node.props.role === "status" && elementText(node).includes("saved for review")), undefined);
+});
+
+test("ReviewWorkspace preserves local edits and offers comparison when PATCH returns 409", async () => {
+  const scenario = draftWriteScenario("save", "conflict");
+  const { app, editor, writes } = scenario;
+  await scenario.submit();
+  const tree = app.render();
+  assert.equal(writes.length, 1);
+  assert.equal(app.find(editor(tree), (node) => node.type === "textarea").props.value, "My saved guidance");
+  assert.ok(app.button(tree, "Reload latest & compare"));
+  assert.equal(app.find(tree, (node) => node.type === "section" && node.props.role === "status"), undefined);
+});
+
+for (const enterRejectionFirst of [false, true]) {
+  test(`ReviewWorkspace preserves the rejection reason when preparation starts ${enterRejectionFirst ? "after" : "before"} opening Reject`, async () => {
+    const { noteA, noteB, draftB } = makeTwoNoteData();
+    const initialData = { ...makeInitialData(), notes: [noteA, noteB], drafts: [draftB] };
+    const prepared = makePreparedPayload();
+    prepared.draft = { ...prepared.draft, noteId: noteA.id, location: noteA.location, addressKey: noteA.addressKey };
+    let resolvePrepare;
+    let signal;
+    const app = createWorkspaceHarness({
+      initialData,
+      fetchImpl: async (url, init) => {
+        if (String(url).endsWith("/prepare")) {
+          signal = init.signal;
+          return new Promise((resolve) => { resolvePrepare = resolve; });
+        }
+        return { ok: true, status: 200, json: async () => ({ ...initialData, drafts: [draftB, prepared.draft] }) };
+      },
+    });
+
+    if (enterRejectionFirst) app.button(app.render(), "Reject draft…").props.onClick();
+    app.button(app.render(), "Prepare draft").props.onClick();
+    if (!enterRejectionFirst) {
+      app.button(app.render(), "Reject draft…").props.onClick();
+      assert.equal(signal.aborted, true, "Opening Reject must abort preparation before typing");
+    }
+    const rejectionForm = (tree) => app.find(tree, (node) => node.props["data-screen-id"] === "S18-11");
+    const reasonInput = (tree) => app.find(rejectionForm(tree), (node) => node.type === "textarea");
+    reasonInput(app.render()).props.onChange({ target: { value: "The draft omits the dock check-in." } });
+    resolvePrepare({ ok: true, status: 201, json: async () => prepared });
+    await flushMicrotasks();
+
+    const tree = app.render();
+    assert.ok(rejectionForm(tree), "Late preparation must not dismiss the rejection form");
+    assert.equal(reasonInput(tree).props.value, "The draft omits the dock check-in.");
+    assert.equal(signal.aborted, true);
+  });
 }
 
 test("Finding 1A: switching to another note's draft invalidates in-flight prepare and preserves unsaved edits", async () => {

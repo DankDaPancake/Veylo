@@ -315,7 +315,7 @@ export function ReviewWorkspace({ initialData }: Props) {
 
   async function reloadQueue(
     preserveEditor: boolean,
-    options?: { prepareToken?: number; signal?: AbortSignal },
+    options?: { prepareToken?: number; signal?: AbortSignal; deferApply?: boolean },
   ): Promise<DispatcherGuideQueuePayload | null> {
     const isPrepareSuperseded = () =>
       Boolean(options?.signal?.aborted) ||
@@ -354,6 +354,9 @@ export function ReviewWorkspace({ initialData }: Props) {
       if (isStale()) {
         return null;
       }
+      if (options?.deferApply) {
+        return fresh;
+      }
       setData(fresh);
       if (!preserveEditor && selectedDraftId) {
         const updated = fresh.drafts.find((item) => item.id === selectedDraftId);
@@ -374,6 +377,52 @@ export function ReviewWorkspace({ initialData }: Props) {
         queueRefreshAbortRef.current = null;
       }
     }
+  }
+
+  async function refreshAfterDraftWrite(savedDraft: GuideDraft): Promise<GuideDraft | null> {
+    const pendingRefresh = reloadQueue(true, { deferApply: true });
+    const refreshToken = queueRefreshTokenRef.current;
+    const fresh = await pendingRefresh;
+    if (queueRefreshTokenRef.current !== refreshToken) {
+      return null;
+    }
+
+    const latestDraft = fresh?.drafts.find((draft) => draft.id === savedDraft.id);
+    if (fresh && latestDraft && latestDraft.revision >= savedDraft.revision) {
+      setData(fresh);
+      loadDraftIntoEditor(latestDraft);
+      return latestDraft;
+    }
+
+    if (fresh && !latestDraft) {
+      setData(fresh);
+      setSelectedDraftId("");
+      setSelectedNoteId(savedDraft.noteId);
+      setManualModeNoteId("");
+      setTitleInput("");
+      setGuidanceInput("");
+      setUncertaintyFlagsInput([]);
+      setConfirmMode("none");
+      setRejectReason("");
+      setConflictActive(false);
+      setConflictComparison(null);
+      setErrorMessage(`Draft ${savedDraft.id} was saved but is no longer in the review queue.`);
+      return null;
+    }
+
+    // A successful write is safe to display with its own revision even when the queue cannot catch up.
+    setData((current) => ({
+      ...current,
+      drafts: current.drafts.some((draft) => draft.id === savedDraft.id)
+        ? current.drafts.map((draft) => draft.id === savedDraft.id ? savedDraft : draft)
+        : [savedDraft, ...current.drafts],
+    }));
+    loadDraftIntoEditor(savedDraft);
+    const refreshProblem = fresh ? "the queue returned an older revision" : "the queue could not be refreshed";
+    setErrorMessage(
+      `Draft ${savedDraft.id} was saved at revision ${savedDraft.revision}, but ${refreshProblem}. Reload the page to refresh the queue.`,
+    );
+    return null;
   }
 
   async function handlePrepareNote(note: LocationRawNote) {
@@ -413,17 +462,24 @@ export function ReviewWorkspace({ initialData }: Props) {
         setErrorMessage(payload.errors?.[0]?.message ?? "Preparation request failed.");
         return;
       }
-      const fresh = await reloadQueue(true, { prepareToken: token, signal: controller.signal });
+      const fresh = await reloadQueue(true, { prepareToken: token, signal: controller.signal, deferApply: true });
       if (prepareTokenRef.current !== token || !fresh) {
         return;
       }
-      setSelectedNoteId(note.id);
       if (payload.draft) {
-        loadDraftIntoEditor(payload.draft);
+        const draftId = payload.draft.id;
+        const latestDraft = fresh.drafts.find((draft) => draft.id === draftId);
+        if (!latestDraft) {
+          setErrorMessage("The prepared draft is no longer in the review queue.");
+          return;
+        }
+        setData(fresh);
+        loadDraftIntoEditor(latestDraft);
         setStatusMessage(
-          `Prepared ${payload.preparation.outcome} draft ${payload.draft.id} (rev ${payload.draft.revision}) via ${payload.preparation.adapterName}. Compare with source note before publishing.`,
+          `Prepared ${payload.preparation.outcome} draft ${latestDraft.id} (rev ${latestDraft.revision}) via ${payload.preparation.adapterName}. Compare with source note before publishing.`,
         );
       } else {
+        setData(fresh);
         openManualDraftForNote(note, false, false);
         setStatusMessage(
           `Preparation returned "${payload.preparation.outcome}"` +
@@ -474,9 +530,10 @@ export function ReviewWorkspace({ initialData }: Props) {
         setErrorMessage(payload.errors?.[0]?.message ?? "Could not save manual draft.");
         return;
       }
-      await reloadQueue(true);
-      loadDraftIntoEditor(payload.draft);
-      setStatusMessage(`Manual draft ${payload.draft.id} saved for review.`);
+      const refreshedDraft = await refreshAfterDraftWrite(payload.draft);
+      if (refreshedDraft) {
+        setStatusMessage(`Manual draft ${refreshedDraft.id} saved for review.`);
+      }
     } catch {
       setErrorMessage("Network error saving manual draft.");
     } finally {
@@ -529,9 +586,10 @@ export function ReviewWorkspace({ initialData }: Props) {
         setErrorMessage(payload.errors?.[0]?.message ?? "Could not update draft.");
         return;
       }
-      await reloadQueue(true);
-      loadDraftIntoEditor(payload.draft);
-      setStatusMessage(`Saved draft edits (now revision ${payload.draft.revision}).`);
+      const refreshedDraft = await refreshAfterDraftWrite(payload.draft);
+      if (refreshedDraft) {
+        setStatusMessage(`Saved draft edits (now revision ${refreshedDraft.revision}).`);
+      }
     } catch {
       setErrorMessage("Network error saving edits; local changes remain in the form.");
     } finally {
@@ -1096,7 +1154,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                             type="button"
                             className={s.btnDanger}
                             disabled={busy}
-                            onClick={() => setConfirmMode("reject")}
+                            onClick={() => {
+                              invalidatePreparationForEditing();
+                              setConfirmMode("reject");
+                            }}
                           >
                             Reject draft…
                           </button>
@@ -1144,7 +1205,10 @@ export function ReviewWorkspace({ initialData }: Props) {
                         <textarea
                           rows={2}
                           value={rejectReason}
-                          onChange={(event) => setRejectReason(event.target.value)}
+                          onChange={(event) => {
+                            invalidatePreparationForEditing();
+                            setRejectReason(event.target.value);
+                          }}
                           placeholder="e.g. Omitted visitor parking instruction present in raw note."
                           required
                         />
