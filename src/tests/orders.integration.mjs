@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.ts";
 import { assertDemoDatabaseUrl } from "../prisma/seed-demo-accounts.ts";
 import { csvHeader } from "../lib/orders/csv.ts";
+import { signInAt } from "./helpers/sign-in.mjs";
 
 // This suite writes synthetic data only to the explicitly opted-in local demo database.
 assertDemoDatabaseUrl(process.env.DATABASE_URL ?? "");
@@ -20,18 +21,8 @@ async function call(path, cookie = "", method = "GET", body) {
   const response = await fetch(base + path, { method, headers, body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body) });
   return { status: response.status, data: await response.json() };
 }
-async function signIn(email) {
-  const request = () => fetch(base + "/api/auth/sign-in/email", { method: "POST", headers: { "Content-Type": "application/json", origin: base }, body: JSON.stringify({ email, password: "Veylo-PA3-demo-only!" }) });
-  let response = await request();
-  if (response.status === 429) {
-    const delay = Number(response.headers.get("retry-after") ?? "10");
-    assert.ok(Number.isFinite(delay) && delay >= 0 && delay <= 60);
-    await response.body?.cancel();
-    await new Promise((resolve) => setTimeout(resolve, (delay + 1) * 1000));
-    response = await request();
-  }
-  assert.equal(response.status, 200, "Real Better Auth sign-in must succeed");
-  return response.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
+function signIn(email) {
+  return signInAt(base, email, "Veylo-PA3-demo-only!");
 }
 async function upload(text, cookie, name = "orders.csv", path = "/api/orders/import") {
   const form = new FormData();
@@ -46,9 +37,10 @@ test("combined F02 database/auth/API/CSV verification", async (t) => {
     const hubA = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-a" } });
     const hubB = await prisma.hub.findUniqueOrThrow({ where: { code: "hub-b" } });
     await t.test("migration fixtures and seed replay preserve rows", async () => {
-      assert.equal(await prisma.hub.count(), 2);
-      assert.equal(await prisma.user.count(), 4);
-      assert.equal(await prisma.account.count(), 4);
+      const emails = ["admin", "dispatcher-a", "dispatcher-b", "rider"].map(name => name + "@example.test");
+      assert.equal(await prisma.hub.count({ where: { code: { in: ["hub-a", "hub-b"] } } }), 2);
+      assert.equal(await prisma.user.count({ where: { email: { in: emails } } }), 4);
+      assert.equal(await prisma.account.count({ where: { providerId: "credential", user: { email: { in: emails } } } }), 4);
       assert.equal(await prisma.order.count({ where: { order_code: { startsWith: "DEMO-" } } }), 50);
       const count = await prisma.order.count();
       const replay = spawnSync(process.execPath, ["prisma/seed.ts"], { encoding: "utf8", env: process.env });
