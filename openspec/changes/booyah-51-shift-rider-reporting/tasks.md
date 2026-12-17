@@ -13,4 +13,4 @@
 
 - [x] 3.1 Kiệt · 2h · Verify the 1,000-order report and document ten or more UC19 cases, rerun commands and approved-data dependencies.
 - [x] 3.2 Kiệt · 1h · Run repository gates and prepare the standalone implementation for Đăng's review.
-- [ ] 3.3 Đăng · Review and reproduce the report on the candidate. Hải records integrated UC19 results on BOOYAH-53.
+- [ ] 3.3 Đăng · Review and reproduce the report on the candidate. Trung executes UC19 under BOOYAH-52. Hải coordinates integrated QA and records the results under BOOYAH-53.

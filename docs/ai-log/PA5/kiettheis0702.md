@@ -30,3 +30,12 @@
 - Work: Reviewed the complete diff against `origin/dev` and consolidated the two local commits into the feature commit. Preserved the implementation, QA evidence and the original local commits.
 - Verification: 77 repository tests, lint, typecheck, production build and strict OpenSpec validation passed again. The staged source matches the 11-entry integration retest. Verified documentation links and checked the 18 publication paths for unintended files and credential patterns.
 - Human validation: Đăng's code review and the combined PA5 QA are pending.
+
+## 2026-12-12 — BOOYAH-51 review follow-up and QA
+
+- Task owner: Thái Kiệt (`kiettheis0702`).
+- AI tool: OpenAI Codex.
+- Request and purpose: Address all review feedback on PR #45, rerun QA, publish the fix and request Đăng's review.
+- AI work: Reproduced the empty Rider row and dropped report filters on the previous candidate. Revised the report, browser test setup, UC19 cases, role attribution, OpenSpec metadata and AI log index placement.
+- Verification: 79 repository tests, lint, typecheck, production build and strict OpenSpec validation passed. The integration suite passed 11/11 entries on each of Chromium and Edge, including real PostgreSQL failures and browser retry. See the [PR review retest](../../test/PA5-F08-verification.md#pr-45-review-retest-on-12-december-2026).
+- Human validation: Cee-Ka provided review feedback on the previous candidate. Đăng's approval of the updated candidate and combined PA5 QA are pending.
