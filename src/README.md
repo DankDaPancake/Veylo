@@ -1,6 +1,8 @@
 # Veylo application foundation — BOOYAH-12
 
-Node **24.20.0**, Next **16.4.6**, React **19.3.1**, TypeScript **5.9.3**, Tailwind **4.3.5**, Prisma **7.10.1**, OpenSpec **1.16.0**, PostgreSQL **18.7**. Exact dependencies are locked in package-lock.json. No global OpenSpec/Prisma install is needed. The foundation now includes BOOYAH-18 authentication and the BOOYAH-19 F02 database/API. Order screens remain BOOYAH-16 work.
+Node **24.20.0**, Next **16.4.6**, React **19.3.1**, TypeScript **5.9.3**, Tailwind **4.3.5**, Prisma **7.10.1**, OpenSpec **1.16.0**, PostgreSQL **18.7**. Exact dependencies are locked in package-lock.json. No global OpenSpec/Prisma install is needed. The [order workspace](app/orders/workspace.tsx) uses the F02 API. See the [PA5 technical overview](../docs/analysis-and-design/PA5-Architecture.md) for role-specific workspaces and external services.
+
+For offline QA, follow the [isolated database setup and four seeds](../docs/test/pa5-fixtures/PA5-storage-verification.md#reproduction) and [Test Report §6.2](../docs/test/TestReport.md). Use PostgreSQL storage and `VEYLO_F07_MODE=fixture`. For the live PA5 demo, follow [DemoSetup.md in script v2](https://drive.google.com/drive/folders/13nlZtc6Ch5t0wzz9FfnhuAZjzJJTjrgi) instead. It selects `hub-a`, live OpenRouter inference and port 3151. Keep the provider key off screen. The basic startup below checks only that the application serves requests.
 
 ## First setup
 

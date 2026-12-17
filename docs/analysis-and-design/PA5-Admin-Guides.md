@@ -1,7 +1,7 @@
 # PA5 architecture and verification
 Performed by: Lý Huỳnh Minh Đăng (F01 and storage), Phạm Công Khánh (F06), Nguyễn Thành Trung (F07), with AI assistance. Diagram and synthesis by Codex for Trung. Reviewed by: pending. Edited by: Codex.
 
-**BOOYAH-55/56 · 15 December 2026 · Draft.** This [handoff](https://github.com/DankDaPancake/Veylo/issues/56) describes [dev at 976ddb36a438214eba7a492c900dc6a18fee590e](https://github.com/DankDaPancake/Veylo/commit/976ddb36a438214eba7a492c900dc6a18fee590e), including PRs #47–50. Official QA and the submission revision await team confirmation.
+**BOOYAH-55/56 · 15 December 2026 · Integration snapshot.** This [handoff](https://github.com/DankDaPancake/Veylo/issues/56) describes [dev at 976ddb36a438214eba7a492c900dc6a18fee590e](https://github.com/DankDaPancake/Veylo/commit/976ddb36a438214eba7a492c900dc6a18fee590e), including PRs #47–50. For the subsequent QA build `c60178d`, see the [Test Report](../test/TestReport.md) and [current C4 diagrams](PA5-Architecture.md).
 
 ## Authorization and transaction boundaries
 Performed by: Codex, source inspection. Reviewed by: pending. Edited by: Codex.
@@ -63,14 +63,14 @@ The early [#51 handoff](https://github.com/DankDaPancake/Veylo/issues/51) observ
 4. Failure leaves the raw note in place with manual fallback and no linked draft. Timeout and invalid response persist as `timeout` and `invalid-json`. Cancellation, invalid input and provider failures collapse to `unavailable` and read back as `PROVIDER_ERROR`. The fine-grained live error does not survive every replay.
 5. Approval checks draft revision and published version. One transaction records the decision, supersedes the prior version, writes the new GuidePublication, updates the PA4 PublishedGuide projection and records `guide-publication` for the new publication ID. An unversioned legacy guide becomes a superseded v1 snapshot on the first upgrade. Rejection leaves the Rider projection untouched.
 
-**Developer verification.** [Khánh’s report](https://github.com/DankDaPancake/Veylo/issues/55#issuecomment-7708838959) at `d740ea5` covers forced audit rollback, concurrent approval and reading the publication after restarting Next.js with PostgreSQL 18.7 and fixture inference. The [later branch record](../ai-log/PA5/Cee-Ka.md) adds storage 13/13, audit helper 1/1, persistence 1/1 and Admin 4/4. The merged source matches `12feaa9` under `src`. [Standalone F07 evidence](../test/booyah-50/evidence/Gemma-UC18.md) covers actual provider calls separately. End-to-end inference and official human QA remain unverified here.
+**Developer verification.** [Khánh’s report](https://github.com/DankDaPancake/Veylo/issues/55#issuecomment-7708838959) at `d740ea5` covers forced audit rollback, concurrent approval and reading the publication after restarting Next.js with PostgreSQL 18.7 and fixture inference. The [later branch record](../ai-log/PA5/Cee-Ka.md) adds storage 13/13, audit helper 1/1, persistence 1/1 and Admin 4/4. At the time of the handoff, the merged source matched `12feaa9` under `src`. [Standalone F07 evidence](../test/booyah-50/evidence/Gemma-UC18.md) covers actual provider calls separately. The later QA run used fixture inference. It does not establish live provider quality.
 
 <!-- pagebreak -->
 
 ## Contribution and evidence register
 Performed by: Codex for Nguyễn Thành Trung, consolidation. Reviewed by: pending. Edited by: Codex.
 
-**Receipt recorded for [#56](https://github.com/DankDaPancake/Veylo/issues/56).** These are separate records of Đăng’s contributions. They retain the original authorship, review scope and test conditions. No personal reflection is attributed to Đăng pending his wording and confirmation.
+**Receipt recorded for [#56](https://github.com/DankDaPancake/Veylo/issues/56).** These are separate records of Đăng’s contributions. They retain the original authorship, review scope and test conditions. Đăng’s account appears in the [Reflective Report](../management/pa5/ReflectiveReport.md).
 
 | Source | Evidence and limits |
 | --- | --- |
@@ -79,4 +79,4 @@ Performed by: Codex for Nguyễn Thành Trung, consolidation. Reviewed by: pendi
 | [Local integration report, #51](https://github.com/DankDaPancake/Veylo/issues/51) | Unpublished tree `b295afb4`. Two combined batches returned 40/41 and 21/22. Isolated reruns passed Admin 5/5 and Rider 1/1. One Windows unit test failed and one was skipped. These observations belong to that local tree. |
 | [N18 follow-up, #57](https://github.com/DankDaPancake/Veylo/issues/57) and [producer record](../ai-log/PA5/DankDaPancake.md) | Developer tests recorded Start 6/6, delivery resolution 5/5 and shifts 7/7. Forced audit failures covered rollback. The separate F06 persistence test checked the real publication producer. Seed events alone cannot prove transactional behavior. |
 
-**For human review.** Confirm the release SHA, operating system and database setup against the [Test Plan](../test/TestPlan.md). Keep implementation assistance, automated checks, static AI review and official human execution distinct. Reflection topics for Đăng to confirm include upgrade preservation, atomic audit writes and the difference between initial visibility and durable restart readback.
+**Verification scope.** The [Test Report](../test/TestReport.md) records the environment and results for the integrated build. The developer checks above retain their original revisions and scope.

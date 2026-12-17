@@ -1,0 +1,93 @@
+Markdown,Sibling PDF,Mermaid blocks,Relative path references,Distinct missing paths,Headings without immediate performer/reviewer/editor keywords (lines),Selection
+docs/Changes.md,docs/Changes.pdf,0,73,0,,Earlier edition
+docs/README.md,,0,75,0,1 3 15 25 31 36 41 46 57 63 67 73 77 86,Supporting file
+docs/analysis-and-design/Containers-and-Deployment.md,docs/analysis-and-design/Containers-and-Deployment.pdf,2,28,0,,Earlier edition
+docs/analysis-and-design/Frontend-Backend-Components.md,docs/analysis-and-design/Frontend-Backend-Components.pdf,2,73,0,,Earlier edition
+docs/analysis-and-design/PA5-Admin-Guides.md,docs/analysis-and-design/PA5-Admin-Guides.pdf,1,25,0,,Integration evidence
+docs/analysis-and-design/PA5-Architecture.md,docs/analysis-and-design/PA5-Architecture.pdf,3,24,0,,PA5 report or evidence
+docs/analysis-and-design/Technology-System-Context.md,docs/analysis-and-design/Technology-System-Context.pdf,1,33,0,,Earlier edition
+docs/analysis-and-design/pa4/F03-F04-data-contract.md,,0,7,0,,Supporting file
+docs/analysis-and-design/use-cases/UC-F01-Access.md,docs/analysis-and-design/use-cases/UC-F01-Access.pdf,0,20,0,,Earlier edition
+docs/analysis-and-design/use-cases/UC-F02-Orders.md,docs/analysis-and-design/use-cases/UC-F02-Orders.pdf,0,52,0,,Earlier edition
+docs/analysis-and-design/use-cases/UC-F03-F05-Shifts.md,docs/analysis-and-design/use-cases/UC-F03-F05-Shifts.pdf,0,29,0,,Earlier edition
+docs/analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.md,docs/analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.pdf,0,158,0,,Earlier edition
+docs/analysis-and-design/use-cases/UC-F06-F07-Guides.md,docs/analysis-and-design/use-cases/UC-F06-F07-Guides.pdf,0,37,0,,Earlier edition
+docs/analysis-and-design/use-cases/UseCaseModel.md,docs/analysis-and-design/use-cases/UseCaseModel.pdf,5,21,0,,Earlier edition
+docs/analysis-and-design/use-cases/prototypes/delivery-execution-reporting/README.md,,0,1,0,1 7 39,Supporting file
+docs/analysis-and-design/use-cases/prototypes/order-intake/README.md,,0,9,0,,Supporting file
+docs/management/ProjectPlan.md,docs/management/ProjectPlan.pdf,0,7,0,,Earlier edition
+docs/management/ai-usage.md,,0,1,0,,Draft or partial source
+docs/management/branch-governance-proposal.md,,0,2,0,1 6 18 28 34 40 48,Supporting file
+docs/management/pa3/ProjectPlan-Changes.md,,0,19,0,,Supporting file
+docs/management/pa5/AIUsageReport.md,docs/management/pa5/AIUsageReport.pdf,0,16,0,,PA5 report or evidence
+docs/management/pa5/BOOYAH-47-Implementation-Plan.md,,0,8,0,,Supporting file
+docs/management/pa5/BOOYAH-47-Storage-Proposal.md,,0,11,0,,Supporting file
+docs/management/pa5/BOOYAH-48-D3-D4-review.md,,0,3,0,,Supporting file
+docs/management/pa5/Dang-PA5-Integration-Handoff.md,,0,8,0,,Supporting file
+docs/management/pa5/Dang-PA5-Work-Plan.md,,0,13,0,,Supporting file
+docs/management/pa5/PA5-Inventory.md,docs/management/pa5/PA5-Inventory.pdf,0,46,0,,PA5 report or evidence
+docs/management/pa5/PA5-Product.md,docs/management/pa5/PA5-Product.pdf,2,23,0,,PA5 report or evidence
+docs/management/pa5/ReflectiveReport.md,docs/management/pa5/ReflectiveReport.pdf,0,10,0,,PA5 report or evidence
+docs/management/repo-setup-log.md,,0,0,0,,Supporting file
+docs/management/submission-checklist.md,,0,6,0,,Supporting file
+docs/management/team-contract.md,,0,0,0,,Draft or partial source
+docs/management/tools-and-process.md,,0,4,0,,Draft or partial source
+docs/management/weekly-report.md,,0,0,0,,Draft or partial source
+docs/pa4/Changes.md,docs/pa4/Changes.pdf,0,23,0,,Earlier edition
+docs/requirements/README.md,,0,7,0,1 8,Supporting file
+docs/requirements/Vision-Sections-2-4.md,docs/requirements/Vision-Sections-2-4.pdf,0,1,0,,Draft or partial source
+docs/requirements/VisionDocument.md,docs/requirements/VisionDocument.pdf,2,5,0,,Earlier edition
+docs/requirements/existing-app-survey.md,,0,0,0,,Draft or partial source
+docs/requirements/pa3/Vision-Changes.md,,0,4,0,,Supporting file
+docs/requirements/pa3/Vision-Integration-Candidate.md,,2,1,0,120 122 125 128 131 134 137 140 143 151 186 215 222 244 266 284 310 320 338 352 395 437,Draft or partial source
+docs/requirements/pa3/Vision-Review-Handoff.md,,0,4,0,,Supporting file
+docs/requirements/project-proposal.md,,0,0,0,,Draft or partial source
+docs/superpowers/plans/2026-12-16-pa5-dang-integration.md,,0,0,0,1 5 11 17,Supporting file
+docs/superpowers/plans/2026-12-16-pa5-guide-editor-snapshots.md,,0,6,0,1 13 20 43,Supporting file
+docs/test/BOOYAH-16-ui-integration.md,,0,18,0,,Supporting file
+docs/test/BOOYAH-18-auth-checklist.md,,0,0,0,,Supporting file
+docs/test/BOOYAH-39-f03-verification.md,,0,1,0,,Supporting file
+docs/test/BOOYAH-52-targeted-offline-verification.md,,0,7,0,,Supporting file
+docs/test/PA3-F02-verification.md,docs/test/PA3-F02-verification.pdf,0,96,0,,Earlier edition
+docs/test/PA4-F03-F04-verification.md,,0,63,0,,Supporting file
+docs/test/PA5-F08-verification.md,,0,3,0,1 7 17 41 56 62 68 76,Supporting file
+docs/test/PA5-UC02-cases.md,,0,15,0,,Supporting file
+docs/test/PA5-UC03-UC04-cases.md,,0,6,0,,Supporting file
+docs/test/PA5-UC09-cases.md,,0,1,0,1 5 11,Supporting file
+docs/test/PA5-UC19-cases.md,,0,1,0,1 5 11 36,Supporting file
+docs/test/PR64-windows-capture-verification.md,,0,3,0,,Supporting file
+docs/test/TestCases.md,docs/test/TestCases.pdf,0,27,0,,PA5 report or evidence
+docs/test/TestPlan.md,docs/test/TestPlan.pdf,0,24,0,,PA5 report or evidence
+docs/test/TestReport.md,docs/test/TestReport.pdf,0,7,0,,PA5 report or evidence
+docs/test/app-foundation-archive/README.md,,0,10,0,,Supporting file
+docs/test/booyah-34/README.md,,0,7,0,6 13 21 34 58 63 71 75 81 87 91 97 105 111,Supporting file
+docs/test/booyah-40-resolution/README.md,,0,5,0,1 15 22 34 42,Supporting file
+docs/test/booyah-40/README.md,,0,9,0,1 5 30 41,Supporting file
+docs/test/booyah-41/README.md,,0,12,0,,Supporting file
+docs/test/booyah-50/README.md,,0,13,0,1 5 13 43 51 55,Supporting file
+docs/test/booyah-50/UC18-cases.md,,0,32,0,1,Supporting file
+docs/test/booyah-50/evidence/Gemma-UC18.md,docs/test/booyah-50/evidence/Gemma-UC18.pdf,0,10,0,,PA5 report or evidence
+docs/test/booyah-50/evidence/N11-protocol.md,,0,0,0,1 5 9,Supporting file
+docs/test/booyah-50/evidence/README.md,,0,25,0,1 5 13 42,Supporting file
+docs/test/booyah-50/evidence/archive-index.md,,0,3,0,1 24,Supporting file
+docs/test/booyah-50/gliner-evaluation-plan.md,,0,0,0,1 5 11 17 25 31,Supporting file
+docs/test/booyah-50/gliner-evaluation-report.md,,0,1,0,1 5 13 37 39 43 53 69 77,Supporting file
+docs/test/booyah-50/runtime.md,,0,1,0,1,Supporting file
+docs/test/booyah14-archive/README.md,,0,4,0,1 7 15,Supporting file
+docs/test/booyah20-archive/README.md,,0,8,0,1 7 22,Supporting file
+docs/test/f01-deliverables/README.md,,0,3,0,1 7 36 44 68,Supporting file
+docs/test/f02-recovery-fix/README.md,,0,9,0,1 9 26,Supporting file
+docs/test/f02-verification/browser/README.md,,0,10,0,,Supporting file
+docs/test/f02-verification/final-5d67ce8/README.md,,0,28,0,,Supporting file
+docs/test/f02-verification/prototype-parity/README.md,,0,29,0,,Supporting file
+docs/test/f02-verification/setup/booyah17-database.md,,0,0,0,,Supporting file
+docs/test/f02-verification/triage.md,,0,27,0,44 49 56 67 72 98,Supporting file
+docs/test/f02-verification/window-roundtrip-fix/README.md,,0,25,0,,Supporting file
+docs/test/pa3-shared-changes/README.md,,0,2,0,1 5 23 77 96,Supporting file
+docs/test/pa4-architecture/README.md,,0,10,0,1 3 17 26 35 42 55,Supporting file
+docs/test/pa4-system-context/README.md,,0,0,0,1 3 9 18 38 69 77 84,Supporting file
+docs/test/pa4-verification/951c996/packet-b/README.md,,0,20,0,1,Supporting file
+docs/test/pa4-verification/951c996/packet-b/initial-runtime-status.md,,0,1,0,1,Supporting file
+docs/test/pa4-verification/96f7920-retest/README.md,,0,41,0,,Supporting file
+docs/test/pa5-fixtures/PA5-storage-verification.md,,0,8,0,,Supporting file
+docs/test/pa5-fixtures/README.md,,0,5,0,,Supporting file
