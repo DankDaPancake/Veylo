@@ -1,6 +1,5 @@
 # Veylo — Test Plan
-Performed by (BOOYAH-46 baseline): Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by (BOOYAH-46): Lý Huỳnh Minh Đăng (DankDaPancake, PR #46 approved at b5d47ec).
-Performed by (BOOYAH-52 policy revision): Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by (BOOYAH-52): pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted).
+Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted, BOOYAH-46 and BOOYAH-52). Reviewed by: Lý Huỳnh Minh Đăng (DankDaPancake, BOOYAH-46 approved at b5d47ec in PR #46). BOOYAH-52 review pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted), Codex (PA5 title credits only, review pending).
 
 - **Project:** Veylo (Velocity Flow) — Group 09, CS300 Introduction to Software Engineering
 - **Deliverable:** PA5 Section A — Test Plan ([BOOYAH-46](https://thaikiet291006.atlassian.net/browse/BOOYAH-46) / `PA5-T01`, updated for Jira `BOOYAH-52` / `BOOYAH-53` on 16 Dec 2026)

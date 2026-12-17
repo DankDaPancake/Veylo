@@ -1,6 +1,14 @@
 # Project Documentation
 
-This index links to the historical PA1 materials and the current PA3 application foundation. See the [AI usage log index](ai-log/README.md) for records by assignment.
+## PA5 demo and submission review
+
+- [Final product and use cases](management/pa5/PA5-Product.md) · [PDF](management/pa5/PA5-Product.pdf). Use these workflows and the PA5 architecture for current behavior. Earlier implementation labels describe the builds reviewed in those assignments.
+- [Reflective Report](management/pa5/ReflectiveReport.md) · [PDF](management/pa5/ReflectiveReport.pdf) and [AI Usage Report](management/pa5/AIUsageReport.md) · [PDF](management/pa5/AIUsageReport.pdf).
+- [Test Report](test/TestReport.md) · [PDF](test/TestReport.pdf) · [workbook](test/TestReport.xlsx).
+- [Technical overview and C4 diagrams](analysis-and-design/PA5-Architecture.md) · [PDF](analysis-and-design/PA5-Architecture.pdf) for the demo.
+- [PA1–PA5 document review](management/pa5/PA5-Inventory.md) · [PDF](management/pa5/PA5-Inventory.pdf) · [file inventory](management/pa5/PA5-Inventory.csv) for packaging.
+- [Test Plan](test/TestPlan.md) · [PDF](test/TestPlan.pdf) and [Test Cases](test/TestCases.md) · [PDF](test/TestCases.pdf) · [workbook](test/TestCases.xlsx).
+- [AI usage log index](ai-log/README.md) for existing records by assignment.
 
 Course project: **Veylo (Group 09)**.
 
@@ -18,7 +26,7 @@ Course project: **Veylo (Group 09)**.
 
 Use English Markdown and actual performer/reviewer/editor attribution immediately after report section headings. Add real screenshots with captions beside the relevant report or in an evidence subfolder, and link them using relative paths. Export matching PDFs only after review, rendering Mermaid where appropriate. No final PDFs or invented evidence are supplied by these templates.
 
-Original course handouts, broader research, obsolete exports, and older setup notes stay local and ignored. Published documents do not require those ignored paths. Empty analysis-and-design/test folders retain the course-suggested structure without claiming deliverables.
+Original course handouts, broader research, obsolete exports, and older setup notes stay local and ignored. Published documents do not require those ignored paths. Later assignments have their own design and verification records below.
 
 ## PA3 application foundation
 
@@ -73,7 +81,7 @@ The PA3 package remains the historical baseline. The Use-Case Model, F02, F03/F0
 - [UC18 case sheet](test/booyah-50/UC18-cases.md)
 - [Sanitized Gemma evidence](test/booyah-50/evidence/Gemma-UC18.md), [PDF](test/booyah-50/evidence/Gemma-UC18.pdf) and [attempts](test/booyah-50/evidence/gemma-cases.csv)
 
-This delivery prepares private drafts independently of F06 storage and publication. Evaluation and human/integrated acceptance status are recorded in the linked handoff.
+The standalone evaluation isolates draft preparation. The [integrated runtime](../src/lib/guides/runtime.ts) also connects F06 to F07 for Dispatcher review. Evaluation and human/integrated acceptance status are recorded in the linked handoff.
 
 ## PA5 architecture and contribution evidence
 
