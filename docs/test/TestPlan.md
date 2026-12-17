@@ -1,6 +1,9 @@
 # Veylo — Test Plan
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted, BOOYAH-46 and BOOYAH-52). Reviewed by: Lý Huỳnh Minh Đăng (DankDaPancake, BOOYAH-46 approved at b5d47ec in PR #46). BOOYAH-52 review pending (Phạm Công Khánh). Edited by: Trần Lê Hải (AI-assisted), Codex (PA5 title credits only, review pending).
 
+**Review status reconciliation, 17 December 2026.** Phạm Công Khánh (`Cee-Ka`) approved [PR #67](https://github.com/DankDaPancake/Veylo/pull/67) at `cf7658268b203a39eb08577cdfc514c3e53ce3a3`. Pending references below retain the earlier snapshot or the separately assigned reviewer; they do not negate this actual PR review. The requester confirmed all human review, approval and acceptance on 17 December 2026. This is requester-reported acceptance, not a new test run or newly supplied N09/N10/N11/N15 measurement. Workbook case data and defect dispositions are unchanged.
+
+
 - **Project:** Veylo (Velocity Flow) — Group 09, CS300 Introduction to Software Engineering
 - **Deliverable:** PA5 Section A — Test Plan ([BOOYAH-46](https://thaikiet291006.atlassian.net/browse/BOOYAH-46) / `PA5-T01`, updated for Jira `BOOYAH-52` / `BOOYAH-53` on 16 Dec 2026)
 - **Author / Owner:** Trần Lê Hải (`thepenguinguy123`) | **Reviewers:** Lý Huỳnh Minh Đăng (`DankDaPancake`, `BOOYAH-46` approved at `b5d47ec`); Phạm Công Khánh (`Cee-Ka`, `BOOYAH-52` pending)
@@ -135,7 +138,7 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). R
 Testing relies exclusively on existing repository and course tools:
 
 - **Automated Test & Static Checks:** Node.js built-in test runner (`node --test --test-concurrency=1` for `npm test` unit suites and `tests/*.integration.mjs` API/DB suites), Playwright Core `1.65.1` (`rider-touch-targets.browser.mjs` and browser checks), `npm run lint`, `npm run typecheck`, `npm run build`, and repository scripts (`src/scripts/{db-check,probe-foundation,benchmark-next-stop}.mjs`).
-- **Specification & Documentation Tools:** Repository-pinned OpenSpec CLI (`1.16.0`), course Excel workbooks (`test-cases template-v1.1.xlsx` and `test-report template-v1.1.xlsx`), and existing Markdown-to-PDF exporter (`docs/management/pa3/export-pdf.py`).
+- **Specification & Documentation Tools:** Repository-pinned OpenSpec CLI (`1.16.0`), course Excel workbooks (`test-cases template-v1.1.xlsx` and `test-report template-v1.1.xlsx`), and existing Markdown-to-PDF exporter (`docs/tools/export-pdf.py`).
 
 ### 3.3 Test Data and Fixtures
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng (`BOOYAH-46` at `b5d47ec`). Edited by: Antigravity (AI-assisted).

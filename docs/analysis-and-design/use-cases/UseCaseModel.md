@@ -276,7 +276,7 @@ UC16 saves the note first. AI preparation may then run asynchronously as interna
 ## 5. Traceability to functional requirements
 PA3 baseline attribution: Performed by: Thái Kiệt / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex. PA4 revision: performed by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (approved; requester confirmation recorded on 3 December 2026); edited by Codex.
 
-**Functional requirements traceability:** [VisionDocument.md](../../requirements/VisionDocument.md) defines 32 numbered FRs (`FR-01-1` through `FR-08-3`). Each row below maps its FR and original source identifier (`SRC-*`) to active use cases. Detailed revision notes appear in [Changes.md](../../Changes.md).
+**Functional requirements traceability:** [VisionDocument.md](../../requirements/VisionDocument.md) defines 32 numbered FRs (`FR-01-1` through `FR-08-3`). Each row below maps its FR and original source identifier (`SRC-*`) to active use cases. Detailed revision notes appear in [Changes.md](../../management/pa3/Changes.md).
 
 The matrix includes all eight functional groups, explicit administrative capabilities in Vision sections 3-4, and identified catalog refinements from the owner tasks. "Task proposal" rows are not silently promoted to approved Vision requirements. ALL means the 18 active catalog UCs; UC01 authenticates, while subsequent goals enforce session/role/resource access.
 
@@ -427,7 +427,7 @@ The following are the current Prisma enums in `src/prisma/schema.prisma`. They d
 | Shift | `DRAFT`, `PUBLISHED`, `COMPLETED` | Draft work is dispatcher-only; publication exposes the assignment to its rider. Completed shifts are read-only for the documented assignment changes. |
 | Note / guide | No raw-note or draft lifecycle is implemented. The current source has an already published guide lookup keyed by hub and normalized address. | Raw note capture, AI draft processing, review/rejection, and guide search/publication remain planned. UC11's limited preview is implemented. |
 
-The state sets come from the current schema; use-case rules and implementation status are summarized in the [PA4 ledger](../../pa4/Changes.md). This documentation does not add database structure or a new transition requirement.
+The state sets come from the current schema; use-case rules and implementation status are summarized in the [PA4 ledger](../../management/pa4/Changes.md). This documentation does not add database structure or a new transition requirement.
 
 <!-- pagebreak -->
 

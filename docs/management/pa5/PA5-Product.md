@@ -1,10 +1,10 @@
 # Veylo · Final product and use cases
-Performed by: Codex for Nguyễn Thành Trung. Reviewed by: pending. Edited by: Codex.
+Performed by: AI-assisted preparation for Nguyễn Thành Trung. Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #71; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 **Group 09 · 17 December 2026.** This update supersedes implementation labels in the [Project Plan](../ProjectPlan.md), [Vision](../../requirements/VisionDocument.md), [use-case model](../../analysis-and-design/use-cases/UseCaseModel.md) and PA3–PA4 prototypes for the [tested build](../../test/TestReport.md). The original requirements, dates and review records remain with their respective editions.
 
 ## From proposal to tested build
-Performed by: Codex. Reviewed by: pending. Edited by: Codex.
+Performed by: AI-assisted preparation. Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #71; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 Veylo retains the PA1 focus on last-mile delivery. The PA3 revision of the PA2 plan targeted 24 December for the release candidate and 28 December for the demo. On 16 December, QA recorded 94 passing functional cases across F01–F08 at `c60178d`. These results establish functional coverage. The demo and human AI assessment have separate outcomes.
 
@@ -22,7 +22,7 @@ Veylo retains the PA1 focus on last-mile delivery. The PA3 revision of the PA2 p
 <!-- pagebreak -->
 
 ## Workflow 1 · Delivery and reporting
-Performed by: Codex. Reviewed by: pending. Edited by: Codex.
+Performed by: AI-assisted preparation. Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #71; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 ```mermaid
 flowchart TB
@@ -49,7 +49,7 @@ flowchart TB
 <!-- pagebreak -->
 
 ## Workflow 2 · From a Rider note to published guidance
-Performed by: Codex. Reviewed by: pending. Edited by: Codex.
+Performed by: AI-assisted preparation. Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #71; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 ```mermaid
 flowchart TB
@@ -73,4 +73,4 @@ flowchart TB
 
 **Quality limitation.** In the [standalone benchmark](../../test/booyah-50/evidence/Gemma-UC18.md), N09 and N12 passed automated evaluation. N10 failed because A-18 placed a door condition under entrance instead of access. Both rates were below 15%, but one unsupported fact exceeded the allowed zero. B006 remains open and non-blocking. The 94 functional cases exclude this benchmark.
 
-For service boundaries and the difference between fixture and live inference, see the [PA5 architecture](../../analysis-and-design/PA5-Architecture.md).
+For service boundaries and the difference between fixture and live inference, see the [PA5 architecture](../../analysis-and-design/pa5/PA5-Architecture.md).

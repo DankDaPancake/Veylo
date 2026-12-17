@@ -8,9 +8,9 @@ import subprocess
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[3]
-REPORT = ROOT / "docs/analysis-and-design/Technology-System-Context.md"
-IMAGE = ROOT / "docs/analysis-and-design/assets/system-context.png"
-PDF = ROOT / "docs/analysis-and-design/Technology-System-Context.pdf"
+REPORT = ROOT / "docs/analysis-and-design/pa4/Technology-System-Context.md"
+IMAGE = ROOT / "docs/analysis-and-design/pa4/assets/system-context.png"
+PDF = ROOT / "docs/analysis-and-design/pa4/Technology-System-Context.pdf"
 README = ROOT / "docs/test/pa4-system-context/README.md"
 
 

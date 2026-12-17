@@ -8,7 +8,7 @@ Define the prototype-governed order-intake interactions so Dispatchers can revie
 
 ### Requirement: Read-only batch check and preview
 
-The system SHALL let an authorized hub Dispatcher select a CSV and choose Check CSV, validating the existing file/record contract, every in-file duplicate occurrence and current same-hub duplicate codes without saving orders. A clean check SHALL show a read-only record preview, valid count, zero saved count, explicit import confirmation and cancellation. Error reports SHALL identify record, column and reason with affected-record totals; file-level errors SHALL support replacement/template recovery. User-visible content SHALL correspond to the authored UC06 states S06-01, S06-02 and their error variants.
+The system SHALL provide the authorized hub Dispatcher a read-only CSV check and preview. It SHALL validate the existing file/record contract, duplicate occurrences in-file and current same-hub codes without saving. A clean preview SHALL show records, valid count, zero saved, and confirm/cancel actions. Errors SHALL identify record, column, reason and affected-record totals. Content SHALL match authored UC06 states S06-01/S06-02 and errors.
 
 #### Scenario: Clean preview and dismissal
 
@@ -20,9 +20,14 @@ The system SHALL let an authorized hub Dispatcher select a CSV and choose Check 
 - **WHEN** a file includes invalid fields, in-file duplicate codes and a code already saved in the authorized hub
 - **THEN** the report identifies all applicable record/column/reason diagnostics including duplicate occurrences and affected-record totals, and creates no orders
 
+#### Scenario: File-level error recovery
+
+- **WHEN** the selected CSV has a file-level error
+- **THEN** the user can replace the file or recover with the template
+
 ### Requirement: Explicit import confirmation and commit recovery
 
-Only explicit confirmation from a successful preview SHALL start the atomic import. Confirmation SHALL recheck session, role, hub, file/records and current code conflicts. Success SHALL show the actual created count and View orders action; conflict SHALL identify offending records and report zero batch orders imported, requiring a fresh check after replacement. The existing per-hub authorization and atomic import rules remain in force; preview SHALL confer no authorization or reservation. When a failed confirmation returns to the file picker after a non-row error, the retained upload SHALL be cleared so an empty picker cannot submit a previously previewed file. Failures originating in the still-mounted picker SHALL preserve its selected file, and row-error reports SHALL retain their replacement recovery.
+Only explicit confirmation of a successful preview SHALL start atomic import, rechecking session, role, hub, file/records and code conflicts. Success shows actual count and View orders; conflict identifies records, imports zero and requires a fresh check. Existing per-hub authorization and atomicity apply; preview grants no authorization or reservation. Picker recovery SHALL follow the scenarios below:
 
 #### Scenario: Confirm and view imported orders
 
@@ -59,7 +64,7 @@ Only explicit confirmation from a successful preview SHALL start the atomic impo
 
 ### Requirement: Saved detail and dismissed mutation navigation
 
-Successful create, edit and cancellation SHALL open the same saved order detail with the corresponding success notice, current status and retained cancellation reason where applicable. Edit SHALL present protected order identity without including immutable identity in the update payload. Discarded edit and Keep order/Back to detail from cancellation SHALL return to retained detail without mutation. State-blocked and stale/already-cancelled outcomes SHALL provide explanation and recovery to the latest retained detail, preserving the existing version/state enforcement. After HTTP 401 or 403, local back navigation SHALL NOT dismiss the access error and reveal cached order details or mutation controls; only the existing sign-in or access-recovery actions SHALL be offered within the denied content.
+Create, edit and cancellation success SHALL open saved detail with notice, status and retained cancellation reason where applicable. Edit protects identity and excludes immutable identity from update payload. Dismissal returns to detail without mutation. State/stale outcomes explain and recover to latest detail under existing enforcement. After 401/403, back navigation cannot reveal cached details or controls; offer only existing access recovery.
 
 #### Scenario: Save and return to retained detail
 

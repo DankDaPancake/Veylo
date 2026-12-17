@@ -1,6 +1,8 @@
 # Veylo: Vision Document
 Performed by: Trần Lê Hải (v1.6), Thái Kiệt / Codex (BOOYAH-26 v2.2-review), Lý Huỳnh Minh Đăng / Codex (BOOYAH-27 sections 2-4). Reviewed by: Phạm Công Khánh, Trần Lê Hải, and Group 09 (21 November 2026). Edited by: Antigravity (PDF integration assembly). PA4 Workflow 1 update: performed and edited by Codex (AI-assisted for Yelgsef); reviewed by Trần Lê Hải (documentation approval confirmed by requester on 3 December 2026).
 
+**PA5 implementation status, 17 December 2026.** The workflow diagrams and delivery labels below preserve the PA3/PA4 baseline. For the tested build `c60178d`, [PA5-Product](../management/pa5/PA5-Product.md) supersedes those implementation labels: F01–F08 are implemented, UC15 guide search is available, and UC19 reporting is independent of shift completion. [PA5-Architecture](../analysis-and-design/pa5/PA5-Architecture.md) describes live OpenRouter and durable guide storage. These PA5 reports were reviewed in PR #71 at `3461ff0`; this cross-reference edit and human acceptance are confirmed by the requester on 17 December 2026. N10/B006 retains its failed automated result; no new human measurements are claimed by this update.
+
 **CS300 - CSC13002: Introduction to Software Engineering | Group 09**<br>
 **PA3 Requirements Revision: Deliverable B (based on PA2 v1.6; PA4 Workflow 1 consistency update)**<br>
 **Version 2.2-review + BOOYAH-27 integration | PA4 update: 3 December 2026 | Baseline: v1.6**
@@ -446,7 +448,7 @@ PA5 amends the v1.6 baseline as described in §6.2. Checkpoints indicate when ev
 ### 6.2 Revision and acceptance
 Performed by: Thái Kiệt / Codex (BOOYAH-26 revision). Reviewed by: Trần Lê Hải and Group 09 (21 November 2026). Edited by: Antigravity.
 
-BOOYAH-26 revision 2.2-review, 19 November 2026, based on v1.6. Reviewed and accepted by Group 09 on 21 November 2026. The attribution in earlier sections applies to the v1.6 baseline and BOOYAH-27 integration. See [the change record](../Changes.md) and [the use-case model](../analysis-and-design/use-cases/UseCaseModel.md). Revision 2.2 corrects reference [4] and edits §2.1, §3.1, §3.5 and §4.2 as listed in the change record. It also extends workflow 1 with a loop over the remaining stops.
+BOOYAH-26 revision 2.2-review, 19 November 2026, based on v1.6. Reviewed and accepted by Group 09 on 21 November 2026. The attribution in earlier sections applies to the v1.6 baseline and BOOYAH-27 integration. See [the change record](../management/pa3/Changes.md) and [the use-case model](../analysis-and-design/use-cases/UseCaseModel.md). Revision 2.2 corrects reference [4] and edits §2.1, §3.1, §3.5 and §4.2 as listed in the change record. It also extends workflow 1 with a loop over the remaining stops.
 
 **13 December 2026 · BOOYAH-50.** N10 replaced 100% flagging with the two 15% limits. The requester reported group approval of N12’s paid fallback and confirmed group approval of both N10 limits on 14 December.
 

@@ -10,16 +10,16 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[3]
 BASELINE_SHA = "2f0f6883a179c2d8b056a7f63f61eae80e11a8d3"
 
-BOOYAH36_MD = ROOT / "docs/analysis-and-design/Containers-and-Deployment.md"
-BOOYAH36_PDF = ROOT / "docs/analysis-and-design/Containers-and-Deployment.pdf"
-BOOYAH37_MD = ROOT / "docs/analysis-and-design/Frontend-Backend-Components.md"
-BOOYAH37_PDF = ROOT / "docs/analysis-and-design/Frontend-Backend-Components.pdf"
+BOOYAH36_MD = ROOT / "docs/analysis-and-design/pa4/Containers-and-Deployment.md"
+BOOYAH36_PDF = ROOT / "docs/analysis-and-design/pa4/Containers-and-Deployment.pdf"
+BOOYAH37_MD = ROOT / "docs/analysis-and-design/pa4/Frontend-Backend-Components.md"
+BOOYAH37_PDF = ROOT / "docs/analysis-and-design/pa4/Frontend-Backend-Components.pdf"
 
 ASSETS = (
-    ROOT / "docs/analysis-and-design/assets/c4-container.png",
-    ROOT / "docs/analysis-and-design/assets/deployment.png",
-    ROOT / "docs/analysis-and-design/assets/c4-component-frontend.png",
-    ROOT / "docs/analysis-and-design/assets/c4-component-backend.png",
+    ROOT / "docs/analysis-and-design/pa4/assets/c4-container.png",
+    ROOT / "docs/analysis-and-design/pa4/assets/deployment.png",
+    ROOT / "docs/analysis-and-design/pa4/assets/c4-component-frontend.png",
+    ROOT / "docs/analysis-and-design/pa4/assets/c4-component-backend.png",
 )
 README = ROOT / "docs/test/pa4-architecture/README.md"
 

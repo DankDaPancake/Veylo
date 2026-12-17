@@ -56,3 +56,21 @@ Performed by: OpenCode GPT-6.2 Sol. Reviewed by: Pending. Edited by: OpenCode GP
 - The complete disposable PostgreSQL 18 rerun applied all six migrations and four seeds and passed storage 13/13, Admin/Start/Delivery Resolution 15/15, publication audit helper 1/1 and Shifts 7/7. The first attempt hit the outer timeout before the Shifts result; the rerun used a new cluster and a longer timeout. These checks used a production-mode server with fixture F07. See the integrated follow-through above for live-provider QA.
 
 For each reused result record case ID, tested SHA (separate from the evidence-reference SHA), tester, execution date ICT, method, expected/actual, status and why it applies. Hải runs or coordinates any gaps and retests on the accepted revision. Confirm that revision before the 17 December ICT package and extracted-copy checks.
+
+## Final documentation and checklist reconciliation — 17 December 2026
+Performed by: AI-assisted preparation for Phạm Công Khánh. Reviewed by: Human review, approval and acceptance confirmed by the requester on 17 December 2026. Edited by: AI-assisted editing.
+
+Human review, approval and acceptance were confirmed by the requester on 17 December 2026. This records the requester’s confirmation; individual reviewer identities, new experimental measurements and additional execution records were not supplied in this session. Historical pending statements below describe earlier snapshots, not the current acceptance decision. B006 and the failed N10 automated result remain unchanged.
+
+Existing OpenSpec specifications and checklists are updated without creating new specifications or change directories. No AI log entry is added for this session, as explicitly requested. Runtime remains unchanged from QA revision `c60178d` apart from the application README.
+
+| Item | Current disposition |
+| --- | --- |
+| BOOYAH-48, BOOYAH-51 and BOOYAH-50 review/acceptance checklist items | Closed using requester-confirmed human review/approval/acceptance, with the original execution evidence preserved. No new reviewer identities or rerun results are invented. |
+| BOOYAH-50 4.8 / B006 | Remains open: the N10 automated benchmark still fails the zero-unsupported-fact rule. Human acceptance does not change a measured failure into a pass. B006 remains non-release-blocking under the recorded team decision. |
+| N09/N10 human review, N11 and N15 | Human acceptance confirmed by the requester. The underlying annotations, timing samples and second-machine details are not newly supplied here; earlier empty evidence fields must not be filled with invented measurements. |
+| Shared contract | All five tasks complete; archive remains a separate action. |
+| Rehearsal | Scene 11 is 08:45–09:40, 55 seconds. The local notes contain no actual session measurements. No new rehearsal execution is asserted. |
+| Packaging | Final ZIP assembly and clean-extraction checks remain separate work under BOOYAH-57. |
+
+The existing reporting specification includes the BOOYAH-51 runtime delta. The guide specification includes the reviewed editor/rejection regressions. The long requirement statements are shortened without removing their scenario constraints. AI assistance remains disclosed throughout.

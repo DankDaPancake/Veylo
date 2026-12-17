@@ -74,7 +74,7 @@ Editorial changes: relabelled source Goal as Description and singular pre/postco
 Regenerated the final PDF with:
 
 ```sh
-/tmp/veylo-booyah15-pdf/bin/python docs/management/pa3/export-pdf.py docs/analysis-and-design/use-cases/UC-F01-Access.md
+/tmp/veylo-booyah15-pdf/bin/python docs/tools/export-pdf.py docs/analysis-and-design/use-cases/UC-F01-Access.md
 python docs/test/f01-deliverables/check.py
 pdfinfo docs/analysis-and-design/use-cases/UC-F01-Access.pdf
 pdfimages -list docs/analysis-and-design/use-cases/UC-F01-Access.pdf

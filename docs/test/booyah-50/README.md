@@ -50,7 +50,7 @@ Shared contract v0.1.1 maps `success` to a supported draft, `missing-fact` to a 
 
 ## Integrated F06 binding
 
-At dev revision `976ddb3`, [F06](../../../src/lib/guides/runtime.ts) defaults to Prisma storage and the live adapter. Storage and inference can independently use fixtures. The [PA5 architecture handoff](../../analysis-and-design/PA5-Admin-Guides.md) describes request identity, flag encoding, error categories and transactional publication. Persistence tests with fixture inference and the standalone Gemma measurements answer different questions. Integrated live inference remains unverified here.
+At dev revision `976ddb3`, [F06](../../../src/lib/guides/runtime.ts) defaults to Prisma storage and the live adapter. Storage and inference can independently use fixtures. The [PA5 architecture handoff](../../analysis-and-design/pa5/PA5-Admin-Guides.md) describes request identity, flag encoding, error categories and transactional publication. Persistence tests with fixture inference and the standalone Gemma measurements answer different questions. Integrated live inference remains unverified here.
 
 ## Evidence limits
 

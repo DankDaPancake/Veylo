@@ -65,4 +65,4 @@
 #### Scenario: Deliverables satisfy PA5 submission rules
 
 - **WHEN** `docs/test/TestPlan.md` and `docs/test/TestPlan.pdf` are updated under `BOOYAH-52`
-- **THEN** both correspond in content, use English UTF-8/LF Markdown and legible A4 PDF formatting via `docs/management/pa3/export-pdf.py`, place immediate attribution below every section heading, preserve historical `BOOYAH-46` review attribution (`Lý Huỳnh Minh Đăng` PR `#46` approval at `b5d47ec`), and mark the `BOOYAH-52` policy revision pending assigned reviewer `Phạm Công Khánh` until completed
+- **THEN** both correspond in content, use English UTF-8/LF Markdown and legible A4 PDF formatting via `docs/tools/export-pdf.py`, place immediate attribution below every section heading, preserve historical `BOOYAH-46` review attribution (`Lý Huỳnh Minh Đăng` PR `#46` approval at `b5d47ec`), and mark the `BOOYAH-52` policy revision pending assigned reviewer `Phạm Công Khánh` until completed

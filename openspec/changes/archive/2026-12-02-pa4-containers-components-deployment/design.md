@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](proposal.md) for motivation and scope. Planning inspected repository revision `2f0f688` (`docs/booyah-36-37-architecture`, currently aligned with `origin/dev`), the local PA4 assignment handout (`PA4-2026.pdf`, Sections C [25 pts] and D [5 pts], Submission Guidelines p. 4, Grading Criteria p. 5), live Jira issues `BOOYAH-36`, `BOOYAH-37`, and `BOOYAH-45`, and BOOYAH-35's Section B report ([Technology-System-Context.md](../../../../docs/analysis-and-design/Technology-System-Context.md)).
+See [proposal.md](proposal.md) for motivation and scope. Planning inspected repository revision `2f0f688` (`docs/booyah-36-37-architecture`, currently aligned with `origin/dev`), the local PA4 assignment handout (`PA4-2026.pdf`, Sections C [25 pts] and D [5 pts], Submission Guidelines p. 4, Grading Criteria p. 5), live Jira issues `BOOYAH-36`, `BOOYAH-37`, and `BOOYAH-45`, and BOOYAH-35's Section B report ([Technology-System-Context.md](../../../../docs/analysis-and-design/pa4/Technology-System-Context.md)).
 
 Key facts observed in the current checkout (`2f0f688`):
 - **Revision gap vs Section B:** BOOYAH-35 was audited at `668292e` (before PR #28 merged F05 and PRs #32–#35 fixed Q06/Q09). At `2f0f688`, F05 (`src/lib/rider/recommendation.ts`) is implemented and integrated into `/rider/shifts/[shiftId]`, and canonical lock ordering (`Order -> User -> Shift -> ShiftStop -> DeliveryAttempt`) is enforced in `src/lib/rider/service.ts` and `src/lib/delivery/events.ts`.
@@ -93,7 +93,7 @@ Zooming into **`Application Server`**, model **9 components** inside `Applicatio
 
 The single **BOOYAH-37 AC2 representative action walkthrough** (e.g., Rider submitting a Successful delivery with POD photo via `attempt-controls.tsx` → `POST /api/rider/attempts/[id]` → `Authentication & Authorization` → `Delivery Outcome, Proof & Resolution` → `Data Access Layer` → PostgreSQL `DeliveryAttempt`/`DeliveryProof`/`Order`) is recorded and checked in `docs/test/pa4-architecture/README.md` and `check.py` against both Level 3 diagrams and `src/`.
 
-**Diagram simplification & PDF orientation decision:** Simplify Mermaid diagram node labels (keeping detailed file paths and exhaustive endpoint lists in the specification tables rather than cramming them into Mermaid boxes), shorten edge labels, and minimize crossing edges. **Keep A4 portrait layout via the team's unmodified `docs/management/pa3/export-pdf.py`** rather than introducing landscape CSS/script forks or mixed portrait/landscape pages that diverge from BOOYAH-35 and complicate BOOYAH-44 packaging; evaluate landscape only if simplified portrait diagrams still fail visual legibility checks.
+**Diagram simplification & PDF orientation decision:** Simplify Mermaid diagram node labels (keeping detailed file paths and exhaustive endpoint lists in the specification tables rather than cramming them into Mermaid boxes), shorten edge labels, and minimize crossing edges. **Keep A4 portrait layout via the team's unmodified `docs/tools/export-pdf.py`** rather than introducing landscape CSS/script forks or mixed portrait/landscape pages that diverge from BOOYAH-35 and complicate BOOYAH-44 packaging; evaluate landscape only if simplified portrait diagrams still fail visual legibility checks.
 
 ## Risks / Trade-offs
 

@@ -6,7 +6,7 @@ Provide one source-traceable PA3 change ledger for the Project Plan and Vision D
 
 ### Requirement: Single shared A and B ledger
 
-The repository SHALL provide one canonical `docs/Changes.md` with separate `A. Project Plan` and `B. Vision Document` sections and a matching `docs/Changes.pdf`. The documentation index and source handoff fragments SHALL point to this canonical pair; retained fragments SHALL be identified as provenance rather than additional final submission ledgers.
+The repository SHALL provide one canonical `docs/management/pa3/Changes.md` with separate `A. Project Plan` and `B. Vision Document` sections and a matching `docs/management/pa3/Changes.pdf`. The documentation index and source handoff fragments SHALL point to this canonical pair; retained fragments SHALL be identified as provenance rather than additional final submission ledgers.
 
 #### Scenario: Locate changes for either revised document
 

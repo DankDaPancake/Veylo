@@ -4,11 +4,13 @@
 
 Explain shift progress and rider performance using recorded events while keeping the outcomes of orders and individual attempts separately auditable.
 
+Implementation scope: The original simulation-named requirements below retain their scenario identifiers and metric rules. BOOYAH-51 implements these rules in the production report. The existing BOOYAH-51 delta supplies the read-only runtime and historical-workload requirements below; QA applicability is recorded in [TestReport](../../../docs/test/TestReport.md).
+
 ## Requirements
 
 ### Requirement: Filter reports within dispatcher scope
 
-The prototype SHALL show shift progress and rider performance for an authorized Hub Dispatcher, with a date range and optional shift and rider filters. Source baseline: FR-08-1, BOOYAH-14 UC19.
+The report SHALL show shift progress and rider performance for an authorized Hub Dispatcher, with a date range and optional shift and rider filters. Source baseline: FR-08-1, BOOYAH-14 UC19.
 
 #### Scenario: UC19 Main 1-3 filters and updates the report [S19-01, S19-02]
 
@@ -39,7 +41,7 @@ The prototype SHALL distinguish order completion and success from attempt counts
 
 ### Requirement: Show attempt duration and failure causes
 
-The prototype SHALL show average attempt duration and frequent failure causes with their event and grouping definitions. Source baseline: FR-08-3, BOOYAH-14 AC4.
+The report SHALL show average attempt duration and frequent failure causes with their event and grouping definitions. Source baseline: FR-08-3, BOOYAH-14 AC4.
 
 #### Scenario: UC19 Main 3 shows comparisons [S19-02, S19-08]
 
@@ -48,7 +50,7 @@ The prototype SHALL show average attempt duration and frequent failure causes wi
 
 ### Requirement: Simulate scoped report cohorts and progress
 
-**Proposed / Pending PR Review (P06).** The draft prototype SHALL apply the date window and event definitions below for order, attempt, and shift progress metrics.
+The report SHALL apply the date window and event definitions below for order, attempt, and shift progress metrics.
 
 #### Scenario: UC19 Main 1-2 uses distinct reporting windows and attribution [S19-01, S19-02, S19-08]
 
@@ -67,7 +69,7 @@ The prototype SHALL show average attempt duration and frequent failure causes wi
 
 ### Requirement: Simulate order and attempt outcome calculations
 
-**Proposed / Pending PR Review (P06).** The draft prototype SHALL calculate order and attempt rates using the separate cohorts and eligibility rules below.
+The report SHALL calculate order and attempt rates using the separate cohorts and eligibility rules below.
 
 #### Scenario: UC19 Main 2 counts a retry once per order [S19-02, S19-08]
 
@@ -85,7 +87,7 @@ The prototype SHALL show average attempt duration and frequent failure causes wi
 
 ### Requirement: Simulate event quality and failure grouping
 
-**Proposed / Pending PR Review (P06).** The draft prototype SHALL show how the attempt duration and failure cause measures handle incomplete, invalid, and tied data.
+The report SHALL show how the attempt duration and failure cause measures handle incomplete, invalid, and tied data.
 
 #### Scenario: UC19 Main 3 and A6 excludes invalid duration samples [S19-02, S19-06, S19-08]
 
@@ -100,3 +102,40 @@ The prototype SHALL show average attempt duration and frequent failure causes wi
 - **WHEN** failed reasons are absent, unavailable for some in-scope failures, or tied
 - **THEN** the report counts distinct in-scope Failed attempts per known reason in descending order and keeps ties visible
 - **AND** missing reasons appear as a separate data quality count, and no failures produce an explicit empty explanation
+
+
+### Requirement: Generate a read-only report from same-hub records
+
+The application SHALL expose an authenticated, read-only UC19 report to active Dispatchers in their own hub. The production report SHALL apply the existing UC19 and P06 cohort, window and timing rules to recorded events.
+
+#### Scenario: One order retries in two shifts
+
+- **WHEN** the first Start and both outcomes fall within the report window and the order succeeds in the second shift
+- **THEN** the order SHALL enter the first shift's Order cohort once and be delivered by cutoff
+- **AND** each attempt SHALL be attributed to the shift and rider that executed it
+
+#### Scenario: A known decision closes an Order with an incomplete Attempt
+
+- **WHEN** an eligible Order has a terminal decision before cutoff and its failed Attempt has no usable finish timestamp
+- **THEN** the Order SHALL count as a terminal failure at cutoff
+- **AND** the Attempt SHALL be flagged without adding a final Attempt outcome to the success denominator
+
+#### Scenario: A filter identifies a resource outside the authorized hub
+
+- **WHEN** the selected shift or rider is outside the dispatcher's hub
+- **THEN** the application SHALL deny access without revealing report data or resource details
+
+### Requirement: Make unavailable historical shift progress explicit
+
+The report SHALL avoid estimating past assignment timestamps from current PA4 stop records.
+
+#### Scenario: Recorded evidence establishes the historical workload
+
+- **WHEN** a same-hub redispatch creates a destination stop before cutoff and another stop's Order is created at or after cutoff
+- **THEN** the report SHALL include the known destination stop in the assigned count and exclude the confirmed late stop
+
+#### Scenario: The historical denominator cannot be reconstructed
+
+- **WHEN** a shift overlaps the requested window and a retained stop has no evidence of assignment before the cutoff
+- **THEN** the report SHALL mark the affected denominator and rate unavailable while displaying verifiable worked counts
+- **AND** the report SHALL leave the operational records unchanged

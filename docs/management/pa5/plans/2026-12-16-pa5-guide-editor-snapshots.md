@@ -8,7 +8,7 @@
 
 **Tech stack:** React/Next.js, TypeScript, and the existing `node:test` workspace harness with synthetic fetch responses.
 
-**Spec:** [Location guides: partial edits and revision conflicts](../../../openspec/specs/location-guides/spec.md#requirement-dispatcher-draft-editing-explicit-approval-rejection-and-concurrency-review-uc18) and [Hải's review on PR #66](https://github.com/DankDaPancake/Veylo/pull/66#issuecomment-7735452832). The reviewed head was `605876404467cb8d786e395b765818c0d2a6cf63`.
+**Spec:** [Location guides: partial edits and revision conflicts](../../../../openspec/specs/location-guides/spec.md#requirement-dispatcher-draft-editing-explicit-approval-rejection-and-concurrency-review-uc18) and [Hải's review on PR #66](https://github.com/DankDaPancake/Veylo/pull/66#issuecomment-7735452832). The reviewed head was `605876404467cb8d786e395b765818c0d2a6cf63`.
 
 ## Global constraints
 
@@ -19,7 +19,7 @@
 
 ## Task 1 — Reproduce and fix both workspace paths
 
-**Files:** [workspace](../../../src/app/dispatch/guides/review-workspace.tsx), [workspace tests](../../../src/tests/guides-workspace.test.mjs). Reuse [the existing patch helper](../../../src/lib/guides/editor-helpers.ts) without changing its contract.
+**Files:** [workspace](../../../../src/app/dispatch/guides/review-workspace.tsx), [workspace tests](../../../../src/tests/guides-workspace.test.mjs). Reuse [the existing patch helper](../../../../src/lib/guides/editor-helpers.ts) without changing its contract.
 
 **Interfaces:** `reloadQueue` returns `Promise<DispatcherGuideQueuePayload | null>` and owns refresh tokens and abort signals. `loadDraftIntoEditor(draft: GuideDraft)` loads title, guidance, and uncertainty flags and resets the review state. Both mutation handlers should call one local `refreshAfterDraftWrite(savedDraft: GuideDraft): Promise<GuideDraft | null>`; a returned draft is the editor's actual snapshot, and `null` means no draft was opened.
 
@@ -42,7 +42,7 @@
 
 ## Task 2 — Verify the candidate and hand it back to Hải
 
-**Files:** [integration handoff](../../management/pa5/Dang-PA5-Integration-Handoff.md) and [Đăng's PA5 AI log](../../ai-log/PA5/DankDaPancake.md). The PR and [BOOYAH-53](https://thaikiet291006.atlassian.net/browse/BOOYAH-53) reference the developer evidence.
+**Files:** [integration handoff](../Dang-PA5-Integration-Handoff.md) and [Đăng's PA5 AI log](../../../ai-log/PA5/DankDaPancake.md). The PR and [BOOYAH-53](https://thaikiet291006.atlassian.net/browse/BOOYAH-53) reference the developer evidence.
 
 **Execution status (16 December 2026 ICT):** Task 1 is complete at `bb5be2d7c1fa168f406ab4260b51f814ff4dc8d5`; see the handoff for the red/green results. Task 2's tests, lint, typecheck, OpenSpec verification and independent code review passed. Đăng explicitly authorized the guarded build below the documented 8 GiB free-RAM preflight for this run. The build passed on `7a3bedffd2a1c7387a3ac591104d70a9aeb07bdd`, which differs from the tested SHA only in Markdown. Publication and QA retest are pending.
 

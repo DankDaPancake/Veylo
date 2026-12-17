@@ -4,7 +4,7 @@ PA3 requires one Changes.md shared by Sections A and B, but the repository curre
 
 ## What Changes
 
-- Create `docs/Changes.md` and matching `docs/Changes.pdf` with `A. Project Plan` and `B. Vision Document` sections.
+- Create `docs/management/pa3/Changes.md` and matching `docs/management/pa3/Changes.pdf` with `A. Project Plan` and `B. Vision Document` sections.
 - Integrate BOOYAH-23 A01–A16, the BOOYAH-26 source change record and BOOYAH-27 B01–B05, preserving source references and reconciling overlapping entries without losing distinct changes.
 - Give each integrated entry old content/location, revised content, reason/source and a resolvable revised location; retain draft and pending decision labels.
 - Link the canonical ledger from the documentation index and existing fragments, clearly retaining the fragments as provenance rather than competing final ledgers.

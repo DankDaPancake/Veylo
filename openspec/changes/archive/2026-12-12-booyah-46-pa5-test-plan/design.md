@@ -42,7 +42,7 @@ Authoritative inputs inspected on branch `docs/booyah-46-test-plan` (aligned wit
    - `2.4 AI Functional Correctness` — Non-duplicated `F07`/`UC18` AI verification strategy separating standalone adapter/owner evidence (`BOOYAH-50`: factual fidelity/omission rate, latency/manual recovery timing, error/timeout/invalid-JSON/quota fallback, mock labeling) from integrated Dispatcher review and publication safety (`BOOYAH-53`/`N13`), applying the evidence-reuse rule consistently.
 3. **Test Environment and Tools:**
    - `3.1 Test Environment` — Pinned stack (`Node 24.x`, `Next.js 16.4.6`, `Prisma 7.10.1`, `PostgreSQL 18` isolated UTC `veylo_demo`), loopback origin, browser baseline, and brief `N17` cross-browser feasibility constraints without inventing unsupported system requirements or commitments.
-   - `3.2 Testing Tools` — Existing repository tools (`node --test`, `playwright-core`, `benchmark-next-stop.mjs`, `npm run lint`/`typecheck`/`build`) and existing PDF export (`docs/management/pa3/export-pdf.py`).
+   - `3.2 Testing Tools` — Existing repository tools (`node --test`, `playwright-core`, `benchmark-next-stop.mjs`, `npm run lint`/`typecheck`/`build`) and existing PDF export (`docs/tools/export-pdf.py`).
    - `3.3 Test Data and Fixtures` — Concise reference to `BOOYAH-47` shared contract fixtures (`pa5-shared-data-contract-v0.1.json`), approved demo seeds, and isolated synthetic DB prerequisites without duplicating `BOOYAH-47` migration procedures.
 4. **Test Schedule and Responsibilities:**
    - `4.1 Test Schedule` — PA5 milestone timeline (12–17 Dec 2026 ICT) integrating necessary upstream dependencies (`BOOYAH-47`–`BOOYAH-51`) into rolling and integrated QA milestones (`BOOYAH-52`–`BOOYAH-53`).
@@ -81,7 +81,7 @@ Preserve all template worksheets and columns verbatim while adding only minimal 
 
 ### D5 — Lean Deliverable Export & Existing Tooling
 
-- Produce only `docs/test/TestPlan.md` (UTF-8, LF, English, immediate `Performed by / Reviewed by / Edited by` attribution after every heading) and `docs/test/TestPlan.pdf` via existing `docs/management/pa3/export-pdf.py`.
+- Produce only `docs/test/TestPlan.md` (UTF-8, LF, English, immediate `Performed by / Reviewed by / Edited by` attribution after every heading) and `docs/test/TestPlan.pdf` via existing `docs/tools/export-pdf.py`.
 - Verify visually with existing `pdfinfo`/`pdftoppm` and `git diff --check` during Apply without creating permanent `check.py`, PNGs, SHA-256 verification docs, or modifying `docs/README.md`.
 
 ## Risks / Trade-offs

@@ -1,11 +1,26 @@
 # Project Documentation
 
+The folders below group editable documents by purpose. Phase folders keep assignment-specific records separate; use the PA5 links for the final product.
+
+| Folder | Contents |
+| --- | --- |
+| `requirements/` | Vision and requirements, including historical PA1 sources |
+| `analysis-and-design/use-cases/` | Use-case specifications, prototypes and fixtures |
+| `analysis-and-design/pa4/`, `analysis-and-design/pa5/` | Architecture reports and their local image assets |
+| `management/pa3/`, `management/pa4/`, `management/pa5/` | Phase-specific changes, reports and handoffs |
+| `management/pa5/plans/` | Supporting implementation plans; not final submitted reports |
+| `test/` | QA reports, verification evidence and stable shared fixtures |
+| `ai-log/` | Historical AI usage records |
+| `tools/` | Shared documentation tooling, including `export-pdf.py` |
+
+The PA3 and PA4 change ledgers are distinct records under their respective `management/` phase folders.
+
 ## PA5 demo and submission review
 
 - [Final product and use cases](management/pa5/PA5-Product.md) · [PDF](management/pa5/PA5-Product.pdf). Use these workflows and the PA5 architecture for current behavior. Earlier implementation labels describe the builds reviewed in those assignments.
 - [Reflective Report](management/pa5/ReflectiveReport.md) · [PDF](management/pa5/ReflectiveReport.pdf) and [AI Usage Report](management/pa5/AIUsageReport.md) · [PDF](management/pa5/AIUsageReport.pdf).
 - [Test Report](test/TestReport.md) · [PDF](test/TestReport.pdf) · [workbook](test/TestReport.xlsx).
-- [Technical overview and C4 diagrams](analysis-and-design/PA5-Architecture.md) · [PDF](analysis-and-design/PA5-Architecture.pdf) for the demo.
+- [Technical overview and C4 diagrams](analysis-and-design/pa5/PA5-Architecture.md) · [PDF](analysis-and-design/pa5/PA5-Architecture.pdf) for the demo.
 - [PA1–PA5 document review](management/pa5/PA5-Inventory.md) · [PDF](management/pa5/PA5-Inventory.pdf) · [file inventory](management/pa5/PA5-Inventory.csv) for packaging.
 - [Test Plan](test/TestPlan.md) · [PDF](test/TestPlan.pdf) and [Test Cases](test/TestCases.md) · [PDF](test/TestCases.pdf) · [workbook](test/TestCases.xlsx).
 - [AI usage log index](ai-log/README.md) for existing records by assignment.
@@ -56,23 +71,23 @@ The PA3 package remains the historical baseline. The Use-Case Model, F02, F03/F0
 
 ### PA4 Section A — BOOYAH-34
 
-- Single PA4 change ledger: [Markdown](pa4/Changes.md), [PDF](pa4/Changes.pdf)
+- Single PA4 change ledger: [Markdown](management/pa4/Changes.md), [PDF](management/pa4/Changes.pdf)
 - [Use-case source and QA handoff](test/booyah-34/README.md)
-- The PA3 [shared change ledger](Changes.md) and [PDF](Changes.pdf) remain unchanged; include `docs/pa4/Changes.md` as the one PA4 change ledger.
+- The PA3 [shared change ledger](management/pa3/Changes.md) and [PDF](management/pa3/Changes.pdf) remain unchanged; include `docs/management/pa4/Changes.md` as the one PA4 change ledger.
 
 ## PA4 technology and system context
 
-- [Technology Stack and System Context](analysis-and-design/Technology-System-Context.md), [PDF](analysis-and-design/Technology-System-Context.pdf), [verification record](test/pa4-system-context/README.md)
+- [Technology Stack and System Context](analysis-and-design/pa4/Technology-System-Context.md), [PDF](analysis-and-design/pa4/Technology-System-Context.pdf), [verification record](test/pa4-system-context/README.md)
 
 ## PA4 containers, components and deployment
 
-- [Containers and Deployment (BOOYAH-36)](analysis-and-design/Containers-and-Deployment.md), [PDF](analysis-and-design/Containers-and-Deployment.pdf)
-- [Frontend and Backend Components (BOOYAH-37)](analysis-and-design/Frontend-Backend-Components.md), [PDF](analysis-and-design/Frontend-Backend-Components.pdf)
+- [Containers and Deployment (BOOYAH-36)](analysis-and-design/pa4/Containers-and-Deployment.md), [PDF](analysis-and-design/pa4/Containers-and-Deployment.pdf)
+- [Frontend and Backend Components (BOOYAH-37)](analysis-and-design/pa4/Frontend-Backend-Components.md), [PDF](analysis-and-design/pa4/Frontend-Backend-Components.pdf)
 - [PA4 architecture verification record](test/pa4-architecture/README.md)
 
 ## PA3 shared change record
 
-- Canonical A/B ledger: [Changes.md](Changes.md), [Changes.pdf](Changes.pdf), [source mapping and verification](test/pa3-shared-changes/README.md). Integrates BOOYAH-23/26/27; reviewed by Group 09 (21 November 2026).
+- Canonical A/B ledger: [Changes.md](management/pa3/Changes.md), [Changes.pdf](management/pa3/Changes.pdf), [source mapping and verification](test/pa3-shared-changes/README.md). Integrates BOOYAH-23/26/27; reviewed by Group 09 (21 November 2026).
 
 ## PA5 standalone note normalization — BOOYAH-50
 
@@ -85,4 +100,4 @@ The standalone evaluation isolates draft preparation. The [integrated runtime](.
 
 ## PA5 architecture and contribution evidence
 
-- [Admin, audit and location guide integration](analysis-and-design/PA5-Admin-Guides.md) and [PDF](analysis-and-design/PA5-Admin-Guides.pdf)
+- [Admin, audit and location guide integration](analysis-and-design/pa5/PA5-Admin-Guides.md) and [PDF](analysis-and-design/pa5/PA5-Admin-Guides.pdf)

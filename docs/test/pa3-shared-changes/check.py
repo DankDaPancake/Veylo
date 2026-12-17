@@ -6,7 +6,7 @@ import subprocess
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[3]
-source = ROOT / 'docs/Changes.md'
+source = ROOT / 'docs/management/pa3/Changes.md'
 text = source.read_text(encoding='utf-8')
 evidence = Path(__file__).with_name('README.md').read_text(encoding='utf-8')
 expected = {f'A{n:02}' for n in range(1, 17)} | {f'B{n:02}' for n in range(1, 6)} | {f'B26-{n:02}' for n in range(1, 20)}
@@ -30,7 +30,10 @@ for prefix, path in [('A', 'docs/management/pa3/ProjectPlan-Changes.md'), ('B', 
     original = fragment.split('\n**Canonical ledger pointer (21 November 2026):**')[0]
     digest = re.search(rf'^\| {label} \| `([a-f0-9]{{64}})`', evidence, re.M)[1]
     assert hashlib.sha256(original.encode()).hexdigest() == digest, path
-    assert 'Canonical ledger pointer' in fragment and '../../Changes.md' in fragment and '../../Changes.pdf' in fragment
+    assert 'Canonical ledger pointer' in fragment
+    pointer = fragment.split('**Canonical ledger pointer (21 November 2026):**', 1)[1]
+    destinations = {(ROOT / path).parent.joinpath(unquote(target.split('#', 1)[0])).resolve() for target in re.findall(r'\]\(([^)]+)\)', pointer) if not target.startswith('http')}
+    assert source.resolve() in destinations and source.with_suffix('.pdf').resolve() in destinations
     for line in fragment.splitlines():
         if not re.match(rf'^\| {prefix}\d{{2}} \|', line):
             continue
@@ -72,7 +75,11 @@ assert len(re.findall(r'^\| \*\*N\d{2}\*\*', vtext, re.M)) == 18
 # Input hashes pinned before integration: product documents must remain untouched.
 for label, path in [('Compared ProjectPlan', ROOT / 'docs/management/ProjectPlan.md'), ('Compared Vision candidate', vision)]:
     digest = re.search(rf'^\| {label} \| `([a-f0-9]{{64}})`', evidence, re.M)[1]
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, path
+    content = path.read_text()
+    if label == 'Compared ProjectPlan':
+        # Normalize only the ledger link relocated by the docs layout cleanup.
+        content = content.replace('](pa3/Changes.md)', '](../Changes.md)')
+    assert hashlib.sha256(content.encode()).hexdigest() == digest, path
 pdf = source.with_suffix('.pdf')
 assert pdf.read_bytes().startswith(b'%PDF-')
 pdftext = subprocess.check_output(['pdftotext', str(pdf), '-'], text=True)
@@ -80,5 +87,5 @@ for key in expected:
     assert re.search(rf'\b{key}\b', pdftext), key
 assert 'A. Project Plan' in pdftext and 'B. Vision Document' in pdftext
 index = (ROOT / 'docs/README.md').read_text()
-assert '(Changes.md)' in index and '(Changes.pdf)' in index and 'UC-F01-Access.md' in index
-print('PASS: 40 unique rows, 22 source units, fragment coverage, immediate attribution, local links+anchors, 32 FR + 18 NFR inventory, PDF entry IDs, and docs/README links verified (human review status recorded in docs/Changes.md and PR #23).')
+assert '(management/pa3/Changes.md)' in index and '(management/pa3/Changes.pdf)' in index and 'UC-F01-Access.md' in index
+print('PASS: 40 unique rows, 22 source units, fragment coverage, immediate attribution, local links+anchors, 32 FR + 18 NFR inventory, PDF entry IDs, and docs/README links verified (human review status recorded in docs/management/pa3/Changes.md and PR #23).')

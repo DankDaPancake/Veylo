@@ -4,7 +4,7 @@
 **Application Name:** Veylo (Last-Mile Delivery Management & Crowdsourced Location Intelligence)\
 **Target Milestone:** PA2 to PA5 (PA3 foundation, November 2026)\
 **Spec Framework:** OpenSpec (`@fission-ai/openspec`)\
-**Status:** Foundation scope approved by Kiệt; independent peer review pending
+**Status:** Foundation scope approved by Kiệt. PA5 provider alignment follows the approvals recorded in `docs/ai-log/PA5/Yelgsef.md`; human review, approval and acceptance of this closeout were confirmed by the requester on 17 December 2026.
 
 ---
 
@@ -49,7 +49,7 @@
 - Data Exchange: Standardized JSON payloads adhering to OpenAPI 3.0 conventions.
 
 3.3. **AI Pipeline Integration:**
-- LLM Integration: A verified free/local provider, still to be selected, for unstructured delivery-note normalization (extracting parking tips, access codes, entry gates, and building caveats).
+- LLM Integration: OpenRouter with Gemma (`google/gemma-4-31b-it:free` and the team-approved `:floor` fallback), for unstructured delivery-note normalization (extracting parking tips, access codes, entry gates, and building caveats).
 - Guardrails: Strict JSON schema enforcement, sanitization against prompt injection, and manual fallback preserving source notes and uncertainty.
 
 ---

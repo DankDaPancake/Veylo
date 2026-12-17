@@ -127,6 +127,19 @@ The system SHALL require explicit Hub Dispatcher action to edit, reject with a m
 - **THEN** the system rejects the mutation with HTTP 409
 - **AND** the UI preserves unsaved local edits while loading the latest server revision for side-by-side comparison, keeping the conflict alert and retry control if reload fails
 
+#### Scenario: Fresh queue revisions and editor fields remain paired
+
+- **WHEN** preparation, manual creation or saving returns an older draft payload than the subsequent queue refresh
+- **THEN** the editor uses guidance, uncertainty and revision from the same refreshed draft rather than pairing old fields with the new revision
+- **AND** a title-only save omits unchanged guidance and uncertainty so it cannot overwrite a concurrent update
+- **AND** a missing draft or failed refresh does not replace the current editor with unrelated or stale fields
+
+#### Scenario: Cancel or rejection editing invalidates a late preparation
+
+- **WHEN** a Dispatcher cancels preparation, switches draft, starts manual drafting, opens rejection or edits an open rejection reason while preparation is in flight
+- **THEN** late preparation or queue responses do not overwrite the active editor, selected draft or rejection reason
+- **AND** these client controls do not claim to undo a private draft already persisted by the server
+
 ### Requirement: Active role, hub authorization, and audit hook enforcement
 
 The system SHALL authorize every F06 route using active session role and hub membership, denying Administrators, inactive, hub-less, and cross-hub callers. Approved publications MUST enforce an atomic publication and `guide-publication` audit boundary so an audit failure rolls back or blocks publication rather than leaving an unaudited guide.
