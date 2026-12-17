@@ -61,7 +61,7 @@ Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pendin
 - [x] Use the [v0.1.1 fixture](../../test/pa5-fixtures/pa5-shared-data-contract-v0.1.json) as the expected-results source. Map logical hub A to the PA4 scenario hub `hub-pa4-a` (code `pa4-a`) and B to the existing isolation hub resolved by code `hub-b`. Reuse matching scoped identities by stable ID or known fixture email. Keep hubless Admin and inactive cases distinct. Reject unexpected identity, role or hub mismatches. Resolve test-only data from the seed manifest, never assume JSON aliases are actual database IDs.
 - [x] Seed three notes, three preparation outcomes, two private AI drafts, a rejected draft and a separate approved synthetic source for the current guide. The approved draft must be distinct from the two unreviewed candidates. Use the fixture's existing publication identity and synthetic event time. Keep the timeout draft absent until a separate manual action. Do not manufacture PA4 history. Keep unrelated legacy missing outcomes as test projections.
 - [x] **2.2 · Đăng · 1h estimated.** Ran both [local database checks](../../test/pa5-fixtures/PA5-storage-verification.md) and verified all 89 compared PA4 rows. Used the handoff's SQL integration fixture option for the Attempt and StartReceipt. HTTP coverage remains open.
-- [ ] **3.1 · Đăng · 1h estimated.** Compare durable F06 results after server restart with the shared scenarios. Verify role-specific navigation only for integrated routes. Keep the existing Dispatcher report link. Supply Hải with tested SHA, migration list, sanitized checks, actual results, fixture mapping and remaining gaps. These estimates come from T02 and exclude review, waits and rework. Exercise transfer and retry with valid synthetic Order, Stop, Attempt and proof fixtures.
+- [x] **3.1 · Đăng · 1h estimated.** See the [17 December ICT integration closeout](Dang-PA5-Integration-Handoff.md#booyah-47-storage-navigation-and-f07-alignment) for F07 mapping, F06 restart readback, role-specific entry points and QA evidence by tested SHA. For integrated transfer and retry checks, use valid synthetic Order, Stop, Attempt and proof fixtures and record results with the corresponding feature and QA evidence. These estimates come from T02 and exclude review, waits and rework.
 
 **Recovery.** Before upgrade retain the disposable baseline and its manifest. Roll back failed business transactions. On migration or replay failure preserve the evidence, restore the isolated baseline and retry on a fresh copy. Never delete shared history or reset an existing team database. Rollout to shared environments requires its own authorization, backup and recovery procedure.
 
@@ -79,6 +79,8 @@ Before any integration mutations, count only the new scenario records by manifes
 
 ## 5. Required evidence before closeout
 Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Pending. Edited by: Codex.
+
+The status column captures the storage proposal stage. See the [Task 3.1 integration closeout](Dang-PA5-Integration-Handoff.md#booyah-47-storage-navigation-and-f07-alignment) for the later evidence and the limits of the live provider coverage.
 
 | Gate | Expected observation | Current status |
 | --- | --- | --- |
