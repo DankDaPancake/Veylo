@@ -154,3 +154,21 @@ test("resolves historical workload with redispatch and order creation evidence",
   const progress = report({ to: "2026-12-21" }, { shifts: [shift] }).shifts[0];
   assert.deepEqual([progress.worked, progress.assigned, progress.unknown, progress.rate], [1, 2, 0, 50]);
 });
+
+test("omits a Rider with no counted activity in the date range", () => {
+  const reversed = {
+    ...failure,
+    finishedAt: new Date("2026-12-20T16:59:59Z"),
+  };
+  const result = report({}, { scopedAttempts: [reversed], orderHistory: [reversed], shifts: [] });
+  assert.equal(result.attempts.failed, 0);
+  assert.equal(result.orders.total, 0);
+  assert.deepEqual(result.riders, []);
+});
+
+test("keeps a Rider whose only activity is an outcome with a missing finish", () => {
+  const incomplete = { ...failure, finishedAt: null };
+  const result = report({}, { scopedAttempts: [incomplete], orderHistory: [incomplete], shifts: [] });
+  assert.deepEqual(result.riders.map(rider => [rider.id, rider.attempts.missingOutcome]), [[failure.riderId, 1]]);
+  assert.equal(result.riders[0].attempts.successRate, null);
+});

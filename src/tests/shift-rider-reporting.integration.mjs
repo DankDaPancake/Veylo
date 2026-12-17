@@ -225,6 +225,8 @@ test("UC19 on a seeded app and real PostgreSQL", async (t) => {
     assert.equal(metric(body, "Failed"), "0");
     assert.equal(metric(body, "Attempt success"), nullRate);
     assert.ok(body.replaceAll("<!-- -->", "").includes("1 recorded outcomes have no usable finish time."));
+    assert.ok(body.includes("<th scope=\"col\">Missing finish</th>"));
+    assert.match(body, /Fixture Rider One<\/th><td>0<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td>/);
   });
 
   await t.test("invalid and empty filters have different states", async () => {
@@ -255,16 +257,21 @@ test("UC19 on a seeded app and real PostgreSQL", async (t) => {
     }
   });
 
+  async function browserPage(browser) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.addCookies(cookie.split("; ").map(item => ({
+      name: item.slice(0, item.indexOf("=")), value: item.slice(item.indexOf("=") + 1), url: origin,
+    })));
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    return page;
+  }
+
   await t.test("a real browser reaches the report from monitoring and applies the date filter", async () => {
     const { chromium } = await import("playwright-core");
-    const browser = await chromium.launch({ channel: "msedge", headless: true });
+    const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, headless: true });
     try {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-      await context.addCookies(cookie.split("; ").map(item => ({
-        name: item.slice(0, item.indexOf("=")), value: item.slice(item.indexOf("=") + 1), url: origin,
-      })));
-      const page = await context.newPage();
-      page.setDefaultTimeout(8000);
+      const page = await browserPage(browser);
       await page.goto(origin + "/dispatch");
       await page.getByRole("link", { name: "Shift and rider reports" }).click();
       await page.getByRole("heading", { name: "Shift and rider reports" }).waitFor();
@@ -288,30 +295,51 @@ test("UC19 on a seeded app and real PostgreSQL", async (t) => {
     }
   });
 
-  await t.test("a stalled report read preserves filters and recovers on retry", async () => {
+  await t.test("a stalled report preserves the form and both browser actions reload the same scope", async () => {
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, headless: true });
     const query = path({ shift: first.id, rider: firstRider.id });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let release;
-      let acquired;
-      const gate = new Promise(resolve => { release = resolve; });
-      const locked = new Promise(resolve => { acquired = resolve; });
-      const transaction = db.$transaction(async tx => {
-        await tx.$executeRaw`LOCK TABLE "DeliveryAttempt" IN ACCESS EXCLUSIVE MODE`;
-        acquired();
-        await gate;
-      }, { timeout: 15000 });
-      await Promise.race([locked, transaction]);
-      const timer = setTimeout(release, 6500);
-      try {
-        const body = await html(query);
-        assert.ok(body.includes("The report could not load."), "A timed-out read should be retryable");
-        assert.ok(body.includes(first.id) && body.includes(firstRider.id), "The retry preserves shift and rider");
-      } finally {
-        clearTimeout(timer);
-        release();
-        await transaction;
+    try {
+      const page = await browserPage(browser);
+      for (const action of ["Retry using the same filters", "Apply filters"]) {
+        let release;
+        let acquired;
+        const gate = new Promise(resolve => { release = resolve; });
+        const locked = new Promise(resolve => { acquired = resolve; });
+        const transaction = db.$transaction(async tx => {
+          await tx.$executeRaw`LOCK TABLE "DeliveryAttempt" IN ACCESS EXCLUSIVE MODE`;
+          acquired();
+          await gate;
+        }, { timeout: 15000 });
+        await Promise.race([locked, transaction]);
+        const timer = setTimeout(release, 6500);
+        try {
+          await page.goto(origin + query);
+          await page.getByRole("alert").filter({ hasText: "The report could not load." }).waitFor();
+          assert.equal(await page.getByLabel("From").inputValue(), params.from);
+          assert.equal(await page.getByLabel("Through").inputValue(), params.to);
+          assert.equal(await page.locator('select[name=shift]').inputValue(), first.id, "Preserved visible shift");
+          assert.equal(await page.locator('select[name=rider]').inputValue(), firstRider.id, "Preserved visible Rider");
+        } finally {
+          clearTimeout(timer);
+          release();
+          await transaction;
+        }
+        const control = page.getByRole(action === "Apply filters" ? "button" : "link", { name: action });
+        const [response] = await Promise.all([
+          page.waitForResponse(r => r.request().isNavigationRequest() && new URL(r.url()).pathname === route),
+          control.click(),
+        ]);
+        assert.equal(response.status(), 200);
+        assert.equal(new URL(response.url()).searchParams.get("shift"), first.id);
+        assert.equal(new URL(response.url()).searchParams.get("rider"), firstRider.id);
+        const orders = page.getByRole("region", { name: "Order outcomes" });
+        await orders.waitFor();
+        assert.match(await orders.innerText(), /Delivered\s+1/);
+        assert.ok((await page.locator("p").filter({ hasText: /^Scope:/ }).textContent()).includes(first.id));
       }
-      assert.equal(metric(await html(query), "Delivered"), "1");
+    } finally {
+      await browser.close();
     }
   });
 
