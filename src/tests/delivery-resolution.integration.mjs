@@ -226,4 +226,60 @@ test("UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed 
       assert.equal(await db.shiftStop.count({ where: { orderId: order.id, releasedAt: null } }), 0);
     },
   );
+
+  for (const first of ["redispatch", "edit"]) {
+    await t.test(`concurrent capacity change: ${first} acquires the shift first`, async () => {
+      const source = shiftIds[0];
+      const target = id + "-" + first;
+      const incoming = randomUUID();
+      const resident = randomUUID();
+      shiftIds.push(target);
+      orderIds.push(incoming, resident);
+      await db.shift.create({ data: { ...shift, id: target, capacityKg: "10", version: 1 } });
+      for (const [orderId, shiftId] of [[incoming, source], [resident, target]]) {
+        await db.order.create({ data: { ...seeded, id: orderId, order_code: orderId,
+          normalized_code: orderId, weight_kg: "4", version: 1 } });
+        await db.shiftStop.create({ data: { id: orderId, orderId, shiftId, sequence: orderIds.length } });
+      }
+      const attempt = await start(incoming);
+      assert.equal((await event(attempt, "failure", { reason: "UNSAFE_ACCESS", comment: "Obstruction" })).status, 200);
+      const actions = {
+        edit: () => response("/api/orders/" + resident, dispatcher, { method: "PATCH",
+          headers: { "content-type": "application/json" }, body: JSON.stringify({ weight_kg: "7", version: 1 }) }),
+        redispatch: () => post("/api/dispatch/resolutions/" + attempt, dispatcher, {
+          confirmed: true, decision: "REDISPATCH", destinationId: target, expectedVersion: 1 }),
+      };
+      const second = first === "edit" ? "redispatch" : "edit";
+      const requests = [];
+      try {
+        await db.$transaction(async (tx) => {
+          const [{ pid }] = await tx.$queryRaw`SELECT pg_backend_pid() AS pid FROM "Shift" WHERE id=${target} FOR UPDATE`;
+          for (const action of [first, second]) {
+            requests.push(actions[action]());
+            // Prove both API transactions are queued on this lock before releasing it.
+            const deadline = Date.now() + 3000;
+            for (;;) {
+              await tx.$executeRaw`SELECT pg_stat_clear_snapshot()`;
+              const [{ total }] = await tx.$queryRaw`
+                WITH RECURSIVE waiters(pid) AS (
+                  VALUES (${pid}::int)
+                  UNION SELECT a.pid FROM pg_stat_activity a JOIN waiters w ON w.pid = ANY(pg_blocking_pids(a.pid))
+                ) SELECT (count(*) - 1)::int AS total FROM waiters`;
+              if (total >= requests.length) break;
+              assert.ok(Date.now() < deadline, action + " did not wait for the destination shift");
+              await new Promise((done) => setTimeout(done, 20));
+            }
+          }
+        }, { timeout: 10000 });
+      } finally {
+        await Promise.allSettled(requests);
+      }
+      const statuses = (await Promise.all(requests)).map((r) => r.status);
+      assert.deepEqual(statuses, first === "redispatch" ? [200, 400] : [200, 409]);
+      const { _sum } = await db.order.aggregate({ where: { stops: { some: { shiftId: target, releasedAt: null } } },
+        _sum: { weight_kg: true } });
+      assert.equal(_sum.weight_kg.toString(), first === "redispatch" ? "8" : "7");
+      assert.equal((await db.shift.findUniqueOrThrow({ where: { id: target } })).version, 2);
+    });
+  }
 });

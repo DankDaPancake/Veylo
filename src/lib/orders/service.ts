@@ -63,6 +63,23 @@ export async function editOrder(hubId: string, id: string, value: unknown) {
     if (!saved) throw new OrderError(404, "NOT_FOUND");
     const current = Object.fromEntries(editableFields.map((field) => [field, saved[field as keyof typeof saved]]));
     const data = validateOrder({ ...current, order_code: saved.order_code, weight_kg: saved.weight_kg.toString(), window_start: localInput(saved.window_start), window_end: localInput(saved.window_end), ...changes });
+    if (!saved.weight_kg.equals(data.weight_kg)) {
+      // Share the shift lock with redispatch. Read the load after acquiring it so a
+      // concurrent change that just committed is visible under Read Committed.
+      const [shift] = await tx.$queryRaw<{ id: string; capacityKg: Prisma.Decimal }[]>`
+        SELECT h.id, h."capacityKg" FROM "Shift" h JOIN "ShiftStop" s ON s."shiftId" = h.id
+        WHERE s."orderId" = ${id} AND s."releasedAt" IS NULL AND h."hubId" = ${hubId} FOR UPDATE OF h`;
+      if (shift) {
+        const others = await tx.order.aggregate({
+          where: { id: { not: id }, stops: { some: { shiftId: shift.id, releasedAt: null } } },
+          _sum: { weight_kg: true },
+        });
+        if (shift.capacityKg.minus(others._sum.weight_kg ?? 0).lt(data.weight_kg)) {
+          throw new OrderError(400, "VALIDATION_ERROR", [{ field: "weight_kg", message: "Weight exceeds the remaining shift capacity" }]);
+        }
+        await tx.shift.update({ where: { id: shift.id }, data: { version: { increment: 1 } } });
+      }
+    }
     const result = await tx.order.updateMany({
       where: { id, hubId, version, status: "NEW" },
       data: { ...data, version: { increment: 1 } },

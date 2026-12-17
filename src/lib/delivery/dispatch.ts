@@ -30,7 +30,11 @@ export function monitoring(hubId: string) {
         orderBy: { sequence: "asc" },
         include: {
           order: { select: { order_code: true, status: true } },
-          attempts: { orderBy: { startedAt: "desc" }, take: 1, select: { state: true } },
+          attempts: {
+            orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+            take: 1,
+            select: { state: true, resolution: { select: { decision: true } } },
+          },
         },
       },
     },
