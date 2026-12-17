@@ -39,4 +39,10 @@ Chrome exercised the actual Rider UI at 360 × 800 and the Dispatcher UI in a se
 
 [Rider success with photo preview](rider-proof-360x800.png) · [Rider pre-arrival failure](rider-failure-360x800.png) · [Dispatcher history after closure](dispatcher-history.png)
 
+### PR #26 review regressions
+
+The HTTP/PostgreSQL suite now includes two tests that hold the destination shift lock and queue a real weight edit and redispatch in each order. The first request succeeds. The other receives a field validation error for excess weight or a conflict for a stale destination. Persisted loads were 8 kg and 7 kg respectively in the 10 kg test shift.
+
+On the 360 × 800 Rider screen, Start, confirm Abort, then press Start once on the same page. The new attempt has a different ID. On Delivery monitoring, an empty published shift has its own message. After redispatch or closure of the last outstanding failure, the pending count clears and the old row remains. Chrome also exercised Retry after a monitoring read was interrupted on an isolated database. Attempt and resolution counts were identical before and after recovery.
+
 The feature is ready for review by Lý Huỳnh Minh Đăng. Integration into dev and the T11/T12 handoff follow team review.

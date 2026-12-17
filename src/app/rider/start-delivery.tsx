@@ -49,8 +49,8 @@ export function StartDelivery({ shiftId, stopId, shiftVersion, stopVersion, elig
       }
       if (!response.ok) throw new Error("Start unavailable");
       const { attempt }: { attempt: Attempt } = await response.json();
+      operation.current = null;
       if (attempt.state !== "STARTED" && attempt.state !== "ARRIVED") {
-        operation.current = null;
         setError(`The previous attempt has ended (${attempt.state.toLowerCase()}).`);
       }
       startTransition(() => router.refresh());
