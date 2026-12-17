@@ -1,0 +1,67 @@
+div:has(> main > .report) { max-width: 72rem; }
+
+.report { padding-block: 8px; }
+
+.back { display: inline-block; margin-block: 4px 14px; color: #006b55; text-decoration: underline; }
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  background: #f8fcff;
+  border-radius: 14px;
+}
+
+.filters label { display: grid; min-width: 0; gap: 5px; font-size: .875rem; font-weight: 650; }
+.filters input, .filters select, .filters button {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #a8bfb7;
+  border-radius: 8px;
+  background: white;
+  color: #142531;
+}
+.filters button { background: #006b55; border-color: #006b55; color: white; font-weight: 650; cursor: pointer; }
+.filters button:hover { background: #005441; }
+
+.scope, .note { color: #435763; font-size: .875rem; }
+.scope { margin-bottom: 10px; }
+.notice {
+  border-left: 3px solid #8d5815;
+  border-radius: 5px;
+  background: #fff6e4;
+  padding: 10px 12px;
+  margin-block: 10px;
+}
+.notice a { text-decoration: underline; }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 12px; }
+.card {
+  border: 1px solid white;
+  border-radius: 14px;
+  padding: 16px;
+  background: #f8fcff;
+  box-shadow: 0 6px 17px #22365312;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.card h2 { margin: 0 0 10px; }
+.card summary { cursor: pointer; font-weight: 650; }
+.metricList { display: grid; gap: 8px; margin-block: 10px; }
+.metricList div { display: flex; justify-content: space-between; gap: 12px; }
+.metricList dd, .table td { font-variant-numeric: tabular-nums; }
+.metricList dd { margin: 0; font-weight: 650; }
+
+.scroll { overflow-x: auto; }
+.table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+.table th, .table td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #d6e4e1; }
+.table th:last-child, .table td:last-child { padding-inline-end: 0; }
+.table small { display: block; color: #435763; font-weight: normal; }
+.definitions { list-style: disc; padding: 10px 0 0 20px; }
+.definitions li + li { margin-top: 5px; }
