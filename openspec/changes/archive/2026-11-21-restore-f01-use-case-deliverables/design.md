@@ -38,7 +38,7 @@ Compare FR-01-1–5 with the identified [Vision integration candidate](../../../
 
 ### Retain matching output; re-export only when needed
 
-If Markdown is unchanged and text/image correspondence checks pass, retain the supplied PDF. If headings, description labels, attribution or image placement need correction, regenerate the PDF using the existing `docs/management/pa3/export-pdf.py` and installed MarkdownIt/WeasyPrint environment; do not add an exporter or dependency. Record the revised PDF as a new export rather than claiming its hash equals the original. A4/page count may differ after re-export; all four UCs and 18 screens must remain readable.
+If Markdown is unchanged and text/image correspondence checks pass, retain the supplied PDF. If headings, description labels, attribution or image placement need correction, regenerate the PDF using the existing `docs/tools/export-pdf.py` and installed MarkdownIt/WeasyPrint environment; do not add an exporter or dependency. Record the revised PDF as a new export rather than claiming its hash equals the original. A4/page count may differ after re-export; all four UCs and 18 screens must remain readable.
 
 Check source/local PNG hashes and dimensions, all relative links/anchors, section attribution, eight-field/branch coverage, PDF text and image inventory. Visually inspect all 18 screen assets and every PDF page, including captions, cropping and image/flow association. A single minimal assert-based check under `docs/test/f01-deliverables/` should make file inventory, fields and local-link checks repeatable; avoid a new test framework. Update `docs/README.md` with links to the final pair. No application test/build is needed for unchanged application files.
 

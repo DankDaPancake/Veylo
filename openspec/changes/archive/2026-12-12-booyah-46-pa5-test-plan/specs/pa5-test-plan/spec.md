@@ -81,4 +81,4 @@ Provide a concise, verifiable PA5 planning contract for Veylo's Test Plan (`docs
 #### Scenario: Deliverables satisfy PA5 submission rules
 
 - **WHEN** `docs/test/TestPlan.md` and `docs/test/TestPlan.pdf` are generated
-- **THEN** both correspond in content, use English UTF-8/LF Markdown and legible A4 PDF formatting via `docs/management/pa3/export-pdf.py`, place immediate attribution below every section heading, and leave peer review truthfully pending until completed
+- **THEN** both correspond in content, use English UTF-8/LF Markdown and legible A4 PDF formatting via `docs/tools/export-pdf.py`, place immediate attribution below every section heading, and leave peer review truthfully pending until completed

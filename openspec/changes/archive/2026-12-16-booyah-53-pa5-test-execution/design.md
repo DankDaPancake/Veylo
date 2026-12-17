@@ -75,7 +75,7 @@ Independent verification against `src/prisma/migrations/20261213000100_pa5_share
 
 ### D5 — Verification, Parity & Handoff Hygiene
 
-- Re-export `TestCases.pdf` and export `TestReport.pdf` via `docs/management/pa3/export-pdf.py` using a temporary WeasyPrint venv (`/tmp/veylo-pa5-docs-venv`), verify page counts with `pdfinfo`, and visually inspect rasterized pages via `pdftoppm`.
+- Re-export `TestCases.pdf` and export `TestReport.pdf` via `docs/tools/export-pdf.py` using a temporary WeasyPrint venv (`/tmp/veylo-pa5-docs-venv`), verify page counts with `pdfinfo`, and visually inspect rasterized pages via `pdftoppm`.
 - Run programmatic Python checks verifying 100% XLSX-to-MD cell parity for both `TestCases` and `TestReport`, strict arithmetic reconciliation (`8` features, `13` groups = `94` cases, zero blank `F:I`, zero double-counting), UTF-8/LF, immediate per-heading attribution, zero broken relative links, zero workstation paths, and `git status --short src/` empty.
 - Keep OpenSpec sync/archive, commit, push, PR creation (reviewer: `DankDaPancake`), Jira `BOOYAH-53` handoff comment, and closure of Issues `#51`/`#54`/`#55` as explicit subsequent workflow steps outside implementation apply.
 

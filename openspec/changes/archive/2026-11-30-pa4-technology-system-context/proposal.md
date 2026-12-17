@@ -22,6 +22,6 @@ None. Existing application capability specs remain unchanged.
 
 ## Impact
 
-Expected outputs: `docs/analysis-and-design/Technology-System-Context.md`, matching `.pdf`, `docs/analysis-and-design/assets/system-context.png`, `docs/test/pa4-system-context/README.md` and one small document checker, plus documentation-index and factual PA4 AI-log updates. Reuse the existing PDF exporter; no production dependency or schema changes.
+Expected outputs: `docs/analysis-and-design/pa4/Technology-System-Context.md`, matching `.pdf`, `docs/analysis-and-design/pa4/assets/system-context.png`, `docs/test/pa4-system-context/README.md` and one small document checker, plus documentation-index and factual PA4 AI-log updates. Reuse the existing PDF exporter; no production dependency or schema changes.
 
 The request supplies a review-ready target of 6 December 2026 at 16:00 ICT and submission deadline of 7 December 2026 at 15:30 ICT. The local PA4 handout was not found during planning; these are request-supplied constraints, not independently verified assignment quotations. Completion of this bounded documentation change does not certify the final PA4 package or human approval.

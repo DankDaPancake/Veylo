@@ -1,10 +1,10 @@
 # Sprint 5 AI usage report
-Performed by: Codex for Nguyễn Thành Trung. Reviewed by: pending. Edited by: Codex.
+Performed by: AI-assisted preparation for Nguyễn Thành Trung. Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 **Group 09 · Veylo · PA5 Section D · Sprints 1–5 · 17 December 2026**
 
 ## Team declaration
-Performed by: Group 09 (member accounts). Reviewed by: pending. Edited by: Codex.
+Performed by: Group 09 (member accounts). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 All five members used AI during the project. In PA1, Codex helped review the [proposal, team contract and sprint records](https://drive.google.com/file/d/1bxKeE8WFbdfWnU4mGyEXN_j9uFidyIKv/view). In PA2, we used ChatGPT GPT-5 for the Project Plan, Vision, setup checklist and weekly reports. From PA3 to PA5, we checked generated designs, code and tests against OpenSpec and the running application.
 
@@ -19,7 +19,7 @@ The table counts dated headings in each member’s files. A single task can have
 | Nguyễn Thành Trung | 101 | Project planning, recommendations and AI drafts | Checked the design against OpenSpec and evaluated draft accuracy. |
 
 ## 1. Thái Kiệt (`kiettheis0702`) — Delivery and reporting
-Performed by: Thái Kiệt (project work). Reviewed by: pending. Edited by: Codex.
+Performed by: Thái Kiệt (project work). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 - **Date range** · 6 November–12 December 2026
 - **Tool and model** · ChatGPT GPT-5 and OpenAI Codex
@@ -32,7 +32,7 @@ Performed by: Thái Kiệt (project work). Reviewed by: pending. Edited by: Code
 <!-- pagebreak -->
 
 ## 2. Lý Huỳnh Minh Đăng (`DankDaPancake`) — Storage and administration
-Performed by: Lý Huỳnh Minh Đăng (project work). Reviewed by: pending. Edited by: Codex.
+Performed by: Lý Huỳnh Minh Đăng (project work). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 - **Date range** · 25 October–16 December 2026
 - **Tool and model** · ChatGPT GPT-5, Codex, Gemini 4 Neon and OpenCode (GPT-6.2 Sol and GPT-6.3 Astra)
@@ -43,7 +43,7 @@ Performed by: Lý Huỳnh Minh Đăng (project work). Reviewed by: pending. Edit
 - **Source and limitations** · [Storage verification](../../test/pa5-fixtures/PA5-storage-verification.md) and [PA5 log](../../ai-log/PA5/DankDaPancake.md). The 14 December entry at 23:14 ICT identifies Astra’s review as automated.
 
 ## 3. Phạm Công Khánh (`Cee-Ka`) — Orders, shifts and guides
-Performed by: Phạm Công Khánh (project work). Reviewed by: pending. Edited by: Codex.
+Performed by: Phạm Công Khánh (project work). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 - **Date range** · 2 November–16 December 2026
 - **Tool and model** · ChatGPT GPT-5, Codex GPT-6 and Antigravity Gemini 4 Neon
@@ -54,7 +54,7 @@ Performed by: Phạm Công Khánh (project work). Reviewed by: pending. Edited b
 - **Source and limitations** · [PA5 log](../../ai-log/PA5/Cee-Ka.md). The browser check used simulated AI responses.
 
 ## 4. Trần Lê Hải (`thepenguinguy123`) — Design and testing
-Performed by: Trần Lê Hải (project work). Reviewed by: pending. Edited by: Codex.
+Performed by: Trần Lê Hải (project work). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 - **Date range** · 4 November–16 December 2026
 - **Tool and model** · ChatGPT GPT-5, Codex GPT-6 and Antigravity Gemini 4 Neon
@@ -67,7 +67,7 @@ Performed by: Trần Lê Hải (project work). Reviewed by: pending. Edited by: 
 <!-- pagebreak -->
 
 ## 5. Nguyễn Thành Trung (`Yelgsef`) — Planning and AI evaluation
-Performed by: Nguyễn Thành Trung (project work). Reviewed by: pending. Edited by: Codex.
+Performed by: Nguyễn Thành Trung (project work). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 - **Date range** · 5 November–17 December 2026
 - **Tool and model** · ChatGPT GPT-5, Codex GPT-6 and Antigravity Gemini 4 Neon
@@ -78,7 +78,7 @@ Performed by: Nguyễn Thành Trung (project work). Reviewed by: pending. Edited
 - **Source and limitations** · [PA5 log](../../ai-log/PA5/Yelgsef.md) and [evaluation results](../../test/booyah-50/evidence/Gemma-UC18.md). The [Test Report](../../test/TestReport.md) lists B006 separately from the 94 passing functional cases.
 
 ## 6. Historical and unassigned records
-Performed by: Codex (record consolidation). Reviewed by: pending. Edited by: Codex.
+Performed by: AI-assisted preparation (record consolidation). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 - **Date range** · 21 October–21 November 2026
 - **Tool and model** · Codex GPT-6.1 Sol, GPT-6 and Luna review agents
@@ -89,7 +89,7 @@ Performed by: Codex (record consolidation). Reviewed by: pending. Edited by: Cod
 - **Source and limitations** · The [PA1 history](../../ai-log/PA1/AI_LOG.md) includes cross-references. The [45 unassigned PA3 entries](../../ai-log/PA3/unassigned.md) lack a verified requester handle.
 
 ## 7. Detailed usage log inventory
-Performed by: Codex (record consolidation). Reviewed by: pending. Edited by: Codex.
+Performed by: AI-assisted preparation (record consolidation). Reviewed by: Phạm Công Khánh (Cee-Ka), prior document in PR #70; closeout accepted by requester (17 December 2026). Edited by: AI-assisted editing.
 
 | Records | Entries | Dates in 2026 | Work covered |
 | --- | ---: | --- | --- |

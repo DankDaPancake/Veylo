@@ -31,7 +31,7 @@ The current refresh was also checked against the same supplied handout. The earl
 | Actual OSM tile host and implemented Leaflet requests | `src/app/shifts/route-map.tsx`: `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
 | Local PostgreSQL declaration, not deployment evidence | `compose.yaml` (`postgres:18.7`) |
 | Whole-product roles, planned F05–F08, AI and navigation boundaries | `docs/requirements/VisionDocument.md` §§3.2, 4.2, 5.1, 5.3; `constitution.md` §§1, 3 |
-| Existing Markdown-to-PDF export contract | `docs/management/pa3/export-pdf.py` |
+| Existing Markdown-to-PDF export contract | `docs/tools/export-pdf.py` |
 
 Paths containing `**` denote route families, not literal filenames. F04 monitoring and existing published-guide reads do not establish complete F08 reporting or F06 contribution/review/publication. An order remains distinct from an individual attempt. Raw notes, draft guidance and published guidance are not conflated. OSM availability was not tested live; AI provider and navigation destination remain unselected.
 
@@ -44,16 +44,16 @@ python3 - <<'PYCODE'
 from pathlib import Path
 import json
 import re
-source = Path('docs/analysis-and-design/Technology-System-Context.md').read_text()
+source = Path('docs/analysis-and-design/pa4/Technology-System-Context.md').read_text()
 Path('/tmp/veylo-pa4-system-context.mmd').write_text(
     re.search(r'```mermaid\n(.*?)\n```', source, re.S).group(1) + '\n'
 )
 Path('/tmp/veylo-pa4-puppeteer.json').write_text(json.dumps({'args': ['--no-sandbox']}))
 PYCODE
-npx -y @mermaid-js/mermaid-cli@11.4.2 -i /tmp/veylo-pa4-system-context.mmd -o docs/analysis-and-design/assets/system-context.png -p /tmp/veylo-pa4-puppeteer.json -b white -s 2
-/tmp/veylo-pa4-docs-venv/bin/python docs/management/pa3/export-pdf.py docs/analysis-and-design/Technology-System-Context.md
-pdfinfo docs/analysis-and-design/Technology-System-Context.pdf
-pdftoppm -png -scale-to 1400 docs/analysis-and-design/Technology-System-Context.pdf /tmp/veylo-pa4-review
+npx -y @mermaid-js/mermaid-cli@11.4.2 -i /tmp/veylo-pa4-system-context.mmd -o docs/analysis-and-design/pa4/assets/system-context.png -p /tmp/veylo-pa4-puppeteer.json -b white -s 2
+/tmp/veylo-pa4-docs-venv/bin/python docs/tools/export-pdf.py docs/analysis-and-design/pa4/Technology-System-Context.md
+pdfinfo docs/analysis-and-design/pa4/Technology-System-Context.pdf
+pdftoppm -png -scale-to 1400 docs/analysis-and-design/pa4/Technology-System-Context.pdf /tmp/veylo-pa4-review
 python3 docs/test/pa4-system-context/check.py
 src/node_modules/.bin/openspec validate pa4-architecture-documentation --strict
 git diff --check
@@ -70,9 +70,9 @@ The stdlib document checker verifies the six inventory areas, three actors, sing
 
 | File | SHA-256 |
 | --- | --- |
-| `docs/analysis-and-design/Technology-System-Context.md` | 8590622ebb4063b7d5d9a0be1cc958f746c4b04cdce4ccd7cd4670dfed05b1eb |
-| `docs/analysis-and-design/assets/system-context.png` | 2382e67fc7c3d88e932ceb4b2c25754a19a0ac6105c2010d63b4b8103ea65438 |
-| `docs/analysis-and-design/Technology-System-Context.pdf` | 97464c1261baf528d447b2911d8484eee1a47c785e4459ad7804e9d93031b781 |
+| `docs/analysis-and-design/pa4/Technology-System-Context.md` | 8590622ebb4063b7d5d9a0be1cc958f746c4b04cdce4ccd7cd4670dfed05b1eb |
+| `docs/analysis-and-design/pa4/assets/system-context.png` | 2382e67fc7c3d88e932ceb4b2c25754a19a0ac6105c2010d63b4b8103ea65438 |
+| `docs/analysis-and-design/pa4/Technology-System-Context.pdf` | 97464c1261baf528d447b2911d8484eee1a47c785e4459ad7804e9d93031b781 |
 
 ## Historical user-confirmed document review — 30 November 2026
 
@@ -84,3 +84,14 @@ Nguyễn Thành Trung (Yelgsef) stated in chat that he had reviewed and agreed t
 ## Current review status — 1 December 2026
 
 PR #27 has changes requested by Cee-Ka on behalf of Trần Lê Hải. This correction addresses those requests locally; it does not assert their acceptance or resolve remote discussions. Every report heading credits Nguyễn Thành Trung / Codex (AI-assisted), separates the earlier owner's confirmation from independent peer review, and marks independent re-review approval pending. Final T12 integrated QA, Jira acceptance and submission approval remain pending.
+
+## Documentation relocation verification — 17 December 2026
+Performed by: AI-assisted file relocation and export verification for Phạm Công Khánh. Reviewed by: Pending for the layout change. Edited by: AI-assisted editing.
+
+The historical execution records above retain their original results. The following hashes identify the relocated files and regenerated PDFs after relative-link maintenance; they do not claim a new application test or human review. The checker uses this latest hash table for the current layout.
+
+| File | SHA-256 |
+| --- | --- |
+| `docs/analysis-and-design/pa4/Technology-System-Context.md` | c039ca67bfa6073f67af3b884e0c37b42bf26b705536e3d18cd8aa898d18659f |
+| `docs/analysis-and-design/pa4/Technology-System-Context.pdf` | 3000a67159672d806850c64e61e2e1146dfdd438cdd69a5e3543efb1921f3a99 |
+| `docs/analysis-and-design/pa4/assets/system-context.png` | 2382e67fc7c3d88e932ceb4b2c25754a19a0ac6105c2010d63b4b8103ea65438 |

@@ -1,6 +1,9 @@
 # Veylo — PA5 Test Summary & Defect Report (`BOOYAH-53`)
 Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). Reviewed by: pending Lý Huỳnh Minh Đăng (BOOYAH-53). Edited by: Trần Lê Hải (AI-assisted).
 
+**Review status reconciliation, 17 December 2026.** Phạm Công Khánh (`Cee-Ka`) approved [PR #68](https://github.com/DankDaPancake/Veylo/pull/68) at `ae2e7c8545a83eb308f26b183cc0ff351ab6d616`. Pending references below retain the earlier snapshot or the separately assigned reviewer; they do not negate this actual PR review. The requester confirmed all human review, approval and acceptance on 17 December 2026. This is requester-reported acceptance, not a new test run or newly supplied N09/N10/N11/N15 measurement. Workbook case data and defect dispositions are unchanged.
+
+
 - **Project:** Veylo (Velocity Flow) — Group 09 (BOOYAH), CS300 Introduction to Software Engineering
 - **Deliverable:** PA5 Test Report & Release Verification ([BOOYAH-53](https://thaikiet291006.atlassian.net/browse/BOOYAH-53) / `PA5-T08`)
 - **Workbook Counterpart:** [TestReport.xlsx](TestReport.xlsx) (`Test summary report` & `Bug report` worksheets preserving `test-report template-v1.1.xlsx`)
@@ -149,7 +152,7 @@ Performed by: Trần Lê Hải (thepenguinguy123) / Antigravity (AI-assisted). R
 
 | Item | Classification | Status & Action Required |
 | :--- | :--- | :--- |
-| **`D-06` (`GuidePreparation_outcome_check`)** | Known Design Limitation (Not a defect) | PostgreSQL constraint intentionally stores only `('timeout', 'invalid-json', 'quota-exhausted', 'unavailable')`, replaying other failures (`cancellation`, `invalid-input`, generic provider error) as `PROVIDER_ERROR` ([PA5-Admin-Guides.md](../analysis-and-design/PA5-Admin-Guides.md)). Satisfies `shared-data-contract/spec.md`; record in known limitations without altering `src/prisma/schema.prisma`. |
+| **`D-06` (`GuidePreparation_outcome_check`)** | Known Design Limitation (Not a defect) | PostgreSQL constraint intentionally stores only `('timeout', 'invalid-json', 'quota-exhausted', 'unavailable')`, replaying other failures (`cancellation`, `invalid-input`, generic provider error) as `PROVIDER_ERROR` ([PA5-Admin-Guides.md](../analysis-and-design/pa5/PA5-Admin-Guides.md)). Satisfies `shared-data-contract/spec.md`; record in known limitations without altering `src/prisma/schema.prisma`. |
 | **Windows PowerShell 7 `PSModulePath`** | Environment Caveat | PowerShell 7 strips inherited Windows PowerShell modules when `PSModulePath` omits `%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules`, affecting Windows NTFS `Get-Acl` verification ([PR64-windows-capture-verification.md](PR64-windows-capture-verification.md)). Does not affect Linux execution or production behavior. |
 | **`N09` & `N10` Human Validation** | Open Non-Functional Gate | `BOOYAH-50` Task `4.8` dual-human factual omission (`N09`) and human oracle unsupported-fact review (`N10`) await human annotation; never fabricated as complete. |
 | **`N11` & `N15` Human Gates** | Open Non-Functional Gate | Formal post-merge Dispatcher `N11` manual timing study and clean second-machine `N15` walkthrough await scheduled team verification. |

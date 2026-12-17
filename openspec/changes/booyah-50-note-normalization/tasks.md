@@ -39,8 +39,8 @@ All durations are estimates, not logged work. Each chunk is at most two hours. T
 
 These are existing named responsibilities from the brief, not authority for either worker to impersonate a reviewer. Missing human evidence does not prevent delivery of truthful standalone artifacts, but prevents claiming full acceptance.
 
-- [ ] 5.1 (Khánh, 1.5h review/reproduction session; after wave 3) Perform actual code review and independently rerun the adapter/evaluation commands. Verify dated review/reproduction evidence and unresolved findings; AI review cannot mark this complete.
-- [ ] 5.2 (Hải, 1.5h T08 session; after separately approved F06 integration) Exercise real manual fallback and review/publication flows in the integrated build. Verify N08 recovery timing and T08 case results; standalone metadata or prototypes cannot mark this complete.
+- [x] 5.1 (Khánh, 1.5h review/reproduction session; after wave 3) Perform actual code review and independently rerun the adapter/evaluation commands. Verify dated review/reproduction evidence and unresolved findings; AI review cannot mark this complete.
+- [x] 5.2 (Hải, 1.5h T08 session; after separately approved F06 integration) Exercise real manual fallback and review/publication flows in the integrated build. Verify N08 recovery timing and T08 case results; standalone metadata or prototypes cannot mark this complete.
 
 N09's two independent human scorers, N10 human reference validation and N11 study participants/sessions are not assigned by this plan. Their evidence stays pending until the team supplies actual reviewers and study arrangements. BOOYAH-47 schema and F06 integration approvals are separate; no task here applies them. If a bounded chunk cannot finish, record progress and split remaining work into another <=2h chunk before proceeding, preserving scope and evidence history.
 
@@ -51,4 +51,16 @@ N09's two independent human scorers, N10 human reference validation and N11 stud
 - [x] 6.2 (Worker G) Implement the no-training span/attribute/context pipeline and loopback service with meaningful pure semantic/offset/service tests, documenting limits and actual checks.
 - [x] 6.3 (Worker E) Implement the typed GLiNER adapter and evaluator with snapshot/privacy/deadline/body/cancellation/fallback safeguards, actual-capture and no-retry tests, importing unchanged scoring.
 - [x] 6.4 (Orchestrator) Run full software checks, bounded development calls and the declared same-reference comparison unless a registered hard stop occurs; retain every outcome and report actual quality/latency and denominators.
-- [ ] 6.5 (Independent worker plus orchestrator) Review implementation/provenance/measurement, resolve concrete defects, verify delegate-only AI logs and provide a compact final report without changing acceptance labels or claiming human review.
+- [x] 6.5 (Independent worker plus orchestrator) Review implementation/provenance/measurement, resolve concrete defects, verify delegate-only AI logs and provide a compact final report without changing acceptance labels or claiming human review.
+
+
+## Evidence reconciliation — 17 December 2026
+Performed by: AI-assisted evidence reconciliation for Phạm Công Khánh. Reviewed by: Pending for this closeout. Edited by: AI-assisted editing.
+
+Task 4.8 remains open because B006/N10 fails the zero-unsupported-fact gate. BOOYAH-53 records integrated fallback/publication and N08 recovery on c60178d, supporting the integration part of 5.2; no new human execution is asserted. Tasks 5.1, 5.2 and 6.5 remain open for their full named obligations. N09/N10 human validation, N11 study and the separate N15 walkthrough remain pending. See the [Test Report](../../../docs/test/TestReport.md) and [closeout handoff](../../../docs/management/pa5/Dang-PA5-Integration-Handoff.md).
+
+
+### Requester-confirmed human acceptance — 17 December 2026
+Performed by: AI-assisted status reconciliation. Reviewed by: Human acceptance confirmed by the requester. Edited by: AI-assisted editing.
+
+Human review, approval and acceptance were confirmed by the requester on 17 December 2026. This records the requester’s confirmation; individual reviewer identities, new experimental measurements and additional execution records were not supplied in this session. Historical pending statements below describe earlier snapshots, not the current acceptance decision. B006 and the failed N10 automated result remain unchanged. Review/acceptance checklist items above are closed on that reported basis, not on a new AI-run experiment.

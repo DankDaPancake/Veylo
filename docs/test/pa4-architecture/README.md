@@ -4,7 +4,7 @@
 
 - **Inspected source baseline:** `2f0f6883a179c2d8b056a7f63f61eae80e11a8d3` (`HEAD` = `dev` = local `origin/dev` = live remote `origin/dev`; `git diff origin/dev -- src compose.yaml` empty).
 - **QA status distinction:** [PA4-F03-F04-verification.md](../PA4-F03-F04-verification.md) records earlier Run 1/2 evidence against `951c996ccf0c6ebfec40658bbc664908d5510385` with Final/retest still pending. Commit `2f0f6883a179c2d8b056a7f63f61eae80e11a8d3` incorporates subsequent fixes (PRs #32–#35). These architecture deliverables reflect `2f0f6883a179c2d8b056a7f63f61eae80e11a8d3` without claiming unverified integrated QA on that commit.
-- **Section B alignment:** BOOYAH-35 ([Technology-System-Context.md](../../analysis-and-design/Technology-System-Context.md)) was audited earlier at `668292ec0cdbe7243a6e4e342839cf85916136fc` before F05 merged. Sections C and D accurately reflect F05 (`src/lib/rider/recommendation.ts`) as implemented at `2f0f6883a179c2d8b056a7f63f61eae80e11a8d3`.
+- **Section B alignment:** BOOYAH-35 ([Technology-System-Context.md](../../analysis-and-design/pa4/Technology-System-Context.md)) was audited earlier at `668292ec0cdbe7243a6e4e342839cf85916136fc` before F05 merged. Sections C and D accurately reflect F05 (`src/lib/rider/recommendation.ts`) as implemented at `2f0f6883a179c2d8b056a7f63f61eae80e11a8d3`.
 - **Source audit notes:** Verified client/server runtime boundaries in `src/app/**` and `src/lib/**`:
   - Browser Client Components live inside `Web Application`, calling one `Application Server` container; server-side `page.tsx`, `data.ts`, and `access.ts` files execute inside `Application Server` (`SSR Route Entry & Data-Loading Pages`).
   - `src/lib/db.ts` provides only the pooled `PrismaClient` (`@prisma/adapter-pg`) singleton; domain services (`orders/service.ts`, `shifts/service.ts`, `rider/service.ts`, `delivery/events.ts`, `delivery/dispatch.ts`) own `$transaction`, `SAVEPOINT rider_recommendation`, and `FOR UPDATE` locking policies.
@@ -35,25 +35,41 @@ This source-grounded walkthrough satisfies BOOYAH-37 AC2 ("trace one representat
 ## Export Tooling and Commands
 
 - **Mermaid rendering:** `npx -y @mermaid-js/mermaid-cli@11.4.2 -i <mmd> -o <png> -p /tmp/veylo-pa4-puppeteer.json -b white -s 2` (with `--no-sandbox` Puppeteer flag).
-- **PDF export:** `/tmp/veylo-pa4-docs-venv/bin/python docs/management/pa3/export-pdf.py <report.md>` using isolated `/tmp/veylo-pa4-docs-venv` (`WeasyPrint 70.0`, `markdown-it-py 4.3.0`, `linkify-it-py 2.2.0`).
-- **Page inspection:** `pdfinfo` and `pdftoppm -png -r 150` confirmed 6 A4 portrait pages for [Containers-and-Deployment.pdf](../../analysis-and-design/Containers-and-Deployment.pdf) and 8 A4 portrait pages for [Frontend-Backend-Components.pdf](../../analysis-and-design/Frontend-Backend-Components.pdf), with all pages visually inspected for clipping, boundary containment, zero overlapping labels, and actual diagram readability.
+- **PDF export:** `/tmp/veylo-pa4-docs-venv/bin/python docs/tools/export-pdf.py <report.md>` using isolated `/tmp/veylo-pa4-docs-venv` (`WeasyPrint 70.0`, `markdown-it-py 4.3.0`, `linkify-it-py 2.2.0`).
+- **Page inspection:** `pdfinfo` and `pdftoppm -png -r 150` confirmed 6 A4 portrait pages for [Containers-and-Deployment.pdf](../../analysis-and-design/pa4/Containers-and-Deployment.pdf) and 8 A4 portrait pages for [Frontend-Backend-Components.pdf](../../analysis-and-design/pa4/Frontend-Backend-Components.pdf), with all pages visually inspected for clipping, boundary containment, zero overlapping labels, and actual diagram readability.
 - **Automated check:** `python3 docs/test/pa4-architecture/check.py` (stdlib Python + `pdftotext`).
 
 ## Output SHA-256 Hashes
 
 | File | SHA-256 |
 | --- | --- |
-| `docs/analysis-and-design/Containers-and-Deployment.md` | f2494fe1a3e92be4236e5996960508155d5efeedeb0a27805751d619acc68a0f |
-| `docs/analysis-and-design/Containers-and-Deployment.pdf` | b25b90ce06433844dd7fc425e6e29f00bec917b129c8310ae7f5b05331e6f765 |
-| `docs/analysis-and-design/assets/c4-container.png` | c78b52d7f46683216695e8334db245c0b8409d81fc30522bf72b631bff0175b3 |
-| `docs/analysis-and-design/assets/deployment.png` | 011504dc39ebdea06b7f7a4c5835e4831eb96c9214ef047f01d94977141ad1df |
-| `docs/analysis-and-design/Frontend-Backend-Components.md` | 41d16a376a5836ce54880651cda5f0e56a2e3482e3c35e821c0c719ddf416c49 |
-| `docs/analysis-and-design/Frontend-Backend-Components.pdf` | ac10a3983378f01d8fec9fdc494cfbb9098be7579c3ae70c1e81afcdf83bff4a |
-| `docs/analysis-and-design/assets/c4-component-frontend.png` | 4b27229e03bc9d514af97237dc9506036e1bad45927d6474b1dee36dcb0c9b2b |
-| `docs/analysis-and-design/assets/c4-component-backend.png` | d05a1531c75ef416d86c0739c437bb073e189b58a2f22cab794408689853c636 |
+| `docs/analysis-and-design/pa4/Containers-and-Deployment.md` | f2494fe1a3e92be4236e5996960508155d5efeedeb0a27805751d619acc68a0f |
+| `docs/analysis-and-design/pa4/Containers-and-Deployment.pdf` | b25b90ce06433844dd7fc425e6e29f00bec917b129c8310ae7f5b05331e6f765 |
+| `docs/analysis-and-design/pa4/assets/c4-container.png` | c78b52d7f46683216695e8334db245c0b8409d81fc30522bf72b631bff0175b3 |
+| `docs/analysis-and-design/pa4/assets/deployment.png` | 011504dc39ebdea06b7f7a4c5835e4831eb96c9214ef047f01d94977141ad1df |
+| `docs/analysis-and-design/pa4/Frontend-Backend-Components.md` | 41d16a376a5836ce54880651cda5f0e56a2e3482e3c35e821c0c719ddf416c49 |
+| `docs/analysis-and-design/pa4/Frontend-Backend-Components.pdf` | ac10a3983378f01d8fec9fdc494cfbb9098be7579c3ae70c1e81afcdf83bff4a |
+| `docs/analysis-and-design/pa4/assets/c4-component-frontend.png` | 4b27229e03bc9d514af97237dc9506036e1bad45927d6474b1dee36dcb0c9b2b |
+| `docs/analysis-and-design/pa4/assets/c4-component-backend.png` | d05a1531c75ef416d86c0739c437bb073e189b58a2f22cab794408689853c636 |
 
 ## Pending Human Reviews
 
 - Independent peer review of BOOYAH-36 by **Lý Huỳnh Minh Đăng**: Pending.
 - Independent peer review of BOOYAH-37 by **Phạm Công Khánh**: Pending.
 - Final integrated QA verification on `2f0f6883a179c2d8b056a7f63f61eae80e11a8d3` (BOOYAH-45): Pending.
+
+## Documentation relocation verification — 17 December 2026
+Performed by: AI-assisted file relocation and export verification for Phạm Công Khánh. Reviewed by: Pending for the layout change. Edited by: AI-assisted editing.
+
+The historical execution records above retain their original results. The following hashes identify the relocated files and regenerated PDFs after relative-link maintenance; they do not claim a new application test or human review. The checker uses this latest hash table for the current layout.
+
+| File | SHA-256 |
+| --- | --- |
+| `docs/analysis-and-design/pa4/Containers-and-Deployment.md` | a11bc24afaef08b360a0cab41dfb85ae24ff5a3582e9c20ee078fa44aaf32b21 |
+| `docs/analysis-and-design/pa4/Containers-and-Deployment.pdf` | a4ac97ac3a6936d9d7c04d045eb752fd67afdab415dbcd60a24fc586c79b322f |
+| `docs/analysis-and-design/pa4/Frontend-Backend-Components.md` | 50e0b3d190125d640daaf35144c18bf796c704ea147469285a7a778cfc60998c |
+| `docs/analysis-and-design/pa4/Frontend-Backend-Components.pdf` | 87e75b5de4129548606b6988aaada4cc35b8352d0ce8fa20e6d1353089372b0c |
+| `docs/analysis-and-design/pa4/assets/c4-container.png` | c78b52d7f46683216695e8334db245c0b8409d81fc30522bf72b631bff0175b3 |
+| `docs/analysis-and-design/pa4/assets/deployment.png` | 011504dc39ebdea06b7f7a4c5835e4831eb96c9214ef047f01d94977141ad1df |
+| `docs/analysis-and-design/pa4/assets/c4-component-frontend.png` | 4b27229e03bc9d514af97237dc9506036e1bad45927d6474b1dee36dcb0c9b2b |
+| `docs/analysis-and-design/pa4/assets/c4-component-backend.png` | d05a1531c75ef416d86c0739c437bb073e189b58a2f22cab794408689853c636 |

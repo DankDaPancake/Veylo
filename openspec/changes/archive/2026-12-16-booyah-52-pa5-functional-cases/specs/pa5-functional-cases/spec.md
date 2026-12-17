@@ -31,7 +31,7 @@ Define the consolidated PA5 functional and regression test case deliverables (`d
 
 - **WHEN** a reviewer compares `docs/test/TestCases.md`, `docs/test/TestCases.pdf`, and `docs/test/TestCases.xlsx`
 - **THEN** every `Case ID`, `Function/Feature ID`, `Test case name`, `Test step`, `Expected Result (ER)`, and blank execution column matches across all three artifacts
-- **AND** `docs/test/TestCases.pdf` renders cleanly in A4 portrait via `docs/management/pa3/export-pdf.py` without clipping or broken relative links
+- **AND** `docs/test/TestCases.pdf` renders cleanly in A4 portrait via `docs/tools/export-pdf.py` without clipping or broken relative links
 - **AND** contributor source files (`docs/test/PA5-UC02-cases.md`, `docs/test/PA5-UC03-UC04-cases.md`, `docs/test/PA5-UC09-cases.md`, `docs/test/booyah-50/UC18-cases.md`, and `docs/test/PA5-UC19-cases.md`) remain unmodified
 
 ### Requirement: Generated-test review record, evidence mapping, and defect coordination

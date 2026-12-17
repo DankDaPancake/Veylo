@@ -12,7 +12,7 @@ See [proposal.md](proposal.md) and [the ledger contract](specs/pa3-shared-change
 
 ### One canonical pair; retain provenance fragments
 
-Use `docs/Changes.md` and `docs/Changes.pdf`. This is a repository placement decision for the requested deliverable, not a new team policy. Keep both existing fragments at their current paths and add a clear canonical-ledger pointer; preserve their historical entries and review notes. Update `docs/README.md` to identify the pair. Do not create a root-level competing Changes file or rename/delete the source fragments merely to obtain a single final filename.
+Use `docs/management/pa3/Changes.md` and `docs/management/pa3/Changes.pdf`. This is a repository placement decision for the requested deliverable, not a new team policy. Keep both existing fragments at their current paths and add a clear canonical-ledger pointer; preserve their historical entries and review notes. Update `docs/README.md` to identify the pair. Do not create a root-level competing Changes file or rename/delete the source fragments merely to obtain a single final filename.
 
 ### Integrate all three sources with explicit coverage
 
@@ -28,7 +28,7 @@ Use columns for ID, old content/location, revised content, reason/source and rev
 
 ### Reuse the existing exporter and verify the complete output
 
-Use `docs/management/pa3/export-pdf.py` with the available MarkdownIt/WeasyPrint environment to export `docs/Changes.md` to its sibling PDF. Its existing table and page styles suffice as the first approach; this ledger introduces no Mermaid diagram or new export framework. Inspect every PDF page for row/text clipping and readability, and compare extracted text to both sections and all entry IDs. Verify local targets/anchors, UTF-8/newlines and immediate attribution. Leave one minimal assert-based source-coverage/link check under `docs/test/pa3-shared-changes/`; no test dependency or application build is needed.
+Use `docs/tools/export-pdf.py` with the available MarkdownIt/WeasyPrint environment to export `docs/management/pa3/Changes.md` to its sibling PDF. Its existing table and page styles suffice as the first approach; this ledger introduces no Mermaid diagram or new export framework. Inspect every PDF page for row/text clipping and readability, and compare extracted text to both sections and all entry IDs. Verify local targets/anchors, UTF-8/newlines and immediate attribution. Leave one minimal assert-based source-coverage/link check under `docs/test/pa3-shared-changes/`; no test dependency or application build is needed.
 
 Record an AI consistency sample of five integrated entries against their compared sources/documents. Keep it distinct from the designated human reviewer sample required by BOOYAH-29; no human acceptance box is completed without actual evidence. Attribute integration edits separately from original performers and recorded source reviews.
 

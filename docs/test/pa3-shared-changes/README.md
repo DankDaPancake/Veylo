@@ -83,15 +83,15 @@ Created the canonical 40-entry ledger (A01–A16, B01–B05, B26-01–19). Each 
 Actual export command (exit 0):
 
 ```sh
-/tmp/veylo-booyah15-pdf/bin/python docs/management/pa3/export-pdf.py docs/Changes.md
+/tmp/veylo-booyah15-pdf/bin/python docs/tools/export-pdf.py docs/management/pa3/Changes.md
 ```
 
 WeasyPrint 70.0 produced 11 A4 pages. An initial render left a source-review note alone on a page; moved that note ahead of the A table and regenerated the pair. Final page 4 contains the remaining whole A16 row; sections remain distinct and no row is split. Parent rendered every final page with `pdftoppm -scale-to 1200 -png` and inspected six two-page contact sheets. Tables/text are readable, headers repeat, rows and links are uncropped; blank space follows retained whole rows/section breaks. `pdftotext` confirms both A/B headings and every one of the 40 IDs. Bounding-box checks place all words inside their pages. `pdftohtml -xml -hidden -stdout` retains actual Plan/Vision candidate and external source links.
 
 | Final output | SHA-256 |
 | --- | --- |
-| docs/Changes.md | `8d5291f55d817b39c7933215e77b34dfcffdfc8099a2930d1412fc10f591567b` |
-| docs/Changes.pdf | `75e18cc7e2fbbf2a44eb4a4bd35cdc861de96a3a5f8704f79a6e75ea2d2ea5a4` |
+| docs/management/pa3/Changes.md | `8d5291f55d817b39c7933215e77b34dfcffdfc8099a2930d1412fc10f591567b` |
+| docs/management/pa3/Changes.pdf | `75e18cc7e2fbbf2a44eb4a4bd35cdc861de96a3a5f8704f79a6e75ea2d2ea5a4` |
 
 ## AI consistency sample and handoff
 
@@ -115,4 +115,4 @@ python docs/test/pa3-shared-changes/check.py
 
 Passed 40 unique complete rows, all22BOOYAH26source units and fragment IDs, source-fragment byte identity before appended pointers, immediate attribution, local paths/anchors,32FR/18NFRinventory, unchanged compared Plan/Vision hashes, allPDFentryIDs and index links. The F01 checker also passed after sequential index integration. Strict OpenSpec validation and Git whitespace checks passed. UTF-8/LF/final-newline/trailing-whitespace checks include untracked text outputs. No application/schema/dependency, ProjectPlan or Vision candidate content changes; no other document PDF export or full-package completion.
 
-BOOYAH-29 owner remains Phạm Công Khánh; Group 09 reviewed the integrated ledger on 21 November 2026, and formal GitHub review by Thái Kiệt is tracked in [PR #23](https://github.com/DankDaPancake/Veylo/pull/23). Keep [docs/Changes.md](../../Changes.md) and [docs/Changes.pdf](../../Changes.pdf) hashes below aligned whenever the ledger is re-exported.
+BOOYAH-29 owner remains Phạm Công Khánh; Group 09 reviewed the integrated ledger on 21 November 2026, and formal GitHub review by Thái Kiệt is tracked in [PR #23](https://github.com/DankDaPancake/Veylo/pull/23). Keep [docs/management/pa3/Changes.md](../../management/pa3/Changes.md) and [docs/management/pa3/Changes.pdf](../../management/pa3/Changes.pdf) hashes below aligned whenever the ledger is re-exported.

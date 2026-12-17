@@ -17,7 +17,7 @@ FILES = [
     "docs/analysis-and-design/use-cases/UC-F02-Orders.md",
     "docs/analysis-and-design/use-cases/UC-F03-F05-Shifts.md",
     "docs/analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.md",
-    "docs/pa4/Changes.md",
+    "docs/management/pa4/Changes.md",
     "docs/test/booyah-34/README.md",
 ]
 REQUIRED = {
@@ -56,7 +56,7 @@ REQUIRED = {
         "Full guide search and direct repository access in UC15 remain planned.",
         "F08 reporting is planned/design-only",
     ),
-    "docs/pa4/Changes.md": (
+    "docs/management/pa4/Changes.md": (
         "## 1. Use-Case Model",
         "## 2. F02 Order Intake",
         "## 3. F03/F05 Shift Planning and Recommendation",
@@ -80,7 +80,7 @@ for relative in FILES:
         continue
     if raw.startswith(b"\xef\xbb\xbf") or not raw.endswith(b"\n") or b"\r" in raw:
         errors.append(f"{relative}: expected UTF-8 without BOM, LF endings, and final newline")
-    if relative.startswith("docs/analysis-and-design/use-cases/") or relative == "docs/pa4/Changes.md":
+    if relative.startswith("docs/analysis-and-design/use-cases/") or relative == "docs/management/pa4/Changes.md":
         if "Revision in progress" in content or "has not been reviewed by Trần Lê Hải" in content:
             errors.append(f"{relative}: stale PA4 documentation status")
     folded = content.casefold()

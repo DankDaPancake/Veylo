@@ -22,7 +22,7 @@ Traceability: BOOYAH-23 AC1; Section A deliverable.
 
 ### Requirement: DOC-FR-02 Current Sprint 3 schedule
 
-The plan SHALL present the actual PA3 Jira tasks with keys, task scope, assignees, designated reviewers, due dates and observed statuses, and identify the observation time. It MUST be reconciled with Jira at review time, including the designated human reviewer's check of three randomly selected rows. It MUST distinguish a submission deadline from an unconfirmed sprint calendar and MUST NOT backdate completion or silently reschedule missed work.
+The plan SHALL list actual PA3 Jira task keys, scope, assignees, reviewers, due dates, observed statuses and observation time. It MUST reconcile with Jira at review, including human review of three random rows. It MUST distinguish submission deadlines from an unconfirmed sprint calendar and MUST NOT backdate completion or silently reschedule missed work.
 
 Traceability: BOOYAH-23 AC2; scope sections 2.3, 4.2 and 4.3.
 
@@ -36,9 +36,7 @@ Traceability: BOOYAH-23 AC2; scope sections 2.3, 4.2 and 4.3.
 
 ### Requirement: DOC-FR-03 Evidence-based status and build planning
 
-The plan SHALL support claims of completed build, seed, test, setup or acceptance with identifiable repository/Jira evidence. Future work MUST be labelled planned and unknowns MUST remain explicit. A checked implementation task, merged PR, successful application health response or configuration file MUST NOT be represented as proof of independent human acceptance, DB readiness, completed business workflows or executed Docker setup.
-
-The revision SHALL reconcile the baseline's Next.js 14 initialization, seed/Docker claims, branch naming, Scrum cadence and OpenSpec approval statements against current evidence, while keeping risk owners/team decisions distinct from proposals.
+The plan SHALL support completed-state claims with identifiable repository/Jira evidence, label future work planned and keep unknowns explicit. Tasks, merges, health responses and configuration MUST NOT substitute for human acceptance, database readiness, business-workflow or Docker execution evidence.
 
 Traceability: BOOYAH-23 AC3; build/process/risk scope.
 
@@ -53,18 +51,18 @@ Traceability: BOOYAH-23 AC3; build/process/risk scope.
 #### Scenario: Tool approval and artifact location are reported
 - **WHEN** the plan records the confirmed OpenSpec approval and root working layout
 - **THEN** it preserves their recorded provenance and does not infer an instructor exception for submitted-artifact placement
+- **AND** the revision reconciles Next.js 14 initialization, seed/Docker claims, branch naming, Scrum cadence and OpenSpec approval statements against current evidence, keeping risk owners and team decisions distinct from proposals
 
 ### Requirement: DOC-FR-04 Vision consistency without scope ownership expansion
 
-The plan SHALL keep the three roles, F01-F08, exclusions and later-sprint scope consistent with the identified Vision version used for final review. It MUST preserve order/attempt separation, raw-note/draft/published-guide boundaries, dispatcher publication control and deterministic recommendation scope. It SHALL distinguish minimum PA3 sign-in/authorization from later full F01 administration.
-
-Draft factual corrections MUST be allowed before all related Vision tickets finish. Unresolved Vision/product/schedule decisions MUST be attributed to their owners and MUST NOT be silently resolved or treated as a passed final AC4 merely because a limitation was acknowledged.
+The plan SHALL align roles, F01-F08, exclusions and later-sprint scope with the final-review Vision. Preserve order/attempt separation, raw-note/draft/published-guide boundaries, dispatcher publication control and deterministic recommendations. Distinguish PA3 sign-in/authorization from later F01 administration.
 
 Traceability: BOOYAH-23 AC4 and scope exclusion on role/product changes.
 
 #### Scenario: Only a review-draft Vision is available
 - **WHEN** BOOYAH-26/27 content is not yet confirmed for final consistency review
-- **THEN** factual schedule/evidence corrections can proceed, the comparison version and unresolved points are explicit, and final AC4 remains unverified until an agreed consistent revision is available
+- **THEN** factual schedule/evidence corrections can proceed before all related Vision tickets finish, the comparison version and unresolved points are explicit, and final AC4 remains unverified until an agreed consistent revision is available
+- **AND** unresolved Vision, product and schedule decisions identify their owners and are not silently resolved or treated as passed merely because a limitation was acknowledged
 
 #### Scenario: F05 checkpoints conflict across sources
 - **WHEN** the Vision review draft assigns N02 measurement to PA4 while the inherited plan assigns F05 implementation to PA5
@@ -86,7 +84,7 @@ Traceability: BOOYAH-23 AC1, deliverables and handoff; BOOYAH-29 ownership bound
 
 ### Requirement: DOC-NFR-01 Readability, attribution and document navigation
 
-The plan and Section A handoff SHALL use English UTF-8 Markdown, preserve valid relative links and provide actual performer/reviewer/editor information immediately after report section headings. AI assistance MUST be identified factually, and unknown or unperformed human review/editing MUST remain pending. The documentation index SHALL make the revised plan discoverable. Required matching PDF export SHALL be identified in the BOOYAH-29 handoff, without claiming export already occurred.
+The plan and Section A SHALL use English UTF-8 Markdown and valid relative links. Report headings immediately identify actual performer/reviewer/editor; AI help is factual and unperformed human review/editing remains pending. Index the plan. Identify required PDF export in BOOYAH-29 handoff without claiming completion.
 
 Traceability: BOOYAH-23 common handoff; AC1/AC3; PA3 submission rules.
 
@@ -100,7 +98,7 @@ Traceability: BOOYAH-23 common handoff; AC1/AC3; PA3 submission rules.
 
 ### Requirement: DOC-NFR-02 Application and team compatibility
 
-The revision SHALL preserve application source, runtime interfaces, database structure, installed dependencies and existing application specifications. It MUST NOT change functional requirements, team roles, shared policies, resource assignments, provider/hosting choices or NFR targets to make the plan appear complete. Proposed new risk ownership and unconfirmed future dates MUST remain explicitly pending/proposed.
+The revision SHALL preserve application source, interfaces, database, dependencies and specs. It MUST NOT change requirements, roles, policies, assignments, provider/hosting choices or NFR targets to imply completeness. Proposed risk owners and unconfirmed dates remain pending/proposed.
 
 Traceability: BOOYAH-23 AC3/AC4 and explicit out-of-scope boundary.
 
@@ -110,7 +108,7 @@ Traceability: BOOYAH-23 AC3/AC4 and explicit out-of-scope boundary.
 
 ### Requirement: DOC-NFR-03 Verification and acceptance integrity
 
-Verification SHALL distinguish document-level unit checks, cross-document/source integration checks, recorded historical runtime results and actual human acceptance. Every BOOYAH-23 AC MUST have an identifiable verification result and evidence location. Unresolved blocking discrepancies MUST remain failed/unverified; no approval, test run, timestamp or task completion may be fabricated. Preparing artifacts MUST NOT automatically execute implementation, publish externally or mark Jira Done.
+Verification SHALL distinguish document checks, cross-document/source integration, historical runtime results and human acceptance. Each AC needs a result and evidence location. Blocking discrepancies remain failed/unverified; fabricate no approval, run, timestamp or completion. Artifact preparation does not execute implementation, publish or mark Jira Done.
 
 Traceability: BOOYAH-23 AC1-AC4 and common Definition of Done.
 

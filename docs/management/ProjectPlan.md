@@ -6,7 +6,7 @@ Performed by: Nguyễn Thành Trung / Codex (AI-assisted). Reviewed by: Lý Hu�
 **Project Assignment 3 (PA3-2026) - Revised Deliverable A**
 **Version 2.0-review | Updated: 19 November 2026 | Baseline: v1.6**
 
-Revised from PA2 v1.6 to align with the Sprint 3 schedule and Vision v2.2-review. Section-by-section revisions are tracked in [Changes.md](../Changes.md).
+Revised from PA2 v1.6 to align with the Sprint 3 schedule and Vision v2.2-review. Section-by-section revisions are tracked in [Changes.md](pa3/Changes.md).
 
 ## 1. Introduction
 Performed by: Nguyễn Thành Trung / Codex (AI-assisted). Reviewed by: Lý Huỳnh Minh Đăng and Group 09 (21 November 2026). Edited by: Codex (AI-assisted).

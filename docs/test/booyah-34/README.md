@@ -5,9 +5,9 @@ Performed by: Codex (AI-assisted for task owner Yelgsef). Reviewed by: Trần L�
 
 ## Work state / handoff
 
-- Owned files: four use-case Markdown/PDF pairs, the Vision Markdown/PDF and its native SVG, `docs/pa4/Changes.md` and PDF, `docs/README.md`, this verification record, `check_documents.py`, and the append-only Yelgsef PA4 AI-log entry. Existing Astra audit content is preserved.
-- Completed: reconciled and revised UC13, Workflow 1, the use-case model and the single PA4 ledger; exported six PDFs using `docs/management/pa3/export-pdf.py` in `/tmp/veylo-pa4-export-venv`. No application source or schema changed.
-- Completed checks: the updated checker, local-link checks, scoped text encoding/line-ending/whitespace inspection and `git diff --check` pass; the PA3 `docs/Changes.md` and `docs/Changes.pdf` remain unchanged; the PA4 log entry was read back and its existing index link verified.
+- Owned files: four use-case Markdown/PDF pairs, the Vision Markdown/PDF and its native SVG, `docs/management/pa4/Changes.md` and PDF, `docs/README.md`, this verification record, `check_documents.py`, and the append-only Yelgsef PA4 AI-log entry. Existing Astra audit content is preserved.
+- Completed: reconciled and revised UC13, Workflow 1, the use-case model and the single PA4 ledger; exported six PDFs using `docs/tools/export-pdf.py` in `/tmp/veylo-pa4-export-venv`. No application source or schema changed.
+- Completed checks: the updated checker, local-link checks, scoped text encoding/line-ending/whitespace inspection and `git diff --check` pass; the PA3 `docs/management/pa3/Changes.md` and `docs/management/pa3/Changes.pdf` remain unchanged; the PA4 log entry was read back and its existing index link verified.
 - Approved decision: on 3 December 2026, the requester reported that the group decided to align Vision Workflow 1 with current code. The approved behavior lets the Dispatcher resolve an eligible failed Order while the Rider continues other eligible stops. The group decision is requester-reported; the requester separately confirmed Hải's approval of the documentation on 3 December 2026. No meeting evidence is claimed.
 
 ## Source and QA evidence boundary
@@ -41,19 +41,19 @@ python3 docs/test/booyah-34/check_documents.py
 
 The check validates local Markdown file links and required scope statements in the Vision, four revised use-case documents, PA4 ledger, index, verification record, and AI log. It also checks that saved outcomes branch directly to Rider progress, only the no-eligible-stops branch reaches planned F08 reports, and the re-dispatch branch has its retry limit, eligible other-shift state, atomic same-Order assignment, resulting `NEW` status, and no forced publication in Mermaid and the SVG. Order closure remains terminal. It does not verify application behavior.
 
-PDFs were exported with the reusable [PA3 exporter](../../management/pa3/export-pdf.py) using an isolated temporary Python environment. The six exported PDFs are the Vision, four revised use-case documents, and [the PA4 ledger](../../pa4/Changes.md). `pdfinfo` reports A4 page counts in the final export table below; earlier counts in chronological notes describe their corresponding revisions. The command was:
+PDFs were exported with the reusable [PA3 exporter](../../tools/export-pdf.py) using an isolated temporary Python environment. The six exported PDFs are the Vision, four revised use-case documents, and [the PA4 ledger](../../management/pa4/Changes.md). `pdfinfo` reports A4 page counts in the final export table below; earlier counts in chronological notes describe their corresponding revisions. The command was:
 
 ```sh
-/tmp/veylo-pa4-export-venv/bin/python docs/management/pa3/export-pdf.py \
+/tmp/veylo-pa4-export-venv/bin/python docs/tools/export-pdf.py \
   docs/requirements/VisionDocument.md \
   docs/analysis-and-design/use-cases/UseCaseModel.md \
   docs/analysis-and-design/use-cases/UC-F02-Orders.md \
   docs/analysis-and-design/use-cases/UC-F03-F05-Shifts.md \
   docs/analysis-and-design/use-cases/UC-F04-F08-Delivery-Reporting.md \
-  docs/pa4/Changes.md
+  docs/management/pa4/Changes.md
 ```
 
-The updated Vision Workflow 1/SVG on page 7, Use-Case Model pages 14 and 18, F04/F08 pages 45–47 and 70, and ledger page 4 were rendered with `pdftoppm` and visually inspected. Diagram branches, table text and images were readable; no clipping or missing content was observed. The earlier five-PDF review remains historical evidence for the prior document state. The updated standard-library checker passed across 10 Markdown files. `git diff --quiet -- docs/Changes.md docs/Changes.pdf` confirmed that the PA3 ledger source and export remain unchanged. The PA4 log entry is linked from `docs/ai-log/README.md`.
+The updated Vision Workflow 1/SVG on page 7, Use-Case Model pages 14 and 18, F04/F08 pages 45–47 and 70, and ledger page 4 were rendered with `pdftoppm` and visually inspected. Diagram branches, table text and images were readable; no clipping or missing content was observed. The earlier five-PDF review remains historical evidence for the prior document state. The updated standard-library checker passed across 10 Markdown files. `git diff --quiet -- docs/management/pa3/Changes.md docs/management/pa3/Changes.pdf` confirmed that the PA3 ledger source and export remain unchanged. The PA4 log entry is linked from `docs/ai-log/README.md`.
 
 ## Review confirmation and remaining QA gates
 
