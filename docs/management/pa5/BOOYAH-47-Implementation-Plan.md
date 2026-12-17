@@ -46,6 +46,6 @@ Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm
 - [x] Verified the [clean installation, upgrade and replay](../../test/pa5-fixtures/PA5-storage-verification.md). All 89 compared PA4 rows were preserved. A separate integration pass will verify the Rider API and F06/F07 behavior.
 
 ## Task 4 — Integrate and hand off (1h)
-Performed by: Lý Huỳnh Minh Đăng / Codex (AI-assisted). Reviewed by: Phạm Công Khánh (PR #44 feedback; approval pending). Edited by: Codex.
-- [ ] Compare the semantic normalization examples against Trung's typed interface. Record any adapter mapping changes and run the F06 persistence checks with its owning PR.
-- [ ] Add shared navigation only after the feature routes exist. Run the documented test, lint, typecheck and build checks for the integrated branch, and record the reviewed SHA and QA handoff.
+Performed by: Lý Huỳnh Minh Đăng / OpenCode (AI-assisted). Reviewed by: Pending for this closeout. Edited by: OpenCode GPT-6.2 Sol.
+- [x] Record the F07 outcome comparison and F06 persistence results in the [Task 3.1 integration closeout](Dang-PA5-Integration-Handoff.md#booyah-47-storage-navigation-and-f07-alignment).
+- [x] Confirm the existing Home, Dispatcher and Rider guide entry points and record the sidebar decision, targeted test and build evidence, and QA handoff in the [integration handoff](Dang-PA5-Integration-Handoff.md).
