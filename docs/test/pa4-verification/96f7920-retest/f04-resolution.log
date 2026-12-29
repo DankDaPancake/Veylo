@@ -1,0 +1,14 @@
+▶ UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed closure
+  ✔ arrival, invalid and oversized proof, accepted photo, guarded bytes and immutable intake (178.5522ms)
+  ✔ three distinct failures, no count for abort/replay, atomic redispatch and explicit closure (318.470826ms)
+  ✔ concurrent capacity change: redispatch acquires the shift first (124.764888ms)
+  ✔ concurrent capacity change: edit acquires the shift first (86.479567ms)
+✔ UC12–13 HTTP commands, database outcomes, POD, redispatch and confirmed closure (12461.642506ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12587.815338

@@ -1,0 +1,19 @@
+Q12 D1 pre-Start edit 200, post-ABORT edit and cancel 409, order row/version unchanged.
+same-hub Rider direct outcome 403 FORBIDDEN
+same-hub Rider direct stop read 403 FORBIDDEN
+Dispatcher direct outcome 403 FORBIDDEN
+Dispatcher direct stop read 403 FORBIDDEN
+Admin direct outcome 403 FORBIDDEN
+Admin direct stop read 403 FORBIDDEN
+cross-hub Rider direct outcome 403 FORBIDDEN
+cross-hub Rider direct stop read 403 FORBIDDEN
+anonymous direct outcome 401 UNAUTHENTICATED
+Admin publish 403 FORBIDDEN
+Rider remove 403 FORBIDDEN
+Cross-hub Dispatcher shift read 404 NOT_FOUND
+Cross-hub Dispatcher remove 404 NOT_FOUND
+Cross-hub Dispatcher resolution 403 FORBIDDEN
+Admin resolution 403 FORBIDDEN
+Expired Rider shift read 401 UNAUTHENTICATED
+Expired Rider attempt event 401 UNAUTHENTICATED
+Denied request batch left order, attempt, assignment, shift, receipt and resolution rows unchanged.

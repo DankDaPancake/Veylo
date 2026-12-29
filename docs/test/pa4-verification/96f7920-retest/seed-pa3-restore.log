@@ -1,0 +1,5 @@
+
+> veylo@0.1.0 db:seed
+> node --env-file-if-exists=.env prisma/seed.ts
+
+Synthetic fixtures ready: two hubs, four demo accounts, 50 orders; existing rows preserved.

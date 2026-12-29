@@ -1,0 +1,12 @@
+▶ next-stop read eligibility, recorded reference, authorization and immutability
+  ✔ partial setup is cleaned after an assertion failure and cleanup is idempotent (30.320348ms)
+  ✔ empty published shift has an empty recommendation and honest HTTP page (97.716136ms)
+✔ next-stop read eligibility, recorded reference, authorization and immutability (11696.996833ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11798.915541

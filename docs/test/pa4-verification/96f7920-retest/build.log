@@ -1,0 +1,64 @@
+
+> veylo@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Environments: .env
+✓ Running next.config.ts took 25ms
+- Experiments (use with caution):
+  ✓ authInterrupts
+  · cpus: 1
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.7s
+  Running TypeScript ...
+  Finished TypeScript in 1632ms ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/18) ...
+  Generating static pages using 1 worker (4/18)
+  Generating static pages using 1 worker (8/18)
+  Generating static pages using 1 worker (13/18)
+✓ Generating static pages using 1 worker (18/18) in 124ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/auth/[...all]
+├ ƒ /api/dispatch/proof/[id]
+├ ƒ /api/dispatch/resolutions/[id]
+├ ƒ /api/health
+├ ƒ /api/orders
+├ ƒ /api/orders/[id]
+├ ƒ /api/orders/[id]/cancel
+├ ƒ /api/orders/import
+├ ƒ /api/orders/import/preview
+├ ƒ /api/orders/template
+├ ƒ /api/rider/attempts/[id]
+├ ƒ /api/rider/shift
+├ ƒ /api/rider/shifts
+├ ƒ /api/rider/shifts/[shiftId]
+├ ƒ /api/rider/shifts/[shiftId]/stops/[stopId]
+├ ƒ /api/rider/shifts/[shiftId]/stops/[stopId]/start
+├ ƒ /api/rider/stops/[stopId]
+├ ƒ /api/shifts
+├ ƒ /api/shifts/[id]
+├ ƒ /api/shifts/[id]/publish
+├ ƒ /api/shifts/[id]/replace-rider
+├ ƒ /api/shifts/[id]/stops/[stopId]/remove
+├ ƒ /api/shifts/[id]/stops/[stopId]/transfer
+├ ƒ /api/shifts/planning-context
+├ ƒ /dispatch
+├ ƒ /dispatch/[orderId]
+├ ƒ /orders
+├ ƒ /rider
+├ ƒ /rider/shift
+├ ƒ /rider/shifts/[shiftId]
+├ ƒ /rider/shifts/[shiftId]/stops/[stopId]
+├ ƒ /shifts
+└ ○ /sign-in
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

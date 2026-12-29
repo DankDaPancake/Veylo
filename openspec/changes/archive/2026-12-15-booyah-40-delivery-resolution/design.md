@@ -1,0 +1,7 @@
+Use stable attempt IDs and the unique resolution of a failed attempt as natural idempotency keys. Recheck session role/hub, assignment, attempt and order inside the write transaction. Serialize concurrent mutations of an order and a destination shift. Keep proof content separate from list queries. Enforce the T05 weight/sequence constraints when adding a new destination stop. Present explicit confirmation and preserve form input on failure. Retain old F02 records and validate both migration paths.
+
+## Approved integration decisions · 30 November 2026
+
+Kiệt approved the local schema and these D1–D3 behaviors for BOOYAH-40. D1 locks intake edit/cancel after the first attempt, including aborted history. D2 keeps F02 cancellation and distinguishes successful delivery (DELIVERED) from Dispatcher terminal closure (CLOSED). D3 retains the failed stop until a resolution is confirmed, then releases it in the same transaction as closure or destination placement. The same order ID ties every attempt to the monitoring history.
+
+A published-guide read model is keyed by hub and normalized delivery address. The PA4 seed provides a synthetic published entry. Guide editing/publication belongs to F06. Eligible redispatch destinations are other same-hub draft or published shifts with a current same-hub Rider and sufficient remaining weight capacity. A draft destination becomes visible to its Rider once F03 publishes it. The ordered Rider shift detail remains the T08 integration point; independent coordination and team review are pending.

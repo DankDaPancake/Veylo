@@ -1,0 +1,185 @@
+{
+  "app": "http://127.0.0.1:3045",
+  "sha": "951c996ccf0c6ebfec40658bbc664908d5510385",
+  "node": "v24.21.0",
+  "observedAt": "2026-12-01T12:14:35.889Z",
+  "checks": {
+    "f02Creation": [
+      {
+        "id": "cmx4nt0ne002jv8v0tt2b9rv9",
+        "code": "QA45-A-F2F5B934-1",
+        "status": 201
+      },
+      {
+        "id": "cmx4nt0nt002kv8v0wq8io0al",
+        "code": "QA45-A-F2F5B934-2",
+        "status": 201
+      }
+    ],
+    "draft": {
+      "status": 201,
+      "shiftId": "cmx4nt0ps002lv8v0ok6w6d78",
+      "orders": [
+        "cmx4nt0ne002jv8v0tt2b9rv9",
+        "cmx4nt0nt002kv8v0wq8io0al"
+      ]
+    },
+    "draftHidden": {
+      "listStatus": 200,
+      "present": false,
+      "direct": {
+        "status": 403,
+        "data": {
+          "code": "FORBIDDEN"
+        }
+      }
+    },
+    "publish": {
+      "reorderStatus": 200,
+      "status": 200,
+      "shiftId": "cmx4nt0ps002lv8v0ok6w6d78",
+      "stops": [
+        {
+          "id": "cmx4nt0pu002nv8v0m78ie7lr",
+          "orderId": "cmx4nt0nt002kv8v0wq8io0al",
+          "sequence": 1
+        },
+        {
+          "id": "cmx4nt0pt002mv8v05kw2ot1a",
+          "orderId": "cmx4nt0ne002jv8v0tt2b9rv9",
+          "sequence": 2
+        }
+      ]
+    },
+    "riderReads": {
+      "listStatus": 200,
+      "firstStatus": 200,
+      "reloadStatus": 200,
+      "stops": [
+        {
+          "id": "cmx4nt0pu002nv8v0m78ie7lr",
+          "orderId": "cmx4nt0nt002kv8v0wq8io0al",
+          "sequence": 1
+        },
+        {
+          "id": "cmx4nt0pt002mv8v05kw2ot1a",
+          "orderId": "cmx4nt0ne002jv8v0tt2b9rv9",
+          "sequence": 2
+        }
+      ],
+      "database": {
+        "id": "cmx4nt0ps002lv8v0ok6w6d78",
+        "state": "PUBLISHED",
+        "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+        "hubId": "cmx4nonhq000050v0p4u4v8a8",
+        "stops": [
+          {
+            "id": "cmx4nt0pu002nv8v0m78ie7lr",
+            "orderId": "cmx4nt0nt002kv8v0wq8io0al",
+            "sequence": 1,
+            "releasedAt": null
+          },
+          {
+            "id": "cmx4nt0pt002mv8v05kw2ot1a",
+            "orderId": "cmx4nt0ne002jv8v0tt2b9rv9",
+            "sequence": 2,
+            "releasedAt": null
+          }
+        ]
+      }
+    },
+    "start": {
+      "beforeStatus": 200,
+      "createStatus": 201,
+      "getStatus": 200,
+      "retryStatus": 200,
+      "attemptId": "cmx4nt0yz002ov8v0xh6suz5u",
+      "startedAt": "2026-12-01T12:14:37.356Z",
+      "databaseRows": [
+        {
+          "id": "cmx4nt0yz002ov8v0xh6suz5u",
+          "state": "STARTED",
+          "orderId": "cmx4nt0nt002kv8v0wq8io0al",
+          "shiftId": "cmx4nt0ps002lv8v0ok6w6d78",
+          "stopId": "cmx4nt0pu002nv8v0m78ie7lr",
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "startedAt": "2026-12-01T12:14:37.356Z",
+          "arrivedAt": null,
+          "finishedAt": null
+        }
+      ]
+    },
+    "otherRider": {
+      "listStatus": 200,
+      "targetPresent": false,
+      "denials": {
+        "shift": {
+          "status": 403,
+          "data": {
+            "code": "FORBIDDEN"
+          }
+        },
+        "stop": {
+          "status": 403,
+          "data": {
+            "code": "FORBIDDEN"
+          }
+        },
+        "start": {
+          "status": 403,
+          "data": {
+            "code": "FORBIDDEN"
+          }
+        },
+        "arrive": {
+          "status": 403,
+          "data": {
+            "code": "FORBIDDEN"
+          }
+        }
+      },
+      "databaseRowsAfter": [
+        {
+          "id": "cmx4nt0yz002ov8v0xh6suz5u",
+          "state": "STARTED",
+          "orderId": "cmx4nt0nt002kv8v0wq8io0al",
+          "shiftId": "cmx4nt0ps002lv8v0ok6w6d78",
+          "stopId": "cmx4nt0pu002nv8v0m78ie7lr",
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "startedAt": "2026-12-01T12:14:37.356Z",
+          "arrivedAt": null,
+          "finishedAt": null
+        }
+      ],
+      "receipts": [
+        {
+          "riderId": "cmx4nqjrm0000u8v0nwl05t4b",
+          "attemptId": "cmx4nt0yz002ov8v0xh6suz5u"
+        }
+      ]
+    }
+  },
+  "database": {
+    "name": "veylo_demo",
+    "timezone": "UTC",
+    "version": "18.6"
+  },
+  "actors": {
+    "dispatcher": {
+      "id": "cmx4noo2c000450v022pzjlmf",
+      "role": "DISPATCHER",
+      "hubId": "cmx4nonhq000050v0p4u4v8a8"
+    },
+    "rider": {
+      "id": "cmx4nqjrm0000u8v0nwl05t4b",
+      "role": "RIDER",
+      "hubId": "cmx4nonhq000050v0p4u4v8a8"
+    },
+    "other": {
+      "id": "cmx4nqjrt0002u8v0epqs0m0l",
+      "role": "RIDER",
+      "hubId": "cmx4nonhq000050v0p4u4v8a8"
+    }
+  },
+  "result": "HTTP and read-only DB assertions passed. Browser checks pending."
+}

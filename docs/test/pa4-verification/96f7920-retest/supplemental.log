@@ -1,0 +1,36 @@
+Anonymous mobile stop page redirected to sign-in.
+{"screen":"shift list","viewport":[360,800,360],"controls":[["Veylo rider home",44,44],["Tue, 1 Dec 2026PA4 Hub A · 14:00–17:00→",332,73.1875],["Tue, 1 Dec 2026PA4 Hub A · 17:00–20:00→",332,73.1875]]}
+{"screen":"shift details and recommendation","viewport":[360,800,360],"controls":[["Veylo rider home",44,44],["Sign out",58.71875,44],["← My shifts",83.5625,44],["1Synthetic Test Street 1PA4-SYNTH-01 · Ready to start · Suggested→",332,92.375],["View reason",332,44],["2Synthetic Test Street 2PA4-SYNTH-02 · Ready to start→",332,73.1875]]}
+Alternative stop opened without reordering DB assignments.
+{"screen":"before Start","viewport":[360,800,360],"controls":[["Veylo rider home",44,44],["Sign out",58.71875,44],["← Assigned stops",128.078125,44],["Delivery details",298,44],["<synthetic phone>",88.984375,44],["Start delivery",332,46]]}
+Q10 commit 201, response dropped, replay 200, identical ID/time, one attempt and receipt after reload.
+{"screen":"active attempt","viewport":[360,800,360],"controls":[["Veylo rider home",44,44],["Sign out",58.71875,44],["← Assigned stops",128.078125,44],["Delivery details",310,44],["Mark arrived",332,44],["Report failure",332,44],["Abort attempt",332,44]]}
+{"screen":"pre-arrival failure","viewport":[360,800,360],"controls":[["Veylo rider home",44,44],["Sign out",58.71875,44],["← Assigned stops",128.078125,44],["Delivery details",310,44],["SELECT",332,44],["TEXTAREA",332,66],["Confirm failed delivery",332,44],["Back",332,44]]}
+{"screen":"success with upload","viewport":[360,800,360],"controls":[["Veylo rider home",44,44],["Sign out",58.71875,44],["← Assigned stops",128.078125,44],["Delivery details",310,44],["INPUT",332,44],["Confirm successful delivery",332,44],["Back",332,44]]}
+{"screen":"abort confirmation","viewport":[360,800,360],"controls":[["Veylo rider home",44,44],["Sign out",58.71875,44],["← Assigned stops",128.078125,44],["Delivery details",310,44],["Confirm abort",332,44],["Back",332,44]]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    body: {
+      code: 'ORDER_CONFLICT',
++     errors: []
+    },
+    status: 409
+  }
+
+    at file:///home/yelgsef/Learning/HCMUS/SEM7/Intro2SE/Veylo/src/generated/qa-96f7920.mjs:130:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: { status: 409, body: { code: 'ORDER_CONFLICT', errors: [] } },
+  expected: { status: 409, body: { code: 'ORDER_CONFLICT' } },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.2

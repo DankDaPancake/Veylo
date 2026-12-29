@@ -1,0 +1,5 @@
+
+> veylo@0.1.0 db:seed:pa4
+> node --env-file-if-exists=.env prisma/seed-pa4.ts
+
+PA4 synthetic fixtures ready: 4 same/cross-hub riders and 5 PA4 orders; existing rows preserved.

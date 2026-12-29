@@ -1,0 +1,20 @@
+▶ combined F02 database/auth/API/CSV verification
+  ✔ migration fixtures and seed replay preserve rows (1062.8393ms)
+  ✔ every route denies absent sessions, Admin and Rider (3075.8748ms)
+  ✔ create/detail reject invalid fields, preserve values and enforce per-hub codes (188.5746ms)
+  ✔ cross-hub reads, edits and cancellations return 404 without changes (52.5228ms)
+  ✔ combined filters, inclusive local dates, stable pages and literal keywords (177.7725ms)
+  ✔ edits preserve identity; stale/concurrent edits conflict; cancellation persists (331.6407ms)
+  ✔ CSV template, atomic 20-row import, mixed errors and duplicate races (198.9227ms)
+  ✔ read-only CSV preview, complete diagnostics, hub isolation and confirmation races (171.5265ms)
+  ✔ database uniqueness races and invalid numeric values cannot bypass the API (88.1423ms)
+  ✔ current hub assignment, expired session, reload and server-side sign-out (429.8346ms)
+✔ combined F02 database/auth/API/CSV verification (8836.8771ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9032.9201

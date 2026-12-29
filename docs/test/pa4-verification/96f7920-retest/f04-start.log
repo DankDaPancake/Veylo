@@ -1,0 +1,15 @@
+▶ UC11–12: assigned work, authorization, Start and recovery on a local DB
+  ✔ only assigned published work appears in sequence (53.174668ms)
+  ✔ direct reads and Start deny other Rider, Dispatcher and anonymous callers (45.026336ms)
+  ✔ draft, release, stale versions and cancelled order create no attempts (89.366387ms)
+  ✔ concurrent Start, lost acknowledgement, fresh key and reload keep one timestamp (56.575655ms)
+  ✔ a replay reports the ended attempt; an explicit new Start gets a new ID (42.46077ms)
+✔ UC11–12: assigned work, authorization, Start and recovery on a local DB (11875.736025ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11981.677059

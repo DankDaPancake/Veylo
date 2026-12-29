@@ -5,8 +5,9 @@
 !.env.*.example
 *.pem
 *.key
+.local/
 
-# Dependencies and generated application output (stack is not selected yet).
+# Dependencies and generated application output.
 node_modules/
 .venv/
 venv/
@@ -19,6 +20,7 @@ __pycache__/
 dist/
 build/
 coverage/
+*.tsbuildinfo
 *.log
 
 # Local render checks, exports, packaging, and agent scratch space.
@@ -40,3 +42,4 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+/src/generated/prisma/

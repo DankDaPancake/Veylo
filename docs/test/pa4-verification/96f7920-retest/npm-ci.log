@@ -1,0 +1,5 @@
+npm warn install-scripts .npmrc allow-scripts setting is being ignored because package.json declares its own allowScripts field
+npm warn deprecated eslint@9.39.4: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+npm error code ENOTCACHED
+npm error request to https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz failed: cache mode is 'only-if-cached' but no cached response is available.
+npm error A complete log of this run can be found in: /home/yelgsef/.npm/_logs/2026-12-03T01_14_04_474Z-debug-0.log

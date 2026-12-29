@@ -1,0 +1,10 @@
+✔ Rider stop links and disclosures meet N04 at 360 × 800 (1038.535764ms)
+ℹ [{"label":"Home","width":44,"height":44},{"label":"Delivery details (open)","width":298,"height":44},{"label":"Phone","width":88.984375,"height":44},{"label":"Delivery details (closed)","width":298,"height":44},{"label":"Published location guide (open)","width":298,"height":44},{"label":"Published location guide (closed)","width":298,"height":44}]
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1260.834
